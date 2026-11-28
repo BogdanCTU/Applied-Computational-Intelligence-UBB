@@ -1,4 +1,4 @@
-"""Main application window hosting the 10-screen light-theme sidebar and compact header."""
+"""Main application window hosting the 8-screen minimalist light-theme sidebar and header."""
 
 from __future__ import annotations
 
@@ -25,7 +25,6 @@ from .state import WorkbenchState
 from .styles import PALETTE, apply_light_theme
 from .widgets import format_user_error
 from .views import (
-    ComparisonView,
     ConfigurationView,
     DashboardView,
     DatasetView,
@@ -34,7 +33,6 @@ from .views import (
     HistoryLogsView,
     PipelineInspectorView,
     ReplicationWizardView,
-    ReportExportView,
 )
 
 
@@ -43,15 +41,13 @@ class MainWindow(QMainWindow):
 
     NAV_ITEMS = [
         "Dashboard",
-        "Environment",
+        "Run Matching",
         "Datasets",
         "Configuration",
-        "Run Pipeline",
         "Inspector",
-        "Comparison",
         "Evaluation",
-        "Run History",
-        "Export",
+        "Runs & Export",
+        "Environment",
     ]
 
     def __init__(self, state: Optional[WorkbenchState] = None, paths: Optional[ProjectPaths] = None):
@@ -64,6 +60,7 @@ class MainWindow(QMainWindow):
         apply_light_theme(QApplication.instance() or self)
         self._build_ui()
         self._connect_signals()
+        self._update_header_meta()
         self.nav_list.setCurrentRow(0)
 
     def _build_ui(self) -> None:
@@ -89,10 +86,7 @@ class MainWindow(QMainWindow):
         self.lbl_current_page = QLabel(self.NAV_ITEMS[0])
         self.lbl_current_page.setObjectName("HeaderPageLabel")
 
-        mode_tag = "Standalone" if self.state.paths.is_frozen else "Python Source"
-        self.lbl_header_status = QLabel(
-            f"Mode: {mode_tag}  |  Local Loopback (127.0.0.1)  |  Reference Repo: Read-Only"
-        )
+        self.lbl_header_status = QLabel("")
         self.lbl_header_status.setObjectName("HeaderMetaLabel")
 
         hdr_lay.addWidget(lbl_title)
@@ -102,14 +96,14 @@ class MainWindow(QMainWindow):
         hdr_lay.addWidget(self.lbl_header_status)
         outer.addWidget(header)
 
-        # Body: Left Navigation Sidebar + Stacked 10 Views
+        # Body: Left Navigation Sidebar + Stacked 8 Views
         body = QHBoxLayout()
         body.setContentsMargins(0, 0, 0, 0)
         body.setSpacing(0)
 
         self.nav_list = QListWidget()
         self.nav_list.setObjectName("SidebarNav")
-        self.nav_list.setFixedWidth(205)
+        self.nav_list.setFixedWidth(195)
         self.nav_list.setAccessibleName("Primary Navigation")
         self.nav_list.setFocusPolicy(Qt.StrongFocus)
         for label in self.NAV_ITEMS:
@@ -120,27 +114,23 @@ class MainWindow(QMainWindow):
         self.stack.setObjectName("MainStack")
 
         self.dashboard_view = DashboardView(self.state)
-        self.environment_view = EnvironmentView(self.state)
+        self.wizard_view = ReplicationWizardView(self.state)
         self.dataset_view = DatasetView(self.state)
         self.configuration_view = ConfigurationView(self.state)
-        self.wizard_view = ReplicationWizardView(self.state)
         self.inspector_view = PipelineInspectorView(self.state)
-        self.comparison_view = ComparisonView(self.state)
         self.evaluation_view = EvaluationView(self.state)
         self.history_view = HistoryLogsView(self.state)
-        self.export_view = ReportExportView(self.state)
+        self.environment_view = EnvironmentView(self.state)
 
         self.views = [
             self.dashboard_view,
-            self.environment_view,
+            self.wizard_view,
             self.dataset_view,
             self.configuration_view,
-            self.wizard_view,
             self.inspector_view,
-            self.comparison_view,
             self.evaluation_view,
             self.history_view,
-            self.export_view,
+            self.environment_view,
         ]
         for view in self.views:
             self.stack.addWidget(view)
@@ -153,9 +143,16 @@ class MainWindow(QMainWindow):
         self.setStatusBar(status_bar)
         status_bar.showMessage("Ready")
 
+    def _update_header_meta(self) -> None:
+        cfg = self.state.active_config
+        self.lbl_header_status.setText(
+            f"Agent: {cfg.default_llm}  |  Embed: {cfg.default_embedding_model}  |  <=4B Local (127.0.0.1)"
+        )
+
     def _connect_signals(self) -> None:
         self.nav_list.currentRowChanged.connect(self._on_nav_changed)
         self.state.navigate_requested.connect(self.navigate_to)
+        self.state.config_changed.connect(lambda _: self._update_header_meta())
         r = self.state.runner_service
         r.run_started.connect(
             lambda exp_id: self.statusBar().showMessage(f"Running: {exp_id}")

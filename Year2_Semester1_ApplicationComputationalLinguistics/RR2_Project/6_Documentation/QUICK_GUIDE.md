@@ -38,7 +38,7 @@ Copy `.env.example` to `.env` if you wish to customize local ports or default mo
 
 ## 4. Starting the Desktop Application
 
-The PySide6 workbench uses a standardized light theme (`#F5F6F8` background, `#FFFFFF` cards, `#2457A6` primary actions, accessible contrast status labels) across 10 navigation screens (`Dashboard`, `Environment`, `Datasets`, `Configuration`, `Run Pipeline`, `Inspector`, `Comparison`, `Evaluation`, `Run History`, `Export`).
+The PySide6 workbench uses a standardized light theme (`#F5F6F8` background, `#FFFFFF` cards, `#2457A6` primary actions, accessible contrast status labels) across 8 streamlined navigation screens (`Dashboard`, `Run Matching`, `Datasets`, `Configuration`, `Inspector`, `Evaluation`, `Runs & Export`, `Environment`) and automatically discovers locally installed `<=4B` Ollama models (`qwen2.5:3b`, `deepseek-r1:1.5b`, `nomic-embed-text`, `mxbai-embed-large`).
 
 ```bash
 # Launch the interactive 10-screen PySide6 desktop GUI from source:

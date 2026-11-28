@@ -112,14 +112,20 @@ class EnvironmentService:
             },
             {
                 "component": "GPU Accelerator",
-                "status": "OK" if gpu["detected"] else "WARN",
+                "status": (
+                    "OK"
+                    if (gpu["detected"] or platform.system() == "Darwin")
+                    else "WARN"
+                ),
                 "detail": (
                     f"{gpu['name']} — {gpu['vram_total_mib']} MiB VRAM ({gpu['vram_free_mib']} MiB free, Driver {gpu.get('driver_version', '')})"
                     if gpu["detected"]
-                    else "No NVIDIA GPU detected via nvidia-smi",
-                )
-                if isinstance(gpu["detected"], bool)
-                else "",
+                    else (
+                        "Apple Silicon / Unified Memory (Metal acceleration via Ollama)"
+                        if platform.system() == "Darwin"
+                        else "No NVIDIA GPU detected via nvidia-smi"
+                    )
+                ),
             },
             {
                 "component": "Upstream Repository (original_repo/)",
@@ -170,11 +176,37 @@ class EnvironmentService:
                     ),
                 }
             )
+            inv = ollama_service.discover_local_4b_agents() if ollama_service else {}
+            chat_names = [m["name"] for m in inv.get("chat_models", [])]
+            emb_names = [m["name"] for m in inv.get("embedding_models", [])]
+            if not ollama_status.get("reachable"):
+                c_status = "ERROR"
+                c_detail = "Ollama unreachable; cannot verify local <=4B models."
+            elif chat_names and emb_names:
+                c_status = "OK"
+                c_detail = f"Chat: {', '.join(chat_names)} | Embeddings: {', '.join(emb_names)}"
+            else:
+                c_status = "WARN"
+                c_detail = (
+                    f"Missing required <=4B models (Chat: {chat_names or 'None'}, "
+                    f"Embeddings: {emb_names or 'None'}). Run 'ollama pull qwen2.5:3b && ollama pull nomic-embed-text'."
+                )
+            checks.append(
+                {
+                    "component": "Compliant <=4B Local Agents",
+                    "status": c_status,
+                    "detail": c_detail,
+                }
+            )
             checks.append(
                 {
                     "component": "Llama-3 8B 4096-dim Embedding Bridge",
-                    "status": "OK" if ollama_status.get("llama3_bridge_ready") else "WARN",
-                    "detail": str(ollama_status.get("llama3_bridge_detail", "")),
+                    "status": "OK" if ollama_status.get("llama3_bridge_ready") else "INFO",
+                    "detail": (
+                        str(ollama_status.get("llama3_bridge_detail", ""))
+                        if ollama_status.get("llama3_bridge_ready")
+                        else "Optional legacy 8B parity bridge (not needed for <=4B models)"
+                    ),
                 }
             )
 

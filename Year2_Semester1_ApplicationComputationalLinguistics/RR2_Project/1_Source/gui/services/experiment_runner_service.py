@@ -14,6 +14,15 @@ from PySide6.QtCore import QObject, QThread, Signal
 from ..paths import ProjectPaths, resolve_project_paths
 from .database_service import DatabaseService
 
+PIPELINE_6_STAGES: List[Dict[str, str]] = [
+    {"index": "1", "key": "1_ontology_loading", "title": "1. Load Source & Target Ontologies"},
+    {"index": "2", "key": "2_entity_extraction", "title": "2. Extract Classes & Properties"},
+    {"index": "3", "key": "3_source_retrieval", "title": "3. Build Agent Representations"},
+    {"index": "4", "key": "5_vector_ingestion", "title": "4. Index Vector Embeddings (pgvector)"},
+    {"index": "5", "key": "6_matching_validation", "title": "5. Match & Validate (<=4B Local Agent)"},
+    {"index": "6", "key": "7_complete", "title": "6. Evaluate & Save Alignment"},
+]
+
 WIZARD_14_STAGES: List[Dict[str, str]] = [
     {"index": "1", "key": "env_check", "title": "1. Environment & Service Verification"},
     {"index": "2", "key": "dataset_select", "title": "2. Ontology Dataset & Reference Selection"},

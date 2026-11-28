@@ -13,6 +13,12 @@ from ..paths import ProjectPaths, resolve_project_paths
 class ConfigurationService:
     """Manages replication configuration profiles and enforces safety/loopback constraints."""
 
+    LOCAL_4B_PROFILES = (
+        "local_4b_optimized",
+        "local_4b_baseline",
+        "local_4b_reasoning",
+    )
+
     PROFILE_DESCRIPTIONS: Dict[str, str] = {
         "upstream_product_reference": (
             "Read-Only Reference Profile — Documents upstream Agent-OM product settings "
@@ -59,6 +65,77 @@ class ConfigurationService:
 
     def build_config(self, profile_name: str, **overrides: Any) -> AppConfig:
         return AppConfig.from_profile(profile_name, **overrides)
+
+    @staticmethod
+    def _model_matches(configured: str, installed: str) -> bool:
+        c = str(configured or "").strip()
+        i = str(installed or "").strip()
+        if not c or not i:
+            return False
+        return c == i or f"{c}:latest" == i or c == f"{i}:latest"
+
+    def build_default_local_4b_config(self, ollama_service: Any | None = None) -> AppConfig:
+        """Select a verified <=4B local profile matching models currently installed on Ollama."""
+        inv = ollama_service.discover_local_4b_agents() if ollama_service is not None else {}
+        chat_model = inv.get("preferred_chat") or "qwen2.5:3b"
+        emb_model = inv.get("preferred_embedding") or "nomic-embed-text"
+        emb_dim = inv.get("preferred_embedding_dim") or 768
+        profile = (
+            "local_4b_reasoning"
+            if str(chat_model).strip().startswith("deepseek-r1")
+            else "local_4b_optimized"
+        )
+        return AppConfig.from_profile(
+            profile,
+            default_llm=chat_model,
+            default_embedding_model=emb_model,
+            embedding_dim=int(emb_dim),
+            enforce_4b_limit=True,
+            max_parameters=4_000_000_000,
+        )
+
+    def validate_live_local_4b(self, cfg: AppConfig, ollama_service: Any) -> Dict[str, Any]:
+        """Validate `cfg` against static guardrails AND live local Ollama <=4B availability."""
+        base = self.validate_for_execution(cfg)
+        issues: List[str] = list(base["issues"])
+        inv = ollama_service.discover_local_4b_agents()
+        if not inv.get("reachable"):
+            issues.append(
+                "Local Ollama (127.0.0.1:11434) is unreachable. Start 'ollama serve' first."
+            )
+        else:
+            chat_models = inv.get("chat_models") or []
+            emb_models = inv.get("embedding_models") or []
+            excluded_models = inv.get("excluded_models") or []
+
+            if not any(self._model_matches(cfg.default_llm, m["name"]) for m in chat_models):
+                avail = [m["name"] for m in chat_models]
+                if any(self._model_matches(cfg.default_llm, m["name"]) for m in excluded_models):
+                    issues.append(
+                        f"Chat model '{cfg.default_llm}' exceeds the strict <=4B parameter limit. "
+                        f"Select a compliant <=4B model: {avail}"
+                    )
+                else:
+                    issues.append(
+                        f"Chat model '{cfg.default_llm}' is not installed on local Ollama (or is not <=4B). "
+                        f"Available <=4B chat models: {avail}"
+                    )
+
+            if not any(
+                self._model_matches(cfg.default_embedding_model, m["name"]) for m in emb_models
+            ):
+                avail_emb = [m["name"] for m in emb_models]
+                issues.append(
+                    f"Embedding model '{cfg.default_embedding_model}' is not installed on local Ollama (or is not <=4B). "
+                    f"Available <=4B embedding models: {avail_emb}"
+                )
+
+        return {
+            "valid": len(issues) == 0,
+            "issues": issues,
+            "metadata": cfg.to_metadata_dict(),
+            "inventory": inv,
+        }
 
     def validate_for_execution(self, cfg: AppConfig) -> Dict[str, Any]:
         """Validate whether `cfg` can safely execute locally without touching protected DBs."""

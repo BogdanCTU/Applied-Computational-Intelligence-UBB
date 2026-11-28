@@ -1,4 +1,4 @@
-"""Screen 8: Evaluation View — Embedded Matplotlib charts and stage-by-stage attrition tables."""
+"""Screen 6: Evaluation View — Embedded Matplotlib charts, stage attrition, and run comparison."""
 
 from __future__ import annotations
 
@@ -20,10 +20,11 @@ from PySide6.QtWidgets import (
 from ..state import WorkbenchState
 from ..styles import PALETTE, SPACE_SM
 from ..widgets import configure_table, create_button, create_page_header
+from .comparison_view import ComparisonView
 
 
 class EvaluationView(QWidget):
-    """Displays P/R/F1 comparison tables, stage-by-stage attrition, and Matplotlib charts."""
+    """Displays P/R/F1 comparison charts, stage-by-stage attrition, and side-by-side run diff."""
 
     def __init__(self, state: WorkbenchState, parent: QWidget | None = None):
         super().__init__(parent)
@@ -47,18 +48,22 @@ class EvaluationView(QWidget):
         btn_refresh.clicked.connect(self.refresh)
         header_w, _ = create_page_header(
             "Evaluation",
-            "Analyze alignment quality metrics, stage-by-stage candidate attrition, and charts.",
+            "Analyze alignment metrics, stage attrition, and side-by-side run diffs.",
             right_widget=btn_refresh,
         )
         root.addWidget(header_w)
 
+        self.main_tabs = QTabWidget()
+
+        # Tab 1: Charts & Stage Attrition
+        charts_page = QWidget()
+        charts_lay = QVBoxLayout(charts_page)
+        charts_lay.setContentsMargins(8, 8, 8, 8)
         splitter = QSplitter(Qt.Vertical)
 
-        # Charts tab widget
         self.chart_tabs = QTabWidget()
         splitter.addWidget(self.chart_tabs)
 
-        # Stage attrition table below charts
         bottom = QWidget()
         blay = QVBoxLayout(bottom)
         blay.setContentsMargins(0, 8, 0, 0)
@@ -83,9 +88,15 @@ class EvaluationView(QWidget):
             hh.setSectionResizeMode(col, QHeaderView.ResizeToContents)
         blay.addWidget(self.tbl_attrition)
         splitter.addWidget(bottom)
-        splitter.setSizes([470, 190])
+        splitter.setSizes([450, 190])
+        charts_lay.addWidget(splitter)
 
-        root.addWidget(splitter, stretch=1)
+        # Tab 2: Side-by-side Run Comparison
+        self.comparison_view = ComparisonView(self.state, embedded=True, parent=self)
+
+        self.main_tabs.addTab(charts_page, "Charts && Attrition")
+        self.main_tabs.addTab(self.comparison_view, "Compare Runs")
+        root.addWidget(self.main_tabs, stretch=1)
 
     def refresh(self) -> None:
         self.chart_tabs.clear()
@@ -112,7 +123,6 @@ class EvaluationView(QWidget):
                 self._canvases.append(canvas)
                 self.chart_tabs.addTab(canvas, label)
 
-        # Populate attrition selector
         self.cmb_attr_run.blockSignals(True)
         self.cmb_attr_run.clear()
         for r in self.state.history_service.list_runs(include_historical=False):
@@ -121,6 +131,7 @@ class EvaluationView(QWidget):
                 self.cmb_attr_run.addItem(str(r["display_name"]), userData=exp_id)
         self.cmb_attr_run.blockSignals(False)
         self._refresh_attrition_table()
+        self.comparison_view.refresh_selectors()
 
     def _refresh_attrition_table(self) -> None:
         exp_id = self.cmb_attr_run.currentData()

@@ -107,24 +107,22 @@ class EnvironmentView(QWidget):
         lay_db.addLayout(create_row)
         root.addWidget(grp_db, stretch=2)
 
-        # Installed Ollama models
+        # Installed Ollama models (5 clean columns)
         grp_models = QGroupBox("Installed Ollama Models (127.0.0.1:11434)")
         lay_models = QVBoxLayout(grp_models)
-        self.tbl_models = QTableWidget(0, 7)
+        self.tbl_models = QTableWidget(0, 5)
         self.tbl_models.setHorizontalHeaderLabels(
             [
                 "Model",
-                "Family",
-                "Tag Size",
+                "Role",
                 "Parameters",
                 "<=4B Policy",
-                "Quantization",
                 "Size (GiB)",
             ]
         )
         configure_table(self.tbl_models, stretch_last=False)
         self.tbl_models.horizontalHeader().setSectionResizeMode(0, QHeaderView.Stretch)
-        for c in range(1, 7):
+        for c in range(1, 5):
             self.tbl_models.horizontalHeader().setSectionResizeMode(c, QHeaderView.ResizeToContents)
         lay_models.addWidget(self.tbl_models)
         root.addWidget(grp_models, stretch=2)
@@ -204,25 +202,21 @@ class EnvironmentView(QWidget):
             t_params = m.get("total_parameter_count")
             t_params_str = f"{int(t_params):,}" if isinstance(t_params, int) else "-"
             comp = m.get("is_strict_4b_compliant")
-            comp_str = "Compliant (<=4B)" if comp is True else ("Exceeds 4B" if comp is False else "Unknown")
+            comp_str = "Compliant (<=4B)" if comp is True else ("Excluded (>4B)" if comp is False else "Unknown")
             comp_lvl = "success" if comp is True else ("warning" if comp is False else "neutral")
+            role_str = "Embedding" if m.get("supports_embedding") else "Chat"
 
             it_name = QTableWidgetItem(str(m.get("name", "")))
-            it_fam = QTableWidgetItem(str(m.get("family", "")))
-            it_tag = QTableWidgetItem(str(m.get("parameter_size", "")))
-            it_tag.setTextAlignment(Qt.AlignRight | Qt.AlignVCenter)
+            it_role = QTableWidgetItem(role_str)
+            it_role.setTextAlignment(Qt.AlignCenter)
             it_params = QTableWidgetItem(t_params_str)
             it_params.setTextAlignment(Qt.AlignRight | Qt.AlignVCenter)
             it_comp = make_status_item(comp_str, level=comp_lvl)
-            it_quant = QTableWidgetItem(str(m.get("quantization", "")))
-            it_quant.setTextAlignment(Qt.AlignCenter)
             it_gb = QTableWidgetItem(str(m.get("size_gb", "")))
             it_gb.setTextAlignment(Qt.AlignRight | Qt.AlignVCenter)
 
             self.tbl_models.setItem(r, 0, it_name)
-            self.tbl_models.setItem(r, 1, it_fam)
-            self.tbl_models.setItem(r, 2, it_tag)
-            self.tbl_models.setItem(r, 3, it_params)
-            self.tbl_models.setItem(r, 4, it_comp)
-            self.tbl_models.setItem(r, 5, it_quant)
-            self.tbl_models.setItem(r, 6, it_gb)
+            self.tbl_models.setItem(r, 1, it_role)
+            self.tbl_models.setItem(r, 2, it_params)
+            self.tbl_models.setItem(r, 3, it_comp)
+            self.tbl_models.setItem(r, 4, it_gb)

@@ -1,18 +1,21 @@
-"""Screen 9: Run History View — Live streaming console, cancellation, and run history browser."""
+"""Screen 7: Runs & Export View — Recorded experiment history browser and non-destructive export."""
 
 from __future__ import annotations
 
 import json
+from datetime import datetime
 from pathlib import Path
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
+    QCheckBox,
+    QComboBox,
+    QFileDialog,
+    QGridLayout,
     QGroupBox,
-    QHBoxLayout,
     QHeaderView,
     QLabel,
+    QLineEdit,
     QPlainTextEdit,
-    QProgressBar,
-    QSplitter,
     QTableWidget,
     QTableWidgetItem,
     QVBoxLayout,
@@ -24,23 +27,22 @@ from ..styles import SPACE_SM
 from ..widgets import (
     apply_status_label,
     configure_table,
-    confirm_destructive_action,
     create_button,
     create_page_header,
-    format_user_error,
     make_status_item,
+    show_error_dialog,
 )
 
 
 class HistoryLogsView(QWidget):
-    """Provides real-time execution log monitoring, run cancellation, and historical run browsing."""
+    """Provides recorded experiment run browsing and timestamped bundle export."""
 
     def __init__(self, state: WorkbenchState, parent: QWidget | None = None):
         super().__init__(parent)
         self.state = state
         self._runs_cache: list[dict] = []
         self._build_ui()
-        self._connect_signals()
+        self.state.runs_updated.connect(self.refresh_history)
         self.refresh_history()
 
     def _build_ui(self) -> None:
@@ -52,70 +54,22 @@ class HistoryLogsView(QWidget):
             "Refresh",
             role="secondary",
             tooltip="Reload the list of recorded experiment runs",
-            accessible_name="Refresh Run History",
+            accessible_name="Refresh Runs",
         )
         btn_refresh.clicked.connect(self.refresh_history)
         header_w, _ = create_page_header(
-            "Run History",
-            "Monitor active execution logs and inspect completed experiment runs.",
+            "Runs & Export",
+            "Browse recorded matching runs and export CSV, JSON, RDF/XML, and PNG bundles.",
             right_widget=btn_refresh,
         )
         root.addWidget(header_w)
 
-        # Active run control bar
-        grp_live = QGroupBox("Execution Status")
-        live_lay = QHBoxLayout(grp_live)
-        live_lay.setSpacing(SPACE_SM)
-        self.lbl_live_status = QLabel("Ready")
-        apply_status_label(self.lbl_live_status, "Ready", level="neutral")
-
-        self.progress = QProgressBar()
-        self.progress.setRange(0, 100)
-        self.progress.setValue(0)
-        self.progress.setFixedWidth(210)
-        self.progress.setAccessibleName("Active run progress")
-
-        self.btn_cancel = create_button(
-            "Cancel Run",
-            role="destructive",
-            tooltip="Stop the currently running experiment at the next safe checkpoint",
-            accessible_name="Cancel Active Run",
-        )
-        self.btn_cancel.setEnabled(False)
-        self.btn_cancel.clicked.connect(self._on_cancel_clicked)
-
-        self.btn_clear_log = create_button(
-            "Clear Log",
-            role="secondary",
-            tooltip="Clear messages from the live log console",
-            accessible_name="Clear Execution Log",
-        )
-        self.btn_clear_log.clicked.connect(lambda: self.txt_live_log.clear())
-
-        live_lay.addWidget(self.lbl_live_status, stretch=1)
-        live_lay.addWidget(self.progress)
-        live_lay.addWidget(self.btn_cancel)
-        live_lay.addWidget(self.btn_clear_log)
-        root.addWidget(grp_live)
-
-        splitter = QSplitter(Qt.Vertical)
-
-        # Top pane: Live streaming console
-        grp_console = QGroupBox("Execution Log")
-        con_lay = QVBoxLayout(grp_console)
-        self.txt_live_log = QPlainTextEdit()
-        self.txt_live_log.setReadOnly(True)
-        self.txt_live_log.setMaximumBlockCount(2000)
-        self.txt_live_log.setPlaceholderText("Live stage progress and telemetry appear here during execution.")
-        con_lay.addWidget(self.txt_live_log)
-        splitter.addWidget(grp_console)
-
-        # Bottom pane: Experiment History table + JSON detail inspector stacked vertically for full table readability
+        # Recorded Runs table + optional JSON detail toggle
         grp_hist = QGroupBox("Recorded Runs")
         hist_lay = QVBoxLayout(grp_hist)
-        detail_split = QSplitter(Qt.Vertical)
+        hist_lay.setSpacing(SPACE_SM)
 
-        self.tbl_runs = QTableWidget(0, 9)
+        self.tbl_runs = QTableWidget(0, 8)
         self.tbl_runs.setHorizontalHeaderLabels(
             [
                 "Experiment ID",
@@ -125,85 +79,95 @@ class HistoryLogsView(QWidget):
                 "Precision (%)",
                 "Recall (%)",
                 "Runtime (s)",
-                "Calls",
-                "Tokens",
+                "LLM Calls",
             ]
         )
         configure_table(self.tbl_runs, stretch_last=False)
         hh = self.tbl_runs.horizontalHeader()
         hh.setSectionResizeMode(0, QHeaderView.Stretch)
         hh.setSectionResizeMode(1, QHeaderView.Stretch)
-        for col in range(2, 9):
+        for col in range(2, 8):
             hh.setSectionResizeMode(col, QHeaderView.ResizeToContents)
         self.tbl_runs.itemSelectionChanged.connect(self._on_run_selected)
-        detail_split.addWidget(self.tbl_runs)
+        hist_lay.addWidget(self.tbl_runs, stretch=2)
+
+        self.chk_show_json = QCheckBox("Show run JSON details")
+        self.chk_show_json.setChecked(False)
+        hist_lay.addWidget(self.chk_show_json)
 
         self.txt_detail = QPlainTextEdit()
         self.txt_detail.setReadOnly(True)
+        self.txt_detail.setVisible(False)
         self.txt_detail.setPlaceholderText("Select a run above to inspect its summary and configuration JSON.")
-        detail_split.addWidget(self.txt_detail)
-        detail_split.setSizes([260, 150])
+        self.chk_show_json.toggled.connect(self.txt_detail.setVisible)
+        hist_lay.addWidget(self.txt_detail, stretch=1)
+        root.addWidget(grp_hist, stretch=1)
 
-        hist_lay.addWidget(detail_split, stretch=1)
-        splitter.addWidget(grp_hist)
-        splitter.setSizes([130, 440])
+        # Integrated Export Card
+        grp_exp = QGroupBox("Export Results")
+        exp_grid = QGridLayout(grp_exp)
+        exp_grid.setVerticalSpacing(8)
+        exp_grid.setHorizontalSpacing(SPACE_SM)
 
-        root.addWidget(splitter, stretch=1)
+        self.cmb_export_run = QComboBox()
+        self.cmb_export_run.setMinimumHeight(34)
+        self.cmb_export_run.setAccessibleName("Experiment run to include in export")
 
-    def _connect_signals(self) -> None:
-        self.state.runs_updated.connect(self.refresh_history)
-        r = self.state.runner_service
-        r.run_started.connect(self._on_run_started)
-        r.stage_updated.connect(self._on_stage_updated)
-        r.log_emitted.connect(self.txt_live_log.appendPlainText)
-        r.run_finished.connect(self._on_run_finished)
-        r.run_cancelled.connect(self._on_run_cancelled)
-        r.run_failed.connect(self._on_run_failed)
+        self.txt_bundle_name = QLineEdit(f"replication_bundle_{datetime.now().strftime('%Y%m%d_%H%M%S')}")
+        self.txt_bundle_name.setMinimumHeight(34)
+        self.txt_bundle_name.setAccessibleName("Export folder name")
 
-    def _on_cancel_clicked(self) -> None:
-        if confirm_destructive_action(
-            self,
-            "Cancel Experiment",
-            "Stop the running experiment at the next safe checkpoint?",
-        ):
-            self.state.runner_service.cancel_active_run()
+        self.txt_parent_dir = QLineEdit(str(self.state.paths.exports_dir))
+        self.txt_parent_dir.setMinimumHeight(34)
+        self.txt_parent_dir.setToolTip(str(self.state.paths.exports_dir))
+        self.txt_parent_dir.setAccessibleName("Output directory path")
 
-    def _on_run_started(self, exp_id: str) -> None:
-        apply_status_label(self.lbl_live_status, f"Running: {exp_id}", level="info")
-        self.btn_cancel.setEnabled(True)
-        self.progress.setValue(5)
-
-    def _on_stage_updated(self, stage: str, cur: int, tot: int, msg: str) -> None:
-        pct = min(98, max(5, int((cur / max(tot, 1)) * 100)))
-        self.progress.setValue(pct)
-        apply_status_label(self.lbl_live_status, f"Running: {stage} ({cur}/{tot})", level="info")
-
-    def _on_run_finished(self, summary: dict) -> None:
-        apply_status_label(
-            self.lbl_live_status,
-            f"Completed: {summary.get('experiment_id', '')}",
-            level="success",
+        btn_browse = create_button(
+            "Browse",
+            role="secondary",
+            tooltip="Select destination folder for exported results",
+            accessible_name="Browse Output Directory",
         )
-        self.btn_cancel.setEnabled(False)
-        self.progress.setValue(100)
-        self.refresh_history()
+        btn_browse.clicked.connect(self._on_browse_dir)
 
-    def _on_run_cancelled(self, summary: dict) -> None:
-        apply_status_label(
-            self.lbl_live_status,
-            f"Cancelled: {summary.get('experiment_id', '')}",
-            level="warning",
+        self.btn_export = create_button(
+            "Export Results",
+            role="primary",
+            tooltip="Create a timestamped export bundle in the output directory",
+            accessible_name="Export Results",
         )
-        self.btn_cancel.setEnabled(False)
-        self.refresh_history()
+        self.btn_export.clicked.connect(self._on_export)
 
-    def _on_run_failed(self, err: str) -> None:
+        exp_grid.addWidget(QLabel("Experiment Run:"), 0, 0)
+        exp_grid.addWidget(self.cmb_export_run, 0, 1)
+        exp_grid.addWidget(QLabel("Folder Name:"), 0, 2)
+        exp_grid.addWidget(self.txt_bundle_name, 0, 3)
+
+        exp_grid.addWidget(QLabel("Output Directory:"), 1, 0)
+        exp_grid.addWidget(self.txt_parent_dir, 1, 1, 1, 2)
+        btn_pair = QWidget()
+        from PySide6.QtWidgets import QHBoxLayout
+
+        pair_lay = QHBoxLayout(btn_pair)
+        pair_lay.setContentsMargins(0, 0, 0, 0)
+        pair_lay.setSpacing(SPACE_SM)
+        pair_lay.addWidget(btn_browse)
+        pair_lay.addWidget(self.btn_export)
+        exp_grid.addWidget(btn_pair, 1, 3)
+
+        self.lbl_export_status = QLabel("Ready to export benchmark summary, charts, and alignments.")
+        self.lbl_export_status.setWordWrap(True)
         apply_status_label(
-            self.lbl_live_status,
-            f"Failed: {format_user_error(err)}",
-            level="error",
+            self.lbl_export_status,
+            "Ready to export benchmark summary, charts, and alignments.",
+            level="neutral",
+            bold=False,
         )
-        self.btn_cancel.setEnabled(False)
+        exp_grid.addWidget(self.lbl_export_status, 2, 0, 1, 4)
+
+        exp_grid.setColumnStretch(1, 1)
+        exp_grid.setColumnStretch(3, 1)
+        root.addWidget(grp_exp)
 
     def refresh_history(self) -> None:
         self._runs_cache = self.state.history_service.list_runs(include_historical=True)
@@ -234,7 +198,6 @@ class HistoryLogsView(QWidget):
                 f"{float(rec.get('recall_pct', 0.0)):.2f}",
                 f"{float(rec.get('runtime_s', 0.0)):.2f}",
                 str(rec.get("llm_calls", 0)),
-                str(rec.get("total_tokens", 0)),
             ]
             self.tbl_runs.setItem(r_idx, 0, it_exp)
             self.tbl_runs.setItem(r_idx, 1, it_prof)
@@ -243,6 +206,15 @@ class HistoryLogsView(QWidget):
                 it = QTableWidgetItem(val)
                 it.setTextAlignment(Qt.AlignRight | Qt.AlignVCenter)
                 self.tbl_runs.setItem(r_idx, 3 + offset, it)
+
+        self.cmb_export_run.clear()
+        self.cmb_export_run.addItem("(Benchmark summary, charts, and reports only)", "")
+        for rec in self.state.history_service.list_runs(include_historical=False):
+            exp_id = str(rec.get("experiment_id", ""))
+            label = f"{rec.get('display_name', exp_id)} (F1={float(rec.get('f1_pct', 0.0)):.2f}%)"
+            self.cmb_export_run.addItem(label, exp_id)
+        if self.cmb_export_run.count() > 1:
+            self.cmb_export_run.setCurrentIndex(1)
 
         if self._runs_cache and self.tbl_runs.currentRow() < 0:
             self.tbl_runs.selectRow(0)
@@ -267,3 +239,54 @@ class HistoryLogsView(QWidget):
             except Exception:
                 pass
         self.txt_detail.setPlainText(json.dumps(payload, indent=2))
+
+    def _on_browse_dir(self) -> None:
+        chosen = QFileDialog.getExistingDirectory(
+            self, "Select Output Directory", self.txt_parent_dir.text()
+        )
+        if chosen:
+            chosen_path = Path(chosen).resolve()
+            orig_dir = self.state.paths.original_repo_dir.resolve()
+            if chosen_path == orig_dir or orig_dir in chosen_path.parents:
+                show_error_dialog(
+                    self,
+                    "Read-Only Restriction",
+                    "Exporting into original_repo/ is not permitted.",
+                    "Choose a directory under output/replication_runs/exports/ or another writable location.",
+                )
+                return
+            self.txt_parent_dir.setText(str(chosen_path))
+
+    def _on_export(self) -> None:
+        parent_dir = Path(self.txt_parent_dir.text().strip() or str(self.state.paths.exports_dir)).resolve()
+        orig_dir = self.state.paths.original_repo_dir.resolve()
+        if parent_dir == orig_dir or orig_dir in parent_dir.parents:
+            show_error_dialog(
+                self,
+                "Read-Only Restriction",
+                "Exporting into original_repo/ is not permitted.",
+                "Choose a directory under output/replication_runs/exports/ or another writable location.",
+            )
+            return
+
+        bundle_name = self.txt_bundle_name.text().strip() or None
+        selected_exp = str(self.cmb_export_run.currentData() or "") or None
+        try:
+            result = self.state.report_service.export_full_bundle(
+                export_name=bundle_name,
+                selected_experiment_id=selected_exp,
+                target_parent_dir=parent_dir,
+            )
+            apply_status_label(
+                self.lbl_export_status,
+                f"Exported {len(result['files'])} files to {result['export_dir']}",
+                level="success",
+            )
+            self.txt_bundle_name.setText(f"replication_bundle_{datetime.now().strftime('%Y%m%d_%H%M%S')}")
+        except Exception as exc:
+            show_error_dialog(
+                self,
+                "Export Failed",
+                exc,
+                "Verify write permissions for the output directory.",
+            )

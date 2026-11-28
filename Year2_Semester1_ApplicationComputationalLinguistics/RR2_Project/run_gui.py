@@ -44,7 +44,7 @@ def run_self_test(
     window.show()
     app.processEvents()
 
-    # Step through all 10 screens and verify rendering
+    # Step through all 8 screens and verify rendering
     visited_screens: list[str] = []
     for idx in range(window.nav_list.count()):
         window.navigate_to(idx)
@@ -60,6 +60,12 @@ def run_self_test(
         "project_root": str(window.state.paths.project_root),
         "screens_verified": len(visited_screens),
         "screen_names": visited_screens,
+        "active_profile": window.state.active_config.profile_name,
+        "active_chat_model": window.state.active_config.default_llm,
+        "active_embedding_model": window.state.active_config.default_embedding_model,
+        "compliant_4b_chat_models": [
+            m["name"] for m in window.state.local_models_inventory.get("chat_models", [])
+        ],
         "postgresql_reachable": bool(pg_health.get("reachable")),
         "postgresql_version": pg_health.get("server_version"),
         "ollama_reachable": bool(ollama_health.get("reachable")),
@@ -72,6 +78,7 @@ def run_self_test(
         if not datasets:
             raise RuntimeError("No datasets discovered for --smoke-run-id verification.")
         ds = datasets[0]
+        cfg = window.state.active_config
         loop = QEventLoop()
         run_outcome: dict = {}
 
@@ -91,11 +98,15 @@ def run_self_test(
 
         window.state.runner_service.start_local_run(
             experiment_id=smoke_run_id,
-            profile_name="local_adapted",
+            profile_name=cfg.profile_name,
             source_ontology_path=ds.source_path,
             target_ontology_path=ds.target_path,
             reference_alignment_path=ds.reference_path,
             db_name_override=smoke_db_name,
+            llm_model_override=cfg.default_llm,
+            embedding_model_override=cfg.default_embedding_model,
+            embedding_dim_override=cfg.vector_length,
+            enforce_4b_limit=True,
             max_entities_per_side=2,
             skip_retrieval=False,
         )
@@ -135,7 +146,7 @@ def main() -> int:
     parser.add_argument(
         "--self-test",
         action="store_true",
-        help="Run offscreen automated self-verification across all 10 GUI screens and exit.",
+        help="Run offscreen automated self-verification across all 8 GUI screens and exit.",
     )
     parser.add_argument(
         "--smoke-run-id",
