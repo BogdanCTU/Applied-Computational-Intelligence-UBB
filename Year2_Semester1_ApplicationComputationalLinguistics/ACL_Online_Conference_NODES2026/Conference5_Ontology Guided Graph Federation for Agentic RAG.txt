@@ -1,0 +1,195 @@
+Yeah. Hello. I jump uh a graph product engineer at XA. Uh today I will discuss
+onrog guided graph federation for agent rag. Imagine asking an agent a financial
+question. It retrieves a graph, finds a familiar company and gives you a competent answer. We often start uh
+debugging a retriever. Uh I wanted to go one step earlier. Uh who decided what that graph means before an agent can
+retrie someone or some other has turned text into entity and relationship. that
+construction step already uh contains a decision about identity, meaning and context. If we erase an important
+distinct there, a pester query cannot bring it back. Uh our question is today simple. When different models and
+different business perspective describe the same entity, what should uh we preserve so an agent can use the right
+ evidence? So you know uh we found that question from financial text bindr data set and through uh graph construction
+ and storage into actual model answers and database execution.
+ Uh a financial pairings already has meaning but it does not arrive as the enterprise graph we need. uh in fact it
+ is very important to us for production writer. Yeah. Anyway, we still have to choose the entities uh the relationship
+ types and the conditions attached to uh each statement. Today uh many open model
+ can propose that structure. uh what they cannot assume is that their uh rounded uh conventions match our organization vocabulary.
+ Different uh training history motivates this concerns. We did not um you know we
+ did not isolate the pre-training as a cause in this experiment. Pineet tuning is uh one valid way to uh adapt to your
+ model. uh it requires training data compute and uh evaluation. Although parameter efficient methods can reduce
+ those cost. However, for this cost uh this study, we uh choose a more
+ immediate control put our definition and preservation rules into the model context without uh updating each ways.
+ Uh yeah, using uh front and context engineering.
+ Uh this is still cost inference tokens and it does not guarantee compliance. It makes our intended interpretation explicit uh enough to test.
+Yeah. One example uh our recurring example is FMC corporation on agriculture
+ uh science company. Uh each initial come from the historical name machine
+ corporation. Yeah. aka uh FMC. Yeah, you [snorts] know in the selected uh feeling
+ uh one eager discursor concern abserted related uh claims for this talk uh think
+ of it as a legal illegility topic. The uh source reports approximately uh 10,900.
+ Yeah. pending claims at December 31, 2023. A separate accounting disclosure explained when revenue is recognized.
+ You uh don't need to uh expertise in accepto uh elitication to see the graph
+problem. Both passage describe the same company. Uh but the statement answer
+ different question. uh the selected extraction assigns the you know uh the same entity handler to seven statements
+ from each page. We keep their dates, meaning and source uh distinct.
+ We checked references before choosing a stringic solution. Uh yeah, Pindier
+ Pinder data set contains 5,000 more questions uh using um
+ yeah um their own uh labored uh solution by human labor. Yeah, our reference
+ analysis cover almost 500,000 uh 800 usable reference taxes. Uh we
+tokenized disease test and compared category TF uh vessels and separate
+ matched company name entities of um almost 4 thousand
+ more matched company name and candidates 300 appears across more than one
+ categories. Yeah. separately um almost uh 10,000
+ uh 200 uh things of uh two,000
+ 29 uh,000 le types cross category boundaries many share uh terms about
+ that and about uh 40% yeah shared the disase terms now read
+ the FMCA exam Beside the number the name stays familiar while the surrounding name change from elitation to accounting
+policy. This is observation estability sheet that shared expressions
+ are present in the workroom. they do not uh establish that every shared term
+ refers to the same uh real entity you know or that a system has already merged
+ it in co in cocker tree in the moment uh t uh tf helps us inspect the surrounding
+ vocabulary the sharing percentage comes from many category membership counts the
+ practical lesson is to uh inspect context before treating reputation as uh redundancy.
+ There are similar uh uh different questions here. Uh frequence ask uh how
+of a name is mentioned. The ask how many graph connections a node has. Entity
+resolution ask whether two records represent represent the same thing.
+ Business livers ask whether a uh particular claim answer the question in
+ front of maybe none of those uh question can replace all the others. A highly
+ connected company although is useful for uh devigation but uh it connectivity does not tell us which date it is a scope or legal condition is relevant.
+ Likewise uh a statement can matter even if it occurs only once. We did not learn
+ a degree pruning experiment. So I am not claiming a major rare
+ uh entity dediction rate. So our decision is more
+uh keep source uh qualifyed assertion available and make reverence a contextual decision rather than a property score.
+ Yeah. So in the moment uh where did the questions from? We selected three thou
+ uh 300 more existing pindia questions not questions generated from ext uh
+ crap. We verified that every section cash uh published answer and reference
+ ID ra matches the native data set. So some uh native wording is a short hand.
+ Uh we preserve it and what change is the model input around the same question in
+ the original reps uh condition or the to suffice the selected rep.
+So general depression uh means uh frame language definition of nine selected
+ terms uh context rules tell us uh the model to preserve date scope unit
+ and moderity. This is go in the uh system message not into a rewritten uh
+ question in the ext uh extracted uh graph condition. The tool supply statement and
+ sources f from graphs build under general uh definition or financial authority definition with the same
+ context rules. Both graph passes use same answer time guidance. uh the you
+ know the published answer is we heard uh from generation and supplied only the
+  correctness adjust for means uh we uh are required to pass are correct one
+   point uh partial means substantively correct but in comforted with the
+   practical conition half a point zero means no credited under the frozen rules
+   including uh measure material uh errors and unexpressed decision not to answer
+   or failed out of the uh of these question 300 more list one reference and
+   12 list two uh this is all reference countipated uh multip or cross database requirement
+   so this is um the experiment uh data set for what we appear uh this session
+preparing uh process uh before narrowing the study we compared the GPT OSS
+120 billion model and dips uh 3.1 model on the same 12 source package under four
+ prompt condition one is The supply ontology uh vocabulary local type
+ financial definition with local type and financial definition with context remmit
+ of 96 assigned condition 25 uh request pair does remain visible in the appendix
+ matrix. Yeah, I will show you that later in the session. Anyway, here is one
+ actual source uh AMD source report no matter uh no material legal
+ proceeding under the same context limit cont uh condition. However, uh GP OSS uh
+process uh propose has risk with the object material uh legal proceeding deep
+ uh proposes uh the same predicate with object no material legal proceeding. The
+ negative source quote is retained but the structured uh representation differ
+ within GPOSS. No surprised uh vocabulary produce explicit absence relation while
+ uh financial definition produce uh positive looking uh risk uh relation.
+ This illustrate varant uh variant sorry variant across both model and prompt not
+ um isolated effect of pre chaining or a model ranking a separated early AMD
+ example preserve client revenues of more $4,000 million was
+uh stores company scope and we next hold GPOS SS modeled to inspect how a guide
+ guidance extract state mass and delivered evidence related to downstream answer. This control model variation in
+ this study it does not uh is temporary sheet that GPOSS is the best model. The
+ three 100 question campaign is a separate cohort, not a two model answer campaign.
+ Yeah, here is the snapshot for um showing my
+ uh example uh the snot. However, it is very difficult to show you guys more detail. Yeah, this is more uh easier.
+So, uh uh see your site. Yeah.
+ Uh for example, uh FMC had approximately one uh 10,900
+ pending absorate related legal claims at uh almost December
+ Uh sorry one our model proposed that statement from the source text definition and rules in the system
+ prompt guide each vocabulary and correct par uh people financial ontology does
+ not supply the company specific fact the pipeline check the output contracts source spam binding then uh stored
+ automated propose proposal using our own uh schema Yeah, meaning assertion is our
+ fiscal do labor not a people a financial authoric class or guaranteed that the
+propos is stored is stores the subject attribute value
+ period scope unit basic and moderity and the graph is actual store data seven
+ displayed nodes and seven relationships 40ed statement and their
+ um you know own conditions. The graph shown is actual storage data and seven
+ displayed those is here. The anything else the 14 records FMC example shown
+ here comes from generic depression with root build. The financial fields a separate condition.
+ A single database can preserve this context where it can use namespace uh properties uh qualifies
+uh assertion pronouns uh relationship and constraint on the intended in identifies uniqueness constraint
+ protected disase keys uh they do not prop semantic identify identity database add a different
+ boundary terms or build can manage separate graph views.
+ and compose uh evidence when needed. Our selected longtime uh example place legal
+ accounting copies in separate database with one uh uh data management service.
+ Uh our measured uh implementation perform application federation through separate virtual transactions. We have
+ not uh demonstrated a global transaction or an automatic quality advantage from
+ moving record uh between database.
+Now consider the actual composition request of the slice. It asks for FMC uh
+ uh example. And lastly, seven storageed statement from each selected view
+ through a port protocol and the database drive protocol. Seven is the extension
+ research. Here not a ret. We combine our 14 uh statements and their uh source
+ spans into one uh two message. Then GPOSS model generates one-sided answer
+ through the API point single database uh sequential and paral pass retain the same evidence for the exclusion
+ comparison. This is uh one separated assert uh demonstration built from existing source. Um
+ so the results uh what I said before the chart uses a pro automated rubric and
+GPT border at temperature zero and publish fier answer and complete
+ including uh maybe expression and oper.
+ So left chart compares a score for the same question. The financial trraph
+ scores higher on 66 equally on one uh
+ 100 90 and lower on 50 relative to the general definition graphs. uh equal does
+ not mean correct 100 of those question received zero in both
+ [clears throat] question and right chart c absolutely great within each condition
+ means uh what I posted uh earlier yeah that's is
+and next time is we inspect the also profile uh to ask what change in database work
+ when the uh same evidence uh was started together or spread across view. This is
+ a small uh very very small uh sample uh 14 record picture uh records means uh
+ each uh execution FL of the DOJ first pass uh keep an indexed uh anchor
+ and the same three structure edgy. Now we didn't observe a qualified better operate uh sequence in the federated
+ pass. uh the single uh database query records one thousand uh 100 sorry 30
+ sorry 30 sorry 30 sorry 30 sorry 30
+is a low level storage engine accesses not a counter of physical disc rate the uh three structure edges are not three
+ steps of financial reasoning This uh picture uh does not establish storage or page cache saving at scale uh
+ and we didn't isolate C versus warm cache behavior uh using uh the opposing feature. Yeah, the observed improvement
+ is a scheduling because uh both threads are needed to uh independent they can ob
+ overlapping at one concurrently request sequential to paral median changes from
+ uh 3 to 2 million seconds in Python and two
+ mill uh to one uh second in loss.
+And we used a long time uh by a community edition slotted uh manner and
+ slotted can serve concurrent queries also interqual time runtime was not buried.
+ So it's for uh and we also um increasing
+ the concurrent uh factors for how robust this is question is to uh put into uh
+ database engine using um their port protoc uh gear GI uh limitation.
+ And so we used another um driver Neo for lost driver by lost rangage for using
+more flexible manageable our uh resource to Python interface to the project runtime.
+ Yeah, I think it's uh Python panel has median of uh seven milliseconds and 55
+ uh percentile of 40. Lost has a lower medium three u
+ micro uh millisecond but a higher 95 percentile uh 60.
+ The tail represent slower observed request or slower uh or slow uh uh lost
+ observation in one block drive. This result their underlying cost was not isolated both client uh also have lower
+ single database median than cannot in this uh picture.
+Yes. So anyway uh separatively we verified native graph to model continuity with eight new native answer
+pass and one authority composition answer uh 19 successful HTTP attempts
+ and eight uh historical evidence JSmetry. Yeah. Thus receipt connect the
+ database research to real model course and the B uh milliseconds on this chart
+ to ST measure database and client work not hosted model generation or conflict
+ I just uh latency I think there is a very
+ uh fraud room for improvement Yeah, in conclusion, uh we began before
+ liter with the decision that turning to a graph ontology makes the intended vocabulary explicit qualified assertion
+preserve the conditions and sources of each crane. Database uh boundaries let
+us mage different view and while the agent still has to use competitively
+ uh evidence runtime engineer engineering then determines the cost
+ uh cost of correcting it. Yeah. Um you know uh our result include representation chains uh loss verifier
+ mix to answer scores and median uh versus tail trade off keeping those parable
+ is part of making the system truth worse. A knowledge graph
+ uh should not be treated as single store of final uh truth but as [clears throat]
+ context preserving evidence layer whose uh claims can be traced the verifier.
+Last thing uh engineer evidence is also important key to uh apply your
+production layer. So three things in here assemble uh evidence before generation is very very important and
+ second is uh over waiting when uh frights are independent.
+ So uh there are two design very simply uh apply our
+ overlapping between uh um client to runtime uh sequential and par time. Uh
+ third thing is inspect the terror with the video.
+ As we know uh when we test the user request uh we can't predict this is
+ users behavior when they have many questions about our things. So we already uh we
+always uh prepare this thing uh test by concourse test in the moment uh
+percentile testing is important get two things and I will show you what difference between lost and python percentile uh difference between them.
+ Thanks. Uh and uh you can reproduce my session technique using uh below uh GitHub
+ repository below. Thanks. And uh any questions?
