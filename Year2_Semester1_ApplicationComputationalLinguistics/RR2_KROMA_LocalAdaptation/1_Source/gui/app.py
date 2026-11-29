@@ -30,6 +30,20 @@ from ..application.config import DatasetConfig, EmbeddingConfig, ExperimentConfi
 from ..application.local_pipeline import LocalKromaPipeline
 
 
+def format_decision_label(row: Dict[str, Any]) -> str:
+    """Return an unambiguous human-readable decision label for one prediction row."""
+    status = str(row.get("status") or "").strip().lower()
+    if status == "accepted":
+        return "MATCH"
+    if status == "rejected":
+        return "NO MATCH"
+    if status == "uncertain":
+        return "UNCERTAIN — REQUIRES REVIEW"
+    if status == "pruned_by_candidate_filter":
+        return "PRUNED (NOT EVALUATED)"
+    return "MATCH" if int(row.get("pred_relation") or 0) == 1 else "UNCERTAIN — REQUIRES REVIEW"
+
+
 _HTML_PAGE = """<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -39,46 +53,61 @@ _HTML_PAGE = """<!DOCTYPE html>
     * { box-sizing: border-box; }
     body {
       margin: 24px auto;
-      max-width: 900px;
-      padding: 0 16px 40px 16px;
+      max-width: 1180px;
+      padding: 0 20px 48px 20px;
       background: #ffffff;
       color: #000000;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
       font-size: 14px;
-      line-height: 1.45;
+      line-height: 1.5;
     }
     h1 { font-size: 20px; margin: 0 0 4px 0; border-bottom: 1px solid #000000; padding-bottom: 8px; }
-    h2 { font-size: 15px; margin: 0 0 10px 0; }
+    h2 { font-size: 15px; margin: 0 0 12px 0; }
     .subtitle { margin: 4px 0 18px 0; font-size: 13px; }
-    .panel { border: 1px solid #000000; padding: 14px 16px; margin-bottom: 14px; background: #ffffff; }
-    .row { margin-bottom: 10px; }
-    label { display: inline-block; min-width: 190px; font-weight: 600; }
+    .panel { border: 1px solid #000000; padding: 16px 18px; margin-bottom: 16px; background: #ffffff; }
+    .row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+    .row:last-child { margin-bottom: 0; }
+    label { min-width: 215px; font-weight: 600; flex-shrink: 0; }
     select, input[type="number"], input[type="text"] {
-      padding: 4px 8px;
+      padding: 6px 10px;
       border: 1px solid #000000;
       background: #ffffff;
       color: #000000;
       font-size: 13px;
-      min-width: 280px;
+      min-width: 340px;
     }
-    input[type="checkbox"] { transform: scale(1.1); margin-right: 6px; }
+    input[type="number"] { min-width: 110px; }
+    input[type="checkbox"] { transform: scale(1.1); margin-right: 4px; }
     button {
       background: #ffffff;
       color: #000000;
       border: 2px solid #000000;
-      padding: 7px 14px;
+      padding: 6px 14px;
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
-      margin-right: 8px;
     }
-    button:hover:not(:disabled) { background: #000000; color: #ffffff; }
+    button:hover:not(:disabled), button.active { background: #000000; color: #ffffff; }
     button:disabled { border-color: #888888; color: #888888; cursor: not-allowed; }
     .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+    .badge { border: 1px solid #000000; padding: 3px 8px; font-weight: 600; background: #ffffff; }
     .error-box { border: 1px solid #000000; padding: 8px 10px; margin-top: 8px; font-weight: 600; }
-    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12px; }
-    th, td { border: 1px solid #000000; padding: 5px 7px; text-align: left; vertical-align: top; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12.5px; }
+    #pairs-table { table-layout: fixed; }
+    th, td {
+      border: 1px solid #000000;
+      padding: 7px 9px;
+      text-align: left;
+      vertical-align: top;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
     th { font-weight: 700; }
+    .filter-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 12px 0 6px 0; }
+    .filter-btn { padding: 4px 10px; font-size: 12px; border-width: 1px; }
+    .reason-text { white-space: pre-wrap; line-height: 1.45; }
+    .reason-details summary { cursor: pointer; font-weight: 600; line-height: 1.45; }
+    .reason-full { margin-top: 6px; padding-top: 6px; border-top: 1px solid #000000; white-space: pre-wrap; line-height: 1.45; }
     .hidden { display: none; }
   </style>
 </head>
@@ -91,7 +120,7 @@ _HTML_PAGE = """<!DOCTYPE html>
     <div class="row">
       <label>Ollama Status:</label>
       <span id="ollama-status" class="mono">Checking...</span>
-      <button type="button" id="refresh-btn" style="margin-left:10px; padding:3px 10px;">Refresh</button>
+      <button type="button" id="refresh-btn" style="padding:3px 10px;">Refresh</button>
     </div>
     <div class="row">
       <label for="model-select">Local LLM:</label>
@@ -135,10 +164,11 @@ _HTML_PAGE = """<!DOCTYPE html>
     <div class="row">
       <label for="confidence-threshold">Confidence Threshold (0–10):</label>
       <input type="number" id="confidence-threshold" min="0" max="10" step="0.5" value="8.0">
+      <span id="threshold-active-badge" class="mono badge">Active threshold: &tau; = 8.0</span>
     </div>
     <div class="row">
       <label>Calibration Protocol:</label>
-      <span id="calibration-note" class="mono">—</span>
+      <span id="calibration-note" class="mono" style="flex:1; min-width:300px;">—</span>
     </div>
   </div>
 
@@ -161,16 +191,42 @@ _HTML_PAGE = """<!DOCTYPE html>
       </div>
       <table>
         <tbody>
-          <tr><th>Experiment ID</th><td id="res-id" class="mono"></td><th>Execution Time</th><td id="res-time"></td></tr>
-          <tr><th>Matched Pairs (Accepted)</th><td id="res-matched"></td><th>Candidate Recall@K</th><td id="res-candrec"></td></tr>
-          <tr><th>Precision / Recall / F1</th><td id="res-prf"></td><th>Average Precision</th><td id="res-ap"></td></tr>
-          <tr><th>Predictions Artifact</th><td colspan="3" id="res-path" class="mono"></td></tr>
+          <tr>
+            <th>Experiment ID</th><td id="res-id" class="mono"></td>
+            <th>Execution Time</th><td id="res-time"></td>
+          </tr>
+          <tr>
+            <th>Threshold (&tau;) &amp; Protocol</th><td id="res-threshold" class="mono"></td>
+            <th>Candidate Recall@K</th><td id="res-candrec"></td>
+          </tr>
+          <tr>
+            <th>Pair Pipeline Counts</th><td id="res-pipeline" colspan="3" class="mono"></td>
+          </tr>
+          <tr>
+            <th>LLM Decision Breakdown</th><td id="res-decisions" colspan="3" class="mono"></td>
+          </tr>
+          <tr>
+            <th>Precision / Recall / F1</th><td id="res-prf"></td>
+            <th>Average Precision (AP)</th><td id="res-ap"></td>
+          </tr>
+          <tr>
+            <th>Predictions Artifact</th><td colspan="3" id="res-path" class="mono"></td>
+          </tr>
         </tbody>
       </table>
-      <h2 style="margin-top:12px;">Matched / Evaluated Sample Pairs</h2>
-      <table>
+      <h2 style="margin-top:16px;">Pair Predictions &amp; Explanations</h2>
+      <div class="filter-bar" id="pairs-filter-bar"></div>
+      <table id="pairs-table">
+        <colgroup>
+          <col style="width:14%;">
+          <col style="width:14%;">
+          <col style="width:19%;">
+          <col style="width:7%;">
+          <col style="width:12%;">
+          <col style="width:34%;">
+        </colgroup>
         <thead>
-          <tr><th>Source</th><th>Target</th><th>Decision</th><th>Confidence</th><th>Status</th><th>Reason</th></tr>
+          <tr><th>Source</th><th>Target</th><th>Decision</th><th>Conf.</th><th>Status</th><th>Reason</th></tr>
         </thead>
         <tbody id="pairs-tbody"></tbody>
       </table>
@@ -180,6 +236,8 @@ _HTML_PAGE = """<!DOCTYPE html>
 <script>
 let stateData = { models: [], datasets: [] };
 let pollTimer = null;
+let latestRows = [];
+let activeFilter = 'evaluated';
 
 function setError(elId, msg) {
   const el = document.getElementById(elId);
@@ -189,6 +247,36 @@ function setError(elId, msg) {
   } else {
     el.textContent = '';
     el.classList.add('hidden');
+  }
+}
+
+function formatDecision(r) {
+  const st = String(r.status || '').toLowerCase();
+  if (st === 'accepted') return 'MATCH';
+  if (st === 'rejected') return 'NO MATCH';
+  if (st === 'uncertain') return 'UNCERTAIN — REQUIRES REVIEW';
+  if (st === 'pruned_by_candidate_filter') return 'PRUNED (NOT EVALUATED)';
+  return r.pred_relation === 1 ? 'MATCH' : 'UNCERTAIN — REQUIRES REVIEW';
+}
+
+function updateThresholdDisplay() {
+  const raw = document.getElementById('confidence-threshold').value;
+  const val = Number.isFinite(parseFloat(raw)) ? parseFloat(raw) : 8.0;
+  document.getElementById('threshold-active-badge').textContent = `Active threshold: \u03c4 = ${val}`;
+  updateDatasetCalibrationText();
+}
+
+function updateDatasetCalibrationText() {
+  const sel = document.getElementById('dataset-select');
+  const d = (stateData.datasets || []).find(x => x.name === sel.value);
+  if (!d) return;
+  const th = document.getElementById('confidence-threshold').value || '8.0';
+  if (d.name === 'deterministic_bio_mini') {
+    document.getElementById('calibration-note').textContent =
+      `fixed_reference — 0 calibration pairs; fixed threshold \u03c4=${th} applied across 30 test pairs after top-k=5 candidate retrieval (only retrieved candidates are evaluated by the LLM; non-candidates are excluded as candidate-pruned).`;
+  } else {
+    document.getElementById('calibration-note').textContent =
+      `held_out_calibration_split — 20% (50 pairs) reserved for threshold calibration; 80% (200 pairs) blind test split filtered by top-k=25 candidate retrieval before LLM evaluation (non-candidates are excluded as candidate-pruned).`;
   }
 }
 
@@ -227,13 +315,8 @@ function updateDatasetInfo() {
   document.getElementById('dataset-ontologies').textContent = `${d.source_label}  -->  ${d.target_label}`;
   document.getElementById('dataset-info').textContent = `${d.oaei_track} | ${d.pair_count} benchmark pairs | ${d.summary}`;
   const thInput = document.getElementById('confidence-threshold');
-  if (d.name === 'deterministic_bio_mini') {
-    thInput.value = '8.0';
-    document.getElementById('calibration-note').textContent = 'fixed_reference (all 30 pairs evaluated, fast live demo default)';
-  } else {
-    thInput.value = '8.5';
-    document.getElementById('calibration-note').textContent = 'held_out_calibration_split (20% calibration / 80% blind test, zero-shot)';
-  }
+  thInput.value = d.name === 'deterministic_bio_mini' ? '8.0' : '8.5';
+  updateThresholdDisplay();
 }
 
 async function loadState() {
@@ -287,40 +370,122 @@ function renderJobStatus(job) {
   }
 }
 
+function buildReasonCell(td, reason) {
+  const fullText = String(reason || '').trim();
+  if (!fullText) {
+    td.textContent = '—';
+    return;
+  }
+  if (fullText.length <= 140) {
+    const div = document.createElement('div');
+    div.className = 'reason-text';
+    div.textContent = fullText;
+    td.appendChild(div);
+    return;
+  }
+  const details = document.createElement('details');
+  details.className = 'reason-details';
+  const summary = document.createElement('summary');
+  summary.textContent = `${fullText.slice(0, 110)}... (expand full explanation)`;
+  const fullDiv = document.createElement('div');
+  fullDiv.className = 'reason-full';
+  fullDiv.textContent = fullText;
+  details.appendChild(summary);
+  details.appendChild(fullDiv);
+  td.appendChild(details);
+}
+
+function renderFilteredRows() {
+  const counts = {
+    evaluated: latestRows.filter(r => r.status !== 'pruned_by_candidate_filter').length,
+    accepted: latestRows.filter(r => r.status === 'accepted').length,
+    uncertain: latestRows.filter(r => r.status === 'uncertain').length,
+    rejected: latestRows.filter(r => r.status === 'rejected').length,
+    pruned: latestRows.filter(r => r.status === 'pruned_by_candidate_filter').length,
+    all: latestRows.length,
+  };
+  const filterDefs = [
+    ['evaluated', `Evaluated (${counts.evaluated})`],
+    ['accepted', `Accepted / MATCH (${counts.accepted})`],
+    ['uncertain', `Uncertain (${counts.uncertain})`],
+    ['rejected', `Rejected / NO MATCH (${counts.rejected})`],
+    ['pruned', `Candidate-Pruned (${counts.pruned})`],
+    ['all', `All (${counts.all})`],
+  ];
+  const bar = document.getElementById('pairs-filter-bar');
+  bar.innerHTML = '';
+  for (const [key, label] of filterDefs) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `filter-btn${activeFilter === key ? ' active' : ''}`;
+    btn.textContent = label;
+    btn.onclick = () => { activeFilter = key; renderFilteredRows(); };
+    bar.appendChild(btn);
+  }
+
+  const visible = latestRows.filter(r => {
+    if (activeFilter === 'evaluated') return r.status !== 'pruned_by_candidate_filter';
+    if (activeFilter === 'accepted') return r.status === 'accepted';
+    if (activeFilter === 'uncertain') return r.status === 'uncertain';
+    if (activeFilter === 'rejected') return r.status === 'rejected';
+    if (activeFilter === 'pruned') return r.status === 'pruned_by_candidate_filter';
+    return true;
+  });
+
+  const tbody = document.getElementById('pairs-tbody');
+  tbody.innerHTML = '';
+  for (const r of visible) {
+    const tr = document.createElement('tr');
+    const fixedCells = [
+      r.source_label || r.source,
+      r.target_label || r.target,
+      formatDecision(r),
+      r.confidence === null || r.confidence === undefined ? 'N/A' : String(r.confidence),
+      r.status || '',
+    ];
+    for (const c of fixedCells) {
+      const td = document.createElement('td');
+      td.textContent = c;
+      tr.appendChild(td);
+    }
+    const reasonTd = document.createElement('td');
+    buildReasonCell(reasonTd, r.reason);
+    tr.appendChild(reasonTd);
+    tbody.appendChild(tr);
+  }
+}
+
 function renderResult(res, rows) {
   document.getElementById('results-empty').classList.add('hidden');
   document.getElementById('results-content').classList.remove('hidden');
   document.getElementById('res-id').textContent = res.experiment_id;
   document.getElementById('res-time').textContent = `${Number(res.total_execution_time_s || 0).toFixed(2)} s`;
-  document.getElementById('res-matched').textContent = `${res.accepted_matches} accepted / ${res.evaluated_pair_count} evaluated`;
-  const cr = res.candidate_stage ? Number(res.candidate_stage.candidate_generation_recall || 0).toFixed(3) : '—';
-  document.getElementById('res-candrec').textContent = cr;
-  document.getElementById('res-prf').textContent = `P=${Number(res.precision).toFixed(3)}, R=${Number(res.recall).toFixed(3)}, F1=${Number(res.f1).toFixed(3)} (threshold=${res.confidence_threshold})`;
+  document.getElementById('res-threshold').textContent = `\u03c4 = ${res.confidence_threshold} (${res.calibration_protocol || 'fixed_reference'})`;
+
+  const cs = res.candidate_stage || {};
+  const cr = cs.candidate_generation_recall !== undefined ? Number(cs.candidate_generation_recall).toFixed(3) : '—';
+  const cov = cs.candidate_positives_covered !== undefined ? `${cs.candidate_positives_covered}/${cs.total_ground_truth_positives} positives, top_k=${cs.top_k}` : '';
+  document.getElementById('res-candrec').textContent = cov ? `${cr} (${cov})` : cr;
+
+  const calN = (res.split_manifest && res.split_manifest.calibration_count) || 0;
+  const evalN = Number(res.evaluated_pair_count || 0);
+  const prunedN = Number(res.pruned_pair_count || 0);
+  const testN = evalN + prunedN;
+  document.getElementById('res-pipeline').textContent =
+    `Calibration split: ${calN} | Test split: ${testN}  ->  Retrieved Candidates (LLM Evaluated): ${evalN} | Excluded by Candidate Pruning: ${prunedN}`;
+
+  document.getElementById('res-decisions').textContent =
+    `Accepted (MATCH): ${res.accepted_matches || 0} | Rejected (NO MATCH): ${res.rejected_matches || 0} | Uncertain (REQUIRES REVIEW): ${res.uncertain_matches || 0}`;
+
+  document.getElementById('res-prf').textContent = `P=${Number(res.precision).toFixed(3)}, R=${Number(res.recall).toFixed(3)}, F1=${Number(res.f1).toFixed(3)}`;
   document.getElementById('res-ap').textContent = Number(res.average_precision || 0).toFixed(3);
   document.getElementById('res-path').textContent = res.artifacts ? res.artifacts.predictions : '';
   document.getElementById('export-btn').onclick = () => {
     window.location.href = `/api/export/${encodeURIComponent(res.experiment_id)}.csv`;
   };
 
-  const tbody = document.getElementById('pairs-tbody');
-  tbody.innerHTML = '';
-  for (const r of rows) {
-    const tr = document.createElement('tr');
-    const cells = [
-      r.source_label || r.source,
-      r.target_label || r.target,
-      r.pred_relation === 1 ? 'MATCH (YES)' : 'NO MATCH',
-      r.confidence === null || r.confidence === undefined ? 'N/A' : String(r.confidence),
-      r.status || '',
-      (r.reason || '').slice(0, 140),
-    ];
-    for (const c of cells) {
-      const td = document.createElement('td');
-      td.textContent = c;
-      tr.appendChild(td);
-    }
-    tbody.appendChild(tr);
-  }
+  latestRows = rows || [];
+  renderFilteredRows();
 }
 
 async function pollStatus() {
@@ -340,12 +505,15 @@ async function pollStatus() {
 
 document.getElementById('model-select').addEventListener('change', updateModelInfo);
 document.getElementById('dataset-select').addEventListener('change', updateDatasetInfo);
+document.getElementById('confidence-threshold').addEventListener('input', updateThresholdDisplay);
+document.getElementById('confidence-threshold').addEventListener('change', updateThresholdDisplay);
 document.getElementById('refresh-btn').addEventListener('click', loadState);
 document.getElementById('open-dir-btn').addEventListener('click', async () => {
   await fetch('/api/open-output', { method: 'POST' });
 });
 document.getElementById('run-btn').addEventListener('click', async () => {
   setError('run-error', '');
+  activeFilter = 'evaluated';
   const payload = {
     model: document.getElementById('model-select').value,
     dataset: document.getElementById('dataset-select').value,
@@ -609,9 +777,11 @@ class GuiController:
                 rows: List[Dict[str, Any]] = []
                 if pred_path.exists():
                     all_rows = [json.loads(l) for l in pred_path.read_text(encoding="utf-8").splitlines() if l.strip()]
-                    accepted = [r for r in all_rows if r.get("accepted")]
-                    evaluated = [r for r in all_rows if not r.get("accepted") and r.get("status") != "pruned_by_candidate_filter"]
-                    rows = (accepted + evaluated)[:25]
+                    accepted = [r for r in all_rows if r.get("status") == "accepted"]
+                    uncertain = [r for r in all_rows if r.get("status") == "uncertain"]
+                    rejected = [r for r in all_rows if r.get("status") == "rejected"]
+                    pruned = [r for r in all_rows if r.get("status") == "pruned_by_candidate_filter"]
+                    rows = (accepted + uncertain + rejected + pruned)[:250]
                 with self._lock:
                     self._job.update(
                         running=False,
@@ -633,14 +803,16 @@ class GuiController:
         if not pred_path.exists():
             return None
         buf = io.StringIO()
-        cols = ["source", "source_label", "target", "target_label", "pred_relation", "confidence", "status", "similarity", "reason"]
+        cols = ["source", "source_label", "target", "target_label", "pred_relation", "confidence", "status", "decision", "similarity", "reason"]
         writer = csv.DictWriter(buf, fieldnames=cols)
         writer.writeheader()
         for line in pred_path.read_text(encoding="utf-8").splitlines():
             if not line.strip():
                 continue
             r = json.loads(line)
-            writer.writerow({k: r.get(k, "") for k in cols})
+            row_out = {k: r.get(k, "") for k in cols}
+            row_out["decision"] = format_decision_label(r)
+            writer.writerow(row_out)
         return buf.getvalue()
 
 

@@ -54,6 +54,24 @@ def test_gui_minimal_visual_style_and_state(tmp_path):
         assert "color: #000000;" in html
         assert "Run Matching" in html
         assert "Export CSV" in html
+        assert "UNCERTAIN — REQUIRES REVIEW" in html
+        assert "formatDecision" in html
+        assert "reason-details" in html
+        assert "Candidate-Pruned" in html
+        assert "all 30 pairs evaluated" not in html
+        assert ".slice(0, 140)" not in html
+        assert "fixed_reference — 0 calibration pairs" in html
+
+        assert gui_app.format_decision_label({"status": "accepted", "pred_relation": 1}) == "MATCH"
+        assert gui_app.format_decision_label({"status": "rejected", "pred_relation": 0}) == "NO MATCH"
+        assert (
+            gui_app.format_decision_label({"status": "uncertain", "pred_relation": 0})
+            == "UNCERTAIN — REQUIRES REVIEW"
+        )
+        assert (
+            gui_app.format_decision_label({"status": "pruned_by_candidate_filter", "pred_relation": 0})
+            == "PRUNED (NOT EVALUATED)"
+        )
 
         with (
             patch.object(gui_app, "check_ollama_health", return_value=True),
@@ -169,6 +187,8 @@ def test_gui_rejects_above_4b_offline_missing_and_executes_pipeline(tmp_path):
         csv_resp = requests.get(f"{base}/api/export/{res['experiment_id']}.csv", timeout=5)
         assert csv_resp.status_code == 200
         assert "source_label,target,target_label,pred_relation" in csv_resp.text
+        assert "decision" in csv_resp.text.splitlines()[0]
+        assert "UNCERTAIN — REQUIRES REVIEW" in csv_resp.text or "MATCH" in csv_resp.text
     finally:
         server.shutdown()
         server.server_close()
