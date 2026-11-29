@@ -10,7 +10,7 @@
 [![Python](https://img.shields.io/badge/python-3.13-3b82f6)](pyproject.toml)
 [![License: CC BY 4.0](https://img.shields.io/badge/license-CC%20BY%204.0-green.svg)](https://creativecommons.org/licenses/by/4.0/)
 
-[⚡ Quick start (Local Ollama)](#-local-ollama--python-313-quick-start) · [✨ What it is](#-what-it-is) · [📊 Local Results](#-local-experimental-results-deterministic_bio_mini) · [🔧 Usage](#-usage) · [📝 Citation](#-citation)
+[📖 Full ACL Documentation](DOCUMENTATION.md) · [⚡ Quick start (Local Ollama)](#-local-ollama--python-313-quick-start) · [✨ What it is](#-what-it-is) · [📊 Local Results](#-local-experimental-results-deterministic_bio_mini) · [🔧 Usage](#-usage) · [📝 Citation](#-citation)
 
 </div>
 
@@ -129,6 +129,7 @@ See [Final Research Report](5_Documentation/research/final_research_report.md), 
 - **Minimal Live-Demo GUI:** `./scripts/launch_gui.sh` (or `.venv/bin/python -m 1_Source.gui`, opens `http://127.0.0.1:8765/`) — see [Live Demo Guide](5_Documentation/user_guide/live_demo_guide.md)
 - **Automated Tests:** `.venv/bin/pytest tests/ 1_Source/tests/ -v` (`46 passed`, including unit, converter, Phase 8 protocol, live Ollama, and GUI workflow tests)
 - **Architecture & Research Docs:**
+  - [Full Applied Computational Linguistics Documentation (25 Sections)](DOCUMENTATION.md)
   - [Project Overview & Results Report](5_Documentation/research/project_overview_and_results.md)
   - [Original Reimplementation Verification](5_Documentation/research/original_reimplementation_verification.md)
   - [Live Demo Guide](5_Documentation/user_guide/live_demo_guide.md)
