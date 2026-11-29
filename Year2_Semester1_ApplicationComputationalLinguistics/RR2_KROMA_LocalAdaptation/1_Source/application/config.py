@@ -78,10 +78,18 @@ class ExperimentConfig:
     confidence_threshold: float = 8.5
     offline_refine_every: int = 5
     n_shot_demo: int = 4
+    demonstrations_csv: Optional[str] = None
+    train_ratio: float = 0.0
+    calibration_ratio: float = 0.0
+    test_ratio: float = 1.0
+    calibration_protocol: str = "fixed_reference"
+    debate_tie_policy: str = "abstain"
     rag_top_k: int = 3
     max_concurrency: int = 1
     seed: int = 42
     reproduction_classification: str = "adapted_local_model_experiment"
+    temporal_root: str = "3_Temporal"
+    build_root: str = "4_Build"
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)

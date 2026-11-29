@@ -59,25 +59,30 @@ ollama pull nomic-embed-text   # Optional local embedding model (Mode G)
 .venv/bin/python -m 1_Source.application.cli list-models
 ```
 
-### 6. Run an individual benchmark (Mode B on `deterministic_bio_mini`)
+### 6. Run an individual experiment with isolated output roots
 ```bash
 .venv/bin/python -m 1_Source.application.cli run \
-  --config 1_Source/experiments/configs/deterministic_bio_mini/mode_B_calibrated_t75_qwen25_3b.yaml
+  --config 1_Source/experiments/configs/phase11_oaei_benchmarks/batch1_baseline/05_yago_wikidata_B_qwen25_3b.yaml \
+  --temporal-root 3_Temporal/phase11 --build-root 4_Build/phase11_oaei_benchmarks
 ```
 
-### 7. Run ablation experiments (Modes B–H)
+### 7. Run leakage-free ablation suites (Modes B–H / Batch 1–3)
 ```bash
 .venv/bin/python -m 1_Source.application.cli run-ablations \
-  --configs-dir 1_Source/experiments/configs/deterministic_bio_mini \
-  --pattern "mode_*.yaml"
+  --configs-dir 1_Source/experiments/configs/phase10_mini_revalidation \
+  --pattern "0[1-6]_*.yaml"
 ```
 
-### 8. Compare experimental results
+### 8. Generate Phase 12 structured comparison reports & independent audit
 ```bash
-.venv/bin/python -m 1_Source.application.cli compare
+.venv/bin/python -m 1_Source.application.cli compare \
+  --metrics-dir 4_Build/phase11_oaei_benchmarks/metrics \
+  --comparisons-dir 4_Build/phase11_oaei_benchmarks/comparisons \
+  --reports-dir 4_Build/phase11_oaei_benchmarks/reports
+.venv/bin/python -m 1_Source.evaluation.phase12_analysis
 ```
 
-Comparison outputs are written to `4_Build/comparisons/local_experiments_comparison.csv`, `4_Build/comparisons/comparison_bundle.json`, and `4_Build/reports/experiment_comparison_report.md`.
+Isolated Phase 10, Phase 11, and Phase 12 outputs are written to `4_Build/phase10_mini_revalidation/`, `4_Build/phase11_oaei_benchmarks/`, and `4_Build/phase12_analysis/` (historical Phase 5 files in `4_Build/{metrics,predictions,comparisons,reports}/` remain strictly untouched).
 
 ---
 
@@ -85,45 +90,51 @@ Comparison outputs are written to `4_Build/comparisons/local_experiments_compari
 
 KROMA matches concepts across two ontologies using a 14-step retrieval-augmented and bisimilarity-refined pipeline:
 
-1. **Load & Graph Init.** Alignment CSVs and taxonomy edges form merged DAGs $G_O = (C_s \cup C_t, E_s \cup E_t)$ with topological ranks (`compute_node_ranks`).
-2. **Retrieve & Embed.** 2-hop neighborhoods and dictionary/SPARQL/ConceptNet ground sets enrich concepts; SciBERT text vectors (or local Ollama embeddings in Mode G) are fused with Node2Vec graph vectors and filtered by top-$k$ cosine similarity (measuring **Candidate Generation Recall** before LLM inference).
-3. **Decide.** A verified `<= 4B` local Ollama LLM (or multi-agent debate in Mode H) outputs a strict JSON decision `{"answer": "YES"|"NO", "confidence": 0-10, "reason": "..."}` gated by a configurable confidence threshold.
-4. **Refine & Evaluate.** Accepted decisions update equivalence classes via `online_refine` and periodic `offline_refine`; uncertain/low-confidence/conflicting pairs route to expert review; metrics, checkpoints, config snapshots, and model metadata are persisted for resume and comparison.
+1. **Load & Graph Init.** Official OAEI OWL/RDF/TSV ontologies (`1_Source/application/oaei_converter.py`) and taxonomy edges form merged DAGs $G_O = (C_s \cup C_t, E_s \cup E_t)$ with topological ranks (`compute_node_ranks`).
+2. **Retrieve & Embed.** 2-hop neighborhoods and OWL-derived dictionary ground sets enrich concepts; SciBERT text vectors (or chunked local Ollama `nomic-embed-text` embeddings in Mode G) are fused with Python 3.13 Node2Vec vectors and filtered by top-$k$ cosine similarity (separately reporting **Candidate Generation Recall@K** before LLM inference).
+3. **Decide (Leakage-Free).** Unlabeled `PairRecord` objects are evaluated by a verified `<= 4B` local Ollama LLM (or order-independent debate in Mode H with `tie_policy="abstain"`) into strict JSON `{"answer": "YES"|"NO", "confidence": 0-10, "reason": "..."}` gated by a fixed reference or strictly disjoint held-out calibrated threshold.
+4. **Refine & Verify.** Accepted/rejected decisions update equivalence classes via `online_refine` and periodic `offline_refine` without ground-truth access; metrics, bootstrap CIs, threshold-free `average_precision`, PR curves, SHA-256 manifests, and checkpoints are persisted and independently verified (`1_Source/evaluation/independent_verifier.py`).
 
 ---
 
-## 📊 Local Experimental Results (`deterministic_bio_mini`)
+## 📊 Experimental Results Overview
 
-All runs below are real, locally executed `adapted_local_model_experiment` runs (not upstream OAEI numbers):
+All result provenance categories remain strictly separated (`paper_reported` vs `historical_invalid_diagnostic` vs `phase10_leakage_free_mini` vs `phase11_oaei_benchmark`).
 
-| Mode | Model | Embedder | Thresh | Cand. Recall | P | R | F1 | Time (s) |
-| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| `B_local_kroma` | `qwen2.5:3b` (3.09B) | `huggingface:scibert` | 8.5 | 1.000 | 0.000 | 0.000 | 0.000 | 128.49 |
-| `B_local_kroma_calibrated` | `qwen2.5:3b` (3.09B) | `huggingface:scibert` | 7.5 | 1.000 | 0.875 | 0.700 | **0.778** | 123.09 |
-| `C_local_no_retrieval` | `qwen2.5:3b` (3.09B) | `huggingface:scibert` | 7.5 | 0.400 | 1.000 | 0.100 | 0.182 | 60.57 |
-| `D_local_no_refinement` | `qwen2.5:3b` (3.09B) | `huggingface:scibert` | 7.5 | 1.000 | 0.875 | 0.700 | 0.778 | 96.16 |
-| `E_local_no_retrieval_no_refinement` | `qwen2.5:3b` (3.09B) | `huggingface:scibert` | 7.5 | 0.400 | 1.000 | 0.100 | 0.182 | 49.23 |
-| `F_local_alt_prompt` | `qwen2.5:3b` (3.09B) | `huggingface:scibert` | 7.5 | 1.000 | 0.000 | 0.000 | 0.000 | 114.93 |
-| `G_local_alt_embeddings` | `qwen2.5:3b` (3.09B) | `ollama:nomic-embed-text` | 7.5 | 1.000 | 0.875 | 0.700 | **0.778** | 94.55 |
-| `B_local_kroma` (`10 pairs`) | `deepseek-r1:1.5b` (1.78B) | `huggingface:scibert` | 8.5 | 1.000 | 0.000 | 0.000 | 0.000 | 183.71 |
-| `H_local_debate_2A_2R` (`10 pairs`) | `qwen2.5:3b` + `deepseek-r1:1.5b` | `huggingface:scibert` | 7.5 | 1.000 | 1.000 | 0.800 | **0.889** | 292.74 |
+### A. Phase 11 Official OAEI Benchmarks (`qwen2.5:3b`, 200 blind test pairs/track, held-out 50-pair calibration)
 
-See [5_Documentation/research/results_interpretation.md](5_Documentation/research/results_interpretation.md) and [4_Build/reports/experiment_comparison_report.md](4_Build/reports/experiment_comparison_report.md) for detailed analysis and paper-reported reference tables.
+| Track | Held-Out $\tau$ | Cand. Recall@25 | P | R | **F1** [95% CI] | Raw F1 | AP | Paper Llama-70B F1 | Retention |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `mouse_human` | 8.0 | 0.340 | 0.833 | 0.125 | **0.217** [0.050, 0.368] | 0.217 | 0.427 | 0.9494 | 22.9% |
+| `ncit_doid` | 9.5 | 0.060 | 0.000 | 0.000 | **0.000** [0.000, 0.000] | 0.095 | 0.270 | 0.9863 | 0.0% |
+| `envo_sweet` | 9.5 | 0.160 | 0.000 | 0.000 | **0.000** [0.000, 0.000] | 0.049 | 0.332 | 0.9200 | 0.0% |
+| `mi_matonto` | 9.5 | 0.260 | 1.000 | 0.175 | **0.298** [0.130, 0.455] | 0.320 | 0.448 | 0.6125 | 48.6% |
+| `yago_wikidata` | 8.0 | 0.700 | 0.903 | 0.700 | **0.789** [0.667, 0.886] | 0.789 | 0.757 | 0.9554 | **82.6%** |
+| `nell_dbpedia` | 8.0 | 0.780 | 1.000 | 0.475 | **0.644** [0.473, 0.772] | 0.644 | 0.758 | 0.9708 | **66.3%** |
+| **Macro Avg (6 Tracks)** | — | **0.383** | **0.623** | **0.246** | **0.325** | **0.352** | **0.499** | **0.8991** | **36.1%** |
+
+### B. Phase 10 Leakage-Free Revalidation (`deterministic_bio_mini`, 30 pairs, zero-shot `@8.5`)
+- `B_local_kroma_v2` (`qwen2.5:3b`): `Cand. Recall=1.000, AP=0.768, Raw F1=0.571, F1@8.5=0.000` (vs `C_no_retrieval_v2`: `Cand. Recall=0.300, AP=0.485, Raw F1=0.000`)
+- `F_local_alt_prompt_v2` (`concise_structured`): `Cand. Recall=1.000, AP=0.935, F1@8.5=0.333` (`P=1.0, R=0.2`)
+- `deepseek-r1:1.5b`: `AP=0.285, Raw F1=0.000, 5/23 invalid responses`; `H_debate_v2`: `AP=0.680, Raw F1=0.571, 488.0s`
+- Historical pre-audit Phase 5 runs remain strictly quarantined under `4_Build/` (`historical_invalid_diagnostic`).
+
+See [Final Research Report](5_Documentation/research/final_research_report.md), [Phase 12 Scientific Analysis](5_Documentation/experiments/phase12_scientific_analysis.md), and [OAEI Dataset Inventory](5_Documentation/datasets/oaei_dataset_inventory.md).
 
 ---
 
 ## 🔧 Usage & Documentation
 
 - **Original KROMA CLI:** `.venv/bin/kroma --help` / `.venv/bin/python -m main --help`
-- **Automated Tests:** `.venv/bin/pytest tests/ 1_Source/tests/ -v` (`34 passed`, including unit + live Ollama integration tests)
+- **Automated Tests:** `.venv/bin/pytest tests/ 1_Source/tests/ -v` (`44 passed`, including unit, converter, Phase 8 protocol, and live Ollama integration tests)
 - **Architecture & Research Docs:**
-  - [Implementation Assessment](5_Documentation/architecture/implementation_assessment.md)
-  - [Local Adaptation Architecture](5_Documentation/architecture/local_adaptation_architecture.md)
-  - [Paper-to-Code Mapping](5_Documentation/research/paper_to_code_mapping.md)
-  - [Ollama Setup](5_Documentation/experiments/ollama_setup.md)
-  - [Dataset Preparation](5_Documentation/experiments/dataset_preparation.md)
-  - [Methodology](5_Documentation/experiments/methodology.md)
-  - [Results Interpretation](5_Documentation/research/results_interpretation.md)
+  - [Final Research Report (28 Sections)](5_Documentation/research/final_research_report.md)
+  - [Phase 12 Scientific Analysis](5_Documentation/experiments/phase12_scientific_analysis.md)
+  - [Phase 10 Leakage-Free Mini Revalidation](5_Documentation/experiments/phase10_mini_revalidation.md)
+  - [OAEI Dataset Inventory](5_Documentation/datasets/oaei_dataset_inventory.md)
+  - [Phase 7 Audit](5_Documentation/experiments/phase7_experimental_validity_audit.md) & [Phase 8 Protocol Corrections](5_Documentation/experiments/phase8_protocol_correction.md)
+  - [Implementation Assessment](5_Documentation/architecture/implementation_assessment.md) & [Local Adaptation Architecture](5_Documentation/architecture/local_adaptation_architecture.md)
+  - [Paper-to-Code Mapping](5_Documentation/research/paper_to_code_mapping.md) & [Ollama Setup](5_Documentation/experiments/ollama_setup.md)
 
 ---
 

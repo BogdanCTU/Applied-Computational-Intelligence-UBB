@@ -1,22 +1,83 @@
-"""Experiment tracking, checkpointing, resume, and structured logging."""
+"""Experiment tracking, checkpointing, immutability guards, and Git-independent provenance."""
 
 from __future__ import annotations
 
 import hashlib
 import json
 import logging
+import os
+import platform
 import re
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
+
+
+class ExperimentAlreadyExistsError(FileExistsError):
+    """Raised when an experiment ID collides with existing immutable artifacts."""
+
+
+class ExperimentImmutableError(PermissionError):
+    """Raised when attempting to overwrite or resume a completed experiment."""
 
 
 def _safe_slug(text: str) -> str:
     return re.sub(r"[^A-Za-z0-9_.-]+", "_", text).strip("_")
 
 
+def compute_source_tree_sha256(roots: Sequence[str | Path] = ("1_Source", "src/kroma")) -> str:
+    """Compute a deterministic Git-independent SHA-256 fingerprint of Python source files."""
+    h = hashlib.sha256()
+    files: List[Path] = []
+    for root in roots:
+        rp = Path(root)
+        if rp.exists():
+            files.extend(p for p in rp.rglob("*.py") if "__pycache__" not in p.parts)
+    for fp in sorted(set(files), key=lambda p: p.as_posix()):
+        h.update(fp.as_posix().encode("utf-8"))
+        h.update(b"\0")
+        h.update(fp.read_bytes())
+        h.update(b"\0")
+    return h.hexdigest()
+
+
+def compute_prompt_sha256(prompt_variant: str, schema_mode: str) -> str:
+    """Compute SHA-256 of prompt templates combined with variant and schema settings."""
+    h = hashlib.sha256()
+    prompts_file = Path("1_Source/agents/prompts.py")
+    if prompts_file.exists():
+        h.update(prompts_file.read_bytes())
+    h.update(f"|variant={prompt_variant}|schema={schema_mode}".encode("utf-8"))
+    return h.hexdigest()
+
+
+def collect_runtime_environment() -> Dict[str, Any]:
+    """Collect hardware and runtime environment metadata without external calls."""
+    env: Dict[str, Any] = {
+        "python_version": sys.version.split()[0],
+        "platform": platform.platform(),
+        "machine": platform.machine(),
+        "processor": platform.processor(),
+        "cpu_count": os.cpu_count(),
+    }
+    try:
+        import torch
+
+        env["torch_version"] = getattr(torch, "__version__", "unknown")
+    except Exception:
+        env["torch_version"] = None
+    try:
+        import transformers
+
+        env["transformers_version"] = getattr(transformers, "__version__", "unknown")
+    except Exception:
+        env["transformers_version"] = None
+    return env
+
+
 class ExperimentManager:
-    """Manages reproducible artifact paths, snapshots, logs, and checkpoints."""
+    """Manages reproducible artifact paths, snapshots, immutability, logs, and checkpoints."""
 
     def __init__(
         self,
@@ -25,6 +86,7 @@ class ExperimentManager:
         dataset_name: str,
         model_name: str,
         resume_id: Optional[str] = None,
+        explicit_experiment_id: Optional[str] = None,
         temporal_root: str | Path = "3_Temporal",
         build_root: str | Path = "4_Build",
     ) -> None:
@@ -35,16 +97,28 @@ class ExperimentManager:
         for sub in ("predictions", "metrics", "comparisons", "reports"):
             (self.build_root / sub).mkdir(parents=True, exist_ok=True)
 
+        self.is_resume = bool(resume_id)
         if resume_id:
             self.experiment_id = resume_id
+        elif explicit_experiment_id:
+            self.experiment_id = explicit_experiment_id
         else:
             ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
             cfg_hash = hashlib.sha256(
                 json.dumps(config_dict, sort_keys=True).encode("utf-8")
             ).hexdigest()[:8]
-            self.experiment_id = (
+            base_id = (
                 f"{ts}_{_safe_slug(mode)}_{_safe_slug(dataset_name)}_{_safe_slug(model_name)}_{cfg_hash}"
             )
+            # Disambiguate sub-second collisions if an identical timestamped ID already exists
+            candidate = base_id
+            suffix = 1
+            while (self.build_root / "metrics" / f"{candidate}.json").exists() or (
+                self.temporal_root / "checkpoints" / f"{candidate}.jsonl"
+            ).exists():
+                candidate = f"{base_id}_{suffix}"
+                suffix += 1
+            self.experiment_id = candidate
 
         self.checkpoint_path = self.temporal_root / "checkpoints" / f"{self.experiment_id}.jsonl"
         self.log_path = self.temporal_root / "logs" / f"{self.experiment_id}.jsonl"
@@ -53,6 +127,22 @@ class ExperimentManager:
         self.metrics_path = self.build_root / "metrics" / f"{self.experiment_id}.json"
         self.snapshot_path = self.build_root / "metrics" / f"{self.experiment_id}.config_snapshot.json"
         self.model_meta_path = self.build_root / "metrics" / f"{self.experiment_id}.model_metadata.json"
+        self.split_manifest_path = self.build_root / "metrics" / f"{self.experiment_id}.split_manifest.json"
+
+        # Enforce artifact immutability and prevent accidental ID reuse
+        if not self.is_resume:
+            for p in (self.metrics_path, self.predictions_path, self.snapshot_path, self.checkpoint_path):
+                if p.exists():
+                    raise ExperimentAlreadyExistsError(
+                        f"Experiment ID '{self.experiment_id}' already exists ({p}); "
+                        "refusing to overwrite historical artifacts."
+                    )
+        else:
+            if self.metrics_path.exists():
+                raise ExperimentImmutableError(
+                    f"Completed experiment '{self.experiment_id}' already has metrics at "
+                    f"{self.metrics_path}; refusing to modify completed run."
+                )
 
         self.logger = self._setup_logger()
         self.started_at = datetime.now(timezone.utc).isoformat()
@@ -70,17 +160,30 @@ class ExperimentManager:
             logger.addHandler(fh)
         return logger
 
-    def save_config_snapshot(self, config_dict: Dict[str, Any], dataset_fingerprint: Dict[str, Any]) -> None:
+    def save_config_snapshot(
+        self,
+        config_dict: Dict[str, Any],
+        dataset_fingerprint: Dict[str, Any],
+        provenance: Optional[Dict[str, Any]] = None,
+    ) -> None:
+        config_sha256 = hashlib.sha256(
+            json.dumps(config_dict, sort_keys=True).encode("utf-8")
+        ).hexdigest()
         payload = {
             "experiment_id": self.experiment_id,
             "started_at": self.started_at,
+            "config_sha256": config_sha256,
             "config": config_dict,
             "dataset_fingerprint": dataset_fingerprint,
+            "provenance": provenance or {},
         }
         self.snapshot_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
 
     def save_model_metadata(self, metadata: Any) -> None:
         self.model_meta_path.write_text(json.dumps(metadata, indent=2), encoding="utf-8")
+
+    def save_split_manifest(self, manifest_dict: Dict[str, Any]) -> None:
+        self.split_manifest_path.write_text(json.dumps(manifest_dict, indent=2), encoding="utf-8")
 
     def log_event(self, event: str, **fields: Any) -> None:
         record = {
@@ -125,18 +228,26 @@ class ExperimentManager:
         with self.reviews_path.open("a", encoding="utf-8") as handle:
             handle.write(f'{src},{tgt},"{safe_reason}",{edge}\n')
 
-    def save_metrics(self, metrics_dict: Dict[str, Any]) -> None:
+    def save_metrics(self, metrics_dict: Dict[str, Any], provenance: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        if self.metrics_path.exists():
+            raise ExperimentImmutableError(
+                f"Metrics file already exists at {self.metrics_path}; refusing to overwrite."
+            )
         payload = {
             **metrics_dict,
             "started_at": self.started_at,
             "completed_at": datetime.now(timezone.utc).isoformat(),
+            "provenance": provenance or {},
             "artifacts": {
                 "predictions": str(self.predictions_path),
+                "metrics": str(self.metrics_path),
                 "checkpoint": str(self.checkpoint_path),
                 "config_snapshot": str(self.snapshot_path),
                 "model_metadata": str(self.model_meta_path),
+                "split_manifest": str(self.split_manifest_path),
                 "expert_reviews": str(self.reviews_path),
                 "log": str(self.log_path),
             },
         }
         self.metrics_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+        return payload

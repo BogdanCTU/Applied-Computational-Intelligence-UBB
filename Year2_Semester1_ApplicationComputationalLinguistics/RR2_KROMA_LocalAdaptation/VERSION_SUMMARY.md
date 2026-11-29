@@ -54,3 +54,67 @@
 - The six upstream OAEI datasets (`mouse_human`, `ncit_doid`, `nell_dbpedia`, `yago_wikidata`, `envo_sweet`, `mi_matonto`) are not bundled in the repository, so OAEI track experiments could not be executed locally (YAML configs for all 6 tracks are provided under `1_Source/experiments/configs/oaei_tracks/`).
 - `qwen2.5:3b` self-reported confidence peaks around `8.0`, causing KROMA's 70B-calibrated `8.5` threshold to gate valid matches to `uncertain`; local `<=4B` runs require calibrated thresholds (e.g., `7.5`).
 - `deepseek-r1:1.5b` forces `<think>` generation even with `think: false` in Ollama 0.40, increasing latency (~18s/pair) and token usage (~615 output tokens/call).
+
+---
+
+## 5. Phase 7 — Experimental Validity Audit (2026-11-28)
+
+- **Audit Report:** [phase7_experimental_validity_audit.md](5_Documentation/experiments/phase7_experimental_validity_audit.md)
+- **Artifact & Arithmetic Verification:** Independently recomputed all 9 runs from `4_Build/predictions/*.jsonl` and `2_Dataset/OAEI/deterministic_bio_mini/small.csv`. Confirmed `0` duplicate pairs, `0` URI/label mismatches, verified `<=4B` model metadata (`qwen2.5:3b`: `3,085,938,688`; `deepseek-r1:1.5b`: `1,777,088,000`), and `0` CSV/JSON comparison mismatches.
+- **Ranked Validity Findings:**
+  - **Critical (2):** Test-label leakage & dynamic threshold-coupled feedback loop in `_build_demos()`; in-sample selection of confidence threshold `7.5` on the same 30-pair dataset.
+  - **High (3):** Side-effect-only refinement (`Mode D == Mode B`, `Mode E == Mode C` with 0 diffs); non-comparable 10-pair subsampling (`sample_sz=5`) in `deepseek-r1:1.5b` and Mode H (where `B75` also gets `F1 = 0.8889` on the exact same 10 pairs); `average_inference_latency_ms` averaging `0.0 ms` pruned rows and conflating per-pair vs per-call latency.
+  - **Medium / Low (7):** Silent insertion-order tie-breaking in 2-agent debate (`M1`), labeled-vs-full-pool candidate counts (`M2`), `B85` schema drift (`M3`), cross-model confidence scale mismatch (`M4`), symmetric gating on `NO` predictions (`L1`), upstream top-down rank discrepancy (`L2`), and reduced mini Node2Vec walk counts (`L3`).
+- **Scope:** Read-only audit; no code, predictions, metrics, or historical docs were altered, and Phase 8 was not started.
+
+---
+
+## 6. Phase 8 — Experimental Protocol Correction & Leakage-Free Revalidation (2026-11-28)
+
+- **Protocol Correction Report:** [phase8_protocol_correction.md](5_Documentation/experiments/phase8_protocol_correction.md)
+- **Key Fixes Implemented (`1_Source/`):**
+  - **Eliminated Evaluation-Label Leakage (`C1`):** Removed dynamic `_build_demos()`, introduced strict `PairRecord` (unlabeled) vs `LabeledPair` boundary (`1_Source/application/data_splits.py`), enforced static/external demonstration provenance validation, and moved ground-truth access strictly post-prediction.
+  - **Held-Out Calibration & Threshold-Free Metrics (`C2`):** Added stratified `train`/`calibration`/`test` partitioning with `DataLeakageError` isolation guards (`1_Source/evaluation/calibration.py`) plus `average_precision` and `precision_recall_curve` (`1_Source/evaluation/evaluator.py`).
+  - **Faithful Refinement Integration (`H1`):** Preserved `online_refine` / `offline_refine` (`src/kroma/algorithms/refinement.py`), exposed label-free equivalence block context to subsequent pairs, deferred bisimulation conflict edges (`expert_qs`) to expert review, and logged pre/post graph states and affected counts.
+  - **Comparability, Candidate Denominators & Debate Tie Policy (`H2`, `M1`, `M2`):** Corrected `candidate_generation_recall` to always divide by full-reference positives, added `evaluation_manifest_sha256` & `check_experiment_comparability(strict=True)`, and replaced insertion-order debate tie resolution with order-independent `resolve_debate_votes()` (`tie_policy="abstain"` default).
+  - **Latency & Provenance (`H3`, `M3`):** Excluded `0.0 ms` pruned rows from LLM inference latency averages, separated per-request vs per-pair debate latencies, added Git-independent SHA-256 source/prompt fingerprints, and enforced experiment ID uniqueness & completed-artifact immutability (`1_Source/application/experiment_manager.py`).
+- **Verification:** `42 passed, 0 failed` (`3.24s`) via `.venv/bin/pytest tests/ 1_Source/tests/ -v`; all 57 historical artifact files preserved untouched (identical SHA-256 manifest `9e17c6f751c6bdbf2b5a1cef88773c9594f2b525b20e38cfdd941fa51059942f`).
+
+---
+
+## 7. Phase 9 — Official OAEI Dataset Acquisition & Validation (2026-11-28)
+
+- **Converter & Tests:** `1_Source/application/oaei_converter.py`, `1_Source/tests/test_oaei_converter.py`.
+- **Acquired Official Benchmarks (`2_Dataset/OAEI/<track>/` & `2_Dataset/dictionaries/<track>/`):**
+  - `mouse_human` (OAEI 2025 Anatomy, `1,516` ref pairs; `genid` synonyms/definitions dereferenced)
+  - `ncit_doid` (OAEI Bio-ML 2024 Zenodo `13119437`, `4,686` ref pairs; benchmark drawn strictly from `refs_equiv/test.tsv` + `test.cands.tsv`)
+  - `envo_sweet` (MELT Biodiv 2023 `envo-sweet`, `804` unique ref pairs)
+  - `mi_matonto` (MSE-Benchmark `secondTestCase`, `302` ref pairs, full ontologies exported)
+  - `yago_wikidata` (MELT CommonKG `yago-wikidata-v1-small`, `304` ref pairs, flat schema `0` edges)
+  - `nell_dbpedia` (MELT `nell-dbpedia-v1` reference `129` pairs + `SmallTestCase` schemas, `1` typo URI documented)
+- **Inventory Doc:** [oaei_dataset_inventory.md](5_Documentation/datasets/oaei_dataset_inventory.md) with verified SHA-256 `dataset_manifest.json` files.
+
+---
+
+## 8. Phase 10 — Leakage-Free Mini Revalidation (2026-11-28)
+
+- **Isolated Outputs:** Added `--temporal-root`/`--build-root` isolation (`1_Source/application/config.py`, `local_pipeline.py`, `cli.py`), writing all Phase 10 runs to `4_Build/phase10_mini_revalidation/` and `4_Build/phase10_calibration_check/`.
+- **Results (`8` comparable zero-shot `@8.5` runs + `1` calibration check):** Removing leakage eliminated artificial Phase 5 inflation (`B_local_kroma_v2` `qwen2.5:3b`: `Cand. Recall=1.000, AP=0.768, Raw F1=0.571, F1@8.5=0.000`; `C_no_retrieval_v2`: `Cand. Recall=0.300, AP=0.485, Raw F1=0.000`; `F_alt_prompt_v2`: `AP=0.935, F1@8.5=0.333`; `deepseek-r1:1.5b`: `AP=0.285, 5/23 invalid`; `H_debate_v2`: `AP=0.680, 488.0s`; `Run 09 held_out_cal`: `tau=8.0, F1=0.444, AP=0.813`).
+- **Verification & Report:** Independent recomputation (`1_Source/evaluation/independent_verifier.py`) + `check_experiment_comparability(strict=True)` passed; documented in [phase10_mini_revalidation.md](5_Documentation/experiments/phase10_mini_revalidation.md).
+
+---
+
+## 9. Phase 11 — Official OAEI Benchmark Execution (2026-11-28 – 2026-11-29)
+
+- **Adapter Robustness Fix:** Added 32-item batch chunking + `truncate=True` in `1_Source/adapters/embeddings/ollama_embeddings.py` after large-ontology `/api/embed` payloads hit Ollama's `/tokenize` limit (`400 Bad Request`).
+- **Executed Matrix (`20` runs in `4_Build/phase11_oaei_benchmarks/`, `N=250` pairs/track -> `50` cal / `200` blind test):**
+  - Batch 1 (`6` tracks, `qwen2.5:3b` baseline): `yago_wikidata` `F1=0.789`, `nell_dbpedia` `F1=0.644`, `mi_matonto` `F1=0.298`, `mouse_human` `F1=0.217`, `ncit_doid` `F1=0.000` (`Raw F1=0.095`), `envo_sweet` `F1=0.000` (`Raw F1=0.049`); macro `F1=0.325` (`36.1%` retention of paper Llama-3.3-70B `0.8991`), micro `P=0.937`, micro `F1=0.389`.
+  - Batch 2 (`9` ablations on `mouse_human`, `mi_matonto`, `yago_wikidata`) & Batch 3 (`5` variants: `nomic-embed-text`, `concise_structured`, `deepseek-r1:1.5b` on `mi_matonto` -> `F1=0.049`, `10/27` invalid).
+  - All `20` runs passed independent metric recomputation (`< 1e-5`), zero overlap/leakage checks, and `<= 4B` verification.
+
+---
+
+## 10. Phase 12 & Phase 13 — Scientific Analysis, Final Report & Project Audit (2026-11-29)
+
+- **Quantitative Analysis (`1_Source/evaluation/phase12_analysis.py`):** Generated 9 structured CSV/JSON/MD outputs in `4_Build/phase12_analysis/` (1,000-resample bootstrap 95% CIs, threshold sensitivity, PR curves, runtime efficiency, ablation deltas) and answered `RQ1`–`RQ10` in [phase12_scientific_analysis.md](5_Documentation/experiments/phase12_scientific_analysis.md).
+- **Final Academic Report & Audit:** Authored 28-section [final_research_report.md](5_Documentation/research/final_research_report.md), updated [README.md](README.md), and passed all 14 final project audit checks including `44` passing unit/integration tests and exact `57`-file historical immutability verification (`9e17c6f751c6bdbf2b5a1cef88773c9594f2b525b20e38cfdd941fa51059942f`).

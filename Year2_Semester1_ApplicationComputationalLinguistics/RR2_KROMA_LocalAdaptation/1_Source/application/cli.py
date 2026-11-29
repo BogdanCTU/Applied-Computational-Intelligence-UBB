@@ -36,6 +36,8 @@ def build_cli_parser() -> argparse.ArgumentParser:
     p_run = sub.add_parser("run", help="Execute one configured KROMA local experiment")
     p_run.add_argument("--config", required=True, help="Path to YAML or JSON experiment config")
     p_run.add_argument("--resume", default=None, help="Existing experiment_id to resume")
+    p_run.add_argument("--temporal-root", default=None, help="Override ExperimentConfig.temporal_root")
+    p_run.add_argument("--build-root", default=None, help="Override ExperimentConfig.build_root")
 
     p_abl = sub.add_parser("run-ablations", help="Run a directory of ablation configs sequentially")
     p_abl.add_argument(
@@ -44,6 +46,8 @@ def build_cli_parser() -> argparse.ArgumentParser:
         help="Directory containing YAML/JSON configs",
     )
     p_abl.add_argument("--pattern", default="*.yaml", help="Glob pattern for configs")
+    p_abl.add_argument("--temporal-root", default=None, help="Override ExperimentConfig.temporal_root")
+    p_abl.add_argument("--build-root", default=None, help="Override ExperimentConfig.build_root")
 
     p_cmp = sub.add_parser("compare", help="Generate comparison CSV/JSON/Markdown reports")
     p_cmp.add_argument("--metrics-dir", default="4_Build/metrics")
@@ -69,6 +73,10 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     if args.command == "run":
         cfg = load_experiment_config(args.config)
+        if args.temporal_root:
+            cfg.temporal_root = args.temporal_root
+        if args.build_root:
+            cfg.build_root = args.build_root
         report = LocalKromaPipeline(cfg, resume_id=args.resume).execute()
         print(json.dumps(report, indent=2))
         return 0
@@ -80,9 +88,15 @@ def main(argv: Optional[List[str]] = None) -> int:
             print(f"No configs matching {args.pattern} in {cfg_dir}", file=sys.stderr)
             return 1
         summaries = []
+        build_roots = set()
         for cfg_file in files:
             print(f"\n=== Running {cfg_file.name} ===")
             cfg = load_experiment_config(cfg_file)
+            if args.temporal_root:
+                cfg.temporal_root = args.temporal_root
+            if args.build_root:
+                cfg.build_root = args.build_root
+            build_roots.add(cfg.build_root)
             rep = LocalKromaPipeline(cfg).execute()
             summaries.append(
                 {
@@ -95,7 +109,12 @@ def main(argv: Optional[List[str]] = None) -> int:
                     "recall": rep["recall"],
                 }
             )
-        outputs = generate_comparison_outputs()
+        target_build = Path(args.build_root or (next(iter(build_roots)) if len(build_roots) == 1 else "4_Build"))
+        outputs = generate_comparison_outputs(
+            metrics_dir=str(target_build / "metrics"),
+            comparisons_dir=str(target_build / "comparisons"),
+            reports_dir=str(target_build / "reports"),
+        )
         print("\n=== Ablation Summary ===")
         print(json.dumps({"runs": summaries, "comparison_outputs": outputs}, indent=2))
         return 0

@@ -48,6 +48,20 @@ def test_ollama_embedding_provider_mocked():
     assert len(vecs) == 2
     assert vecs[0] == [0.1, 0.2, 0.3]
 
+    # Verify batch chunking splits large inputs without dropping order
+    session2 = MagicMock()
+    r_chunk = MagicMock()
+    r_chunk.status_code = 200
+    r_chunk.json.side_effect = [
+        {"embeddings": [[1.0], [2.0]]},
+        {"embeddings": [[3.0]]},
+    ]
+    session2.post.return_value = r_chunk
+    prov_chunk = ollama_emb_mod.OllamaEmbeddingProvider(model_name="nomic-embed-text", batch_size=2, session=session2)
+    chunked = prov_chunk.embed(["a", "b", "c"])
+    assert chunked == [[1.0], [2.0], [3.0]]
+    assert session2.post.call_count == 2
+
 
 def test_candidate_selection_and_candidate_recall():
     adj = {"S1": {"S2"}, "S2": set(), "T1": {"T2"}, "T2": set()}

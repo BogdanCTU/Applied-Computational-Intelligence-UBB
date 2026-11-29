@@ -27,6 +27,52 @@ PAPER_REPORTED_RESULTS: List[Dict[str, Any]] = [
 ]
 
 
+class IncomparableExperimentsError(ValueError):
+    """Raised when strict comparison is requested across runs with mismatched pair manifests."""
+
+
+def check_experiment_comparability(
+    runs: List[Dict[str, Any]],
+    strict: bool = False,
+) -> Dict[str, Any]:
+    """Verify whether a set of runs shares identical dataset, pair manifest, and denominators."""
+    if len(runs) <= 1:
+        return {"comparable": True, "warnings": []}
+
+    warnings: List[str] = []
+    datasets = {r.get("dataset") for r in runs}
+    if len(datasets) > 1:
+        warnings.append(f"Runs span multiple datasets: {sorted(str(d) for d in datasets)}.")
+
+    manifests = {
+        r.get("evaluation_manifest_sha256")
+        for r in runs
+        if r.get("evaluation_manifest_sha256")
+    }
+    if len(manifests) > 1:
+        warnings.append(
+            f"Evaluated pair manifests differ across runs ({len(manifests)} distinct manifests); "
+            "direct F1 comparison is invalid unless restricted to identical pair subsets."
+        )
+
+    gt_totals = {
+        r.get("candidate_stage", {}).get("total_ground_truth_positives")
+        for r in runs
+    }
+    if len(gt_totals) > 1:
+        warnings.append(
+            f"Candidate Recall@K / Recall denominators differ across runs: {sorted(gt_totals)}."
+        )
+
+    protocols = {r.get("calibration_protocol", "unspecified") for r in runs}
+    if len(protocols) > 1:
+        warnings.append(f"Calibration protocols differ across runs: {sorted(protocols)}.")
+
+    if strict and warnings:
+        raise IncomparableExperimentsError("; ".join(warnings))
+    return {"comparable": len(warnings) == 0, "warnings": warnings}
+
+
 def load_local_metrics(metrics_dir: str | Path = "4_Build/metrics") -> List[Dict[str, Any]]:
     """Load all executed local experiment `.json` files from `metrics_dir`."""
     path = Path(metrics_dir)
@@ -34,7 +80,11 @@ def load_local_metrics(metrics_dir: str | Path = "4_Build/metrics") -> List[Dict
         return []
     records: List[Dict[str, Any]] = []
     for file in sorted(path.glob("*.json")):
-        if file.name.endswith(".config_snapshot.json") or file.name.endswith(".model_metadata.json"):
+        if (
+            file.name.endswith(".config_snapshot.json")
+            or file.name.endswith(".model_metadata.json")
+            or file.name.endswith(".split_manifest.json")
+        ):
             continue
         try:
             data = json.loads(file.read_text(encoding="utf-8"))
@@ -51,9 +101,11 @@ def generate_comparison_outputs(
     metrics_dir: str | Path = "4_Build/metrics",
     comparisons_dir: str | Path = "4_Build/comparisons",
     reports_dir: str | Path = "4_Build/reports",
+    strict_comparability: bool = False,
 ) -> Dict[str, str]:
     """Generate CSV, JSON, and Markdown comparison reports separating local runs from paper numbers."""
     local_runs = load_local_metrics(metrics_dir)
+    comparability = check_experiment_comparability(local_runs, strict=strict_comparability)
     comp_dir = Path(comparisons_dir)
     rep_dir = Path(reports_dir)
     comp_dir.mkdir(parents=True, exist_ok=True)
@@ -133,6 +185,7 @@ def generate_comparison_outputs(
 
     bundle = {
         "generated_at": datetime.now(timezone.utc).isoformat(),
+        "comparability": comparability,
         "local_executed_runs": local_runs,
         "paper_reported_reference": PAPER_REPORTED_RESULTS,
     }

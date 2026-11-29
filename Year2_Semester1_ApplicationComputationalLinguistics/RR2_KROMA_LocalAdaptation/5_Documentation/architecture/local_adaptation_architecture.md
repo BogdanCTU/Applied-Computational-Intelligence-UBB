@@ -46,7 +46,9 @@ RR2_KROMA_LocalAdaptation/
   - `src/kroma/observers.py`: Accepts both `api_calls` and `api_call_cnt` and derives `token_count`.
   - `src/kroma/algorithms/node2vec.py`: Falls back to `1_Source/adapters/embeddings/node2vec_py313.py` when `node2vec`/`gensim` is unavailable on Python 3.13 (`numpy>=2`).
 - **New Modular Pipeline (`1_Source/application/local_pipeline.py`):**
-  - Resolves upstream vector-store dimension mismatch (both indexing and querying use fused joint vectors).
-  - Separates candidate-generation recall (`top_k`) from LLM matching performance.
-  - Enforces strict `<= 4B` parameter verification via Ollama `/api/show` before inference.
-  - Persists per-pair checkpoints and config/model snapshots for reproducible resume.
+  - Enforces a strict data boundary between unlabeled `PairRecord` matching inputs and `LabeledPair` partitions (`data_splits.py`: `train`/`demo`, `calibration`, `test`), preventing evaluation-label leakage and ensuring static demonstration provenance.
+  - Integrates `calibration.py` (`calibrate_confidence_threshold`) strictly on disjoint calibration splits and computes threshold-free `average_precision` & `precision_recall_curve`.
+  - Connects `online_refine` / `offline_refine` equivalence classes as label-free structural peer context and defers bisimulation rank/block conflicts (`expert_qs`), recording pre/post graph states.
+  - Resolves multi-agent debate ties deterministically and order-independently via `resolve_debate_votes()` (`tie_policy="abstain"` default).
+  - Separates candidate-generation recall (against the full reference alignment set) from split matching performance and excludes `0.0 ms` pruned pairs from LLM latency averages.
+  - Enforces strict `<= 4B` parameter verification via Ollama `/api/show` before inference and Git-independent SHA-256 provenance + artifact immutability (`ExperimentManager`).

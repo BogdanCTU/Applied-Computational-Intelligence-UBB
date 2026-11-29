@@ -1,4 +1,4 @@
-"""Full 14-step local KROMA ontology matching pipeline."""
+"""Full 14-step local KROMA ontology matching pipeline (leakage-free Phase 8 protocol)."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ import hashlib
 import random
 import time
 import tracemalloc
+from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Set, Tuple
@@ -16,15 +17,14 @@ import numpy as np
 from kroma.algorithms.node2vec import compute_combined_embeddings
 from kroma.algorithms.refinement import offline_refine, online_refine
 from kroma.algorithms.utils import compute_node_ranks, merge_graphs
-from kroma.config.constants import NODE2VEC_DEFAULTS
 from kroma.decorators import timed
 from kroma.inference.factory import create_embedding_model, create_inference_model
 from kroma.observers import MetricsListener
 from kroma.retrieval.vector_store import VectorStore
 from kroma.tasks.loader import CsvAlignmentLoader
 
-from ..adapters import embeddings as _emb_reg  # noqa: F401 (registers ollama embeddings)
-from ..adapters import ollama as _ollama_reg  # noqa: F401 (registers ollama chat)
+from ..adapters import embeddings as _emb_reg  # noqa: F401
+from ..adapters import ollama as _ollama_reg  # noqa: F401
 from ..adapters.embeddings.cache import CachedEmbeddingModel
 from ..adapters.ollama.metadata import fetch_ollama_model_metadata, verify_model_parameter_limit
 from ..agents.matcher import MatchDecision, evaluate_pair_debate, evaluate_pair_single
@@ -34,6 +34,7 @@ from ..agents.retrieval import (
     enrich_concept_context,
     load_extended_dictionary,
 )
+from ..evaluation.calibration import CalibrationResult, calibrate_confidence_threshold
 from ..evaluation.evaluator import (
     CandidateStageMetrics,
     compute_candidate_generation_metrics,
@@ -41,7 +42,20 @@ from ..evaluation.evaluator import (
     get_peak_memory_mb,
 )
 from .config import ExperimentConfig, LLMConfig
-from .experiment_manager import ExperimentManager
+from .data_splits import (
+    DataLeakageError,
+    LabeledPair,
+    PairRecord,
+    create_stratified_partitions,
+    load_external_demonstrations,
+    validate_partition_isolation,
+)
+from .experiment_manager import (
+    ExperimentManager,
+    collect_runtime_environment,
+    compute_prompt_sha256,
+    compute_source_tree_sha256,
+)
 
 
 def _load_taxonomy_edges(
@@ -91,13 +105,61 @@ def _cosine(a: np.ndarray, b: np.ndarray) -> float:
     return float(np.dot(a, b) / (na * nb))
 
 
+def _graph_summary(graph: Dict[str, Set[str]], equiv_classes: Dict[str, str]) -> Dict[str, int]:
+    return {
+        "nodes": len(graph),
+        "edges": sum(len(vs) for vs in graph.values()),
+        "equivalence_blocks": len(set(equiv_classes.values())),
+    }
+
+
+def _refined_equivalence_context(
+    s_code: str,
+    t_code: str,
+    equiv_classes: Dict[str, str],
+    src_contexts: Dict[str, ConceptContext],
+    tgt_contexts: Dict[str, ConceptContext],
+) -> str:
+    """Format label-free structural equivalence context derived solely from prior refinement."""
+    blocks: Dict[str, List[str]] = defaultdict(list)
+    for node, bid in equiv_classes.items():
+        blocks[bid].append(node)
+
+    s_block = equiv_classes.get(s_code, s_code)
+    t_block = equiv_classes.get(t_code, t_code)
+    s_peers = [n for n in sorted(blocks.get(s_block, [])) if n != s_code]
+    t_peers = [n for n in sorted(blocks.get(t_block, [])) if n != t_code]
+
+    hints: List[str] = []
+    if s_block == t_block and s_code != t_code:
+        hints.append(f"Refined equivalence graph currently places '{s_code}' and '{t_code}' in the same block.")
+    if s_peers:
+        peer_names = [
+            src_contexts[n].labels[0] if n in src_contexts else tgt_contexts[n].labels[0]
+            for n in s_peers[:3]
+            if n in src_contexts or n in tgt_contexts
+        ]
+        if peer_names:
+            hints.append(f"Refined source-block peers: {', '.join(peer_names)}.")
+    if t_peers:
+        peer_names = [
+            src_contexts[n].labels[0] if n in src_contexts else tgt_contexts[n].labels[0]
+            for n in t_peers[:3]
+            if n in src_contexts or n in tgt_contexts
+        ]
+        if peer_names:
+            hints.append(f"Refined target-block peers: {', '.join(peer_names)}.")
+    return "\n".join(hints)
+
+
 class LocalKromaPipeline:
-    """Executes and tracks the 14-step KROMA pipeline with local Ollama models."""
+    """Executes and tracks the leakage-free 14-step KROMA pipeline."""
 
     def __init__(
         self,
         config: ExperimentConfig,
         resume_id: Optional[str] = None,
+        explicit_experiment_id: Optional[str] = None,
         llm_model_override: Any = None,
         debate_models_override: Optional[List[Tuple[str, Any]]] = None,
         embed_model_override: Any = None,
@@ -110,6 +172,9 @@ class LocalKromaPipeline:
             dataset_name=config.dataset.name,
             model_name=config.llm.model,
             resume_id=resume_id,
+            explicit_experiment_id=explicit_experiment_id,
+            temporal_root=config.temporal_root,
+            build_root=config.build_root,
         )
         self._llm_override = llm_model_override
         self._debate_overrides = debate_models_override
@@ -147,7 +212,6 @@ class LocalKromaPipeline:
                 "verify_max_parameters": llm_cfg.max_parameters,
             },
         )
-        # Ensure BaseModel forwards Ollama-specific options cleanly to provider
         if llm_cfg.provider == "ollama" and hasattr(model.provider, "format_json"):
             model.provider.format_json = llm_cfg.format_json
             model.provider.think = llm_cfg.think
@@ -231,25 +295,48 @@ class LocalKromaPipeline:
             if t_uri:
                 tgt_uris.setdefault(t_code, t_uri)
 
-        fingerprint = {
-            "alignment_csv": str(align_path),
-            "alignment_sha256": _file_sha256(align_path),
-            "total_raw_alignments": len(raw_alignments),
-            "source_nodes": len(src_tax_adj),
-            "target_nodes": len(tgt_tax_adj),
+        # 3. Construct full reference set & deterministic train/cal/test partitions
+        all_labeled_pairs: List[LabeledPair] = [
+            LabeledPair(
+                pair=PairRecord(source=s[0], source_uri=s[1], target=t[0], target_uri=t[1]),
+                relation=int(str(lbl).strip() == "1"),
+                provenance=str(align_path),
+            )
+            for s, t, lbl in raw_alignments
+        ]
+        full_reference_positives: Set[Tuple[str, str]] = {
+            lp.pair_id for lp in all_labeled_pairs if lp.relation == 1
         }
-        self.manager.save_config_snapshot(self.config.to_dict(), fingerprint)
-        self.manager.log_event("pipeline_started", **fingerprint)
 
-        # 3. Sample alignments deterministically (preserving all when len <= 2*sample_sz)
-        positives = [m for m in raw_alignments if m[2] == "1"]
-        negatives = [m for m in raw_alignments if m[2] != "1"]
-        if len(positives) > ds.sample_sz:
-            positives = random.sample(positives, ds.sample_sz)
-        if len(negatives) > ds.sample_sz:
-            negatives = random.sample(negatives, ds.sample_sz)
-        sampled_aligns = positives + negatives
-        random.shuffle(sampled_aligns)
+        # Apply optional deterministic sample_sz cap before partitioning if configured < full set
+        pos_pool = sorted([lp for lp in all_labeled_pairs if lp.relation == 1], key=lambda x: x.pair_id)
+        neg_pool = sorted([lp for lp in all_labeled_pairs if lp.relation == 0], key=lambda x: x.pair_id)
+        rng_sample = random.Random(self.config.seed)
+        if len(pos_pool) > ds.sample_sz:
+            pos_pool = rng_sample.sample(pos_pool, ds.sample_sz)
+        if len(neg_pool) > ds.sample_sz:
+            neg_pool = rng_sample.sample(neg_pool, ds.sample_sz)
+        working_pool = pos_pool + neg_pool
+
+        train_split, cal_split, test_split, split_manifest = create_stratified_partitions(
+            working_pool,
+            dataset_name=ds.name,
+            train_ratio=self.config.train_ratio,
+            calibration_ratio=self.config.calibration_ratio,
+            test_ratio=self.config.test_ratio,
+            seed=self.config.seed,
+        )
+        self.manager.save_split_manifest(split_manifest.to_dict())
+
+        # Strictly extract unlabeled PairRecords for matcher & separate ground-truth dicts
+        cal_unlabeled: List[PairRecord] = [lp.pair for lp in cal_split]
+        test_unlabeled: List[PairRecord] = [lp.pair for lp in test_split]
+        cal_gt_map: Dict[Tuple[str, str], int] = {lp.pair_id: lp.relation for lp in cal_split}
+        test_gt_map: Dict[Tuple[str, str], int] = {lp.pair_id: lp.relation for lp in test_split}
+        cal_ids: Set[Tuple[str, str]] = set(cal_gt_map.keys())
+        test_ids: Set[Tuple[str, str]] = set(test_gt_map.keys())
+        train_ids: Set[Tuple[str, str]] = {lp.pair_id for lp in train_split}
+        validate_partition_isolation(train_ids, cal_ids, test_ids)
 
         # 4. Graph initialization, structural rank calculation, and initial offline refinement
         compressed_graph = merge_graphs(src_tax_adj, tgt_tax_adj)
@@ -260,14 +347,19 @@ class LocalKromaPipeline:
             compressed_graph.setdefault(node, set())
         rank_attr_map = compute_node_ranks(compressed_graph)
         equiv_classes: Dict[str, str] = {n: n for n in all_graph_nodes}
+        pre_refinement_state = _graph_summary(compressed_graph, equiv_classes)
+        refinement_invocations = {"offline": 0, "online": 0}
+        refinement_affected_pairs = 0
 
         if self.config.enable_refinement:
             timed(self.listener, "offline_refinement")(offline_refine)(
                 adj={k: list(v) for k, v in compressed_graph.items()},
                 rank_attr=rank_attr_map,
             )
+            refinement_invocations["offline"] += 1
 
-        # 5. Load dictionaries and enrich 2-hop + external context for all concepts
+        # 5. Load dictionaries and enrich 2-hop + external context (label-free!)
+        t_ret_start = time.perf_counter()
         dictionaries: Dict[str, Dict[str, Dict[str, List[str]]]] = {}
         if self.config.enable_knowledge_retrieval:
             for dict_key, dict_path in ds.dictionaries.items():
@@ -310,8 +402,66 @@ class LocalKromaPipeline:
             )
             for cid in tgt_ids
         }
+        self.listener.add_timing("retrieval", time.perf_counter() - t_ret_start)
 
-        # 6. Textual embeddings (SciBERT or Mode G embedder) + Node2Vec structural embeddings -> joint vectors
+        # Build static demonstrations strictly from designated train/external source (NEVER eval/cal)
+        static_demonstrations: List[Tuple[str, str, int, Optional[float]]] = []
+        demo_provenance = "zero_shot"
+        demo_pair_ids: Set[Tuple[str, str]] = set()
+        if self.config.demonstrations_csv:
+            static_demonstrations, demo_pair_ids = load_external_demonstrations(
+                self.config.demonstrations_csv,
+                forbidden_pair_ids=cal_ids | test_ids,
+            )
+            static_demonstrations = static_demonstrations[: self.config.n_shot_demo]
+            demo_provenance = f"external_csv:{self.config.demonstrations_csv}"
+        elif train_split and self.config.n_shot_demo > 0:
+            tr_pos = [lp for lp in train_split if lp.relation == 1]
+            tr_neg = [lp for lp in train_split if lp.relation == 0]
+            chosen: List[LabeledPair] = []
+            for idx in range(self.config.n_shot_demo):
+                if idx % 2 == 0 and tr_pos:
+                    chosen.append(tr_pos.pop(0))
+                elif tr_neg:
+                    chosen.append(tr_neg.pop(0))
+                elif tr_pos:
+                    chosen.append(tr_pos.pop(0))
+            for lp in chosen:
+                s_lbl = src_contexts[lp.pair.source].labels[0] if lp.pair.source in src_contexts else lp.pair.source
+                t_lbl = tgt_contexts[lp.pair.target].labels[0] if lp.pair.target in tgt_contexts else lp.pair.target
+                static_demonstrations.append((s_lbl, t_lbl, lp.relation, None))
+                demo_pair_ids.add(lp.pair_id)
+            demo_provenance = f"stratified_train_split:{split_manifest.split_id}"
+
+        validate_partition_isolation(demo_pair_ids, cal_ids, test_ids)
+
+        provenance = {
+            "source_tree_sha256": compute_source_tree_sha256(),
+            "prompt_sha256": compute_prompt_sha256(self.config.prompt_variant, self.config.schema_mode),
+            "demo_provenance": demo_provenance,
+            "demo_count": len(static_demonstrations),
+            "split_id": split_manifest.split_id,
+            "split_manifest_sha256": split_manifest.manifest_sha256,
+            "calibration_protocol": self.config.calibration_protocol,
+            "refinement_enabled": self.config.enable_refinement,
+            "offline_refine_every": self.config.offline_refine_every,
+            "debate_tie_policy": self.config.debate_tie_policy,
+            "seed": self.config.seed,
+            "runtime_environment": collect_runtime_environment(),
+        }
+        fingerprint = {
+            "alignment_csv": str(align_path),
+            "alignment_sha256": _file_sha256(align_path),
+            "total_raw_alignments": len(raw_alignments),
+            "full_reference_positives": len(full_reference_positives),
+            "source_nodes": len(src_tax_adj),
+            "target_nodes": len(tgt_tax_adj),
+        }
+        self.manager.save_config_snapshot(self.config.to_dict(), fingerprint, provenance=provenance)
+        self.manager.log_event("pipeline_started", **fingerprint, demo_provenance=demo_provenance)
+
+        # 6. Textual embeddings + Node2Vec structural embeddings -> joint vectors
+        t_emb_start = time.perf_counter()
         emb_cfg = self.config.embeddings
         src_texts = [src_contexts[cid].ground_set_text() for cid in src_ids]
         tgt_texts = [tgt_contexts[cid].ground_set_text() for cid in tgt_ids]
@@ -347,39 +497,43 @@ class LocalKromaPipeline:
         src_vec_map = {cid: src_joint[i] for i, cid in enumerate(src_ids)}
         tgt_vec_map = {cid: tgt_joint[i] for i, cid in enumerate(tgt_ids)}
 
-        # Populate VectorStores with consistent joint vector dimensions (fixes upstream mismatch)
         src_store = VectorStore()
         tgt_store = VectorStore()
         src_store.add(src_ids, src_joint)
         tgt_store.add(tgt_ids, tgt_joint)
+        self.listener.add_timing("embedding", time.perf_counter() - t_emb_start)
 
-        # 7. Candidate filtering (top-k per source concept) & Candidate Generation Recall
+        # 7. Candidate generation & full-reference Candidate Recall@K
+        t_cand_start = time.perf_counter()
         top_targets_by_src: Dict[str, Set[str]] = {}
         for s_cid in src_ids:
             hits = tgt_store.query(src_vec_map[s_cid], top_k=ds.top_k)
             top_targets_by_src[s_cid] = {tid for tid, _ in hits}
+        full_pool_size = sum(len(v) for v in top_targets_by_src.values())
 
-        gt_positives = {(s[0], t[0]) for s, t, lbl in sampled_aligns if str(lbl) == "1"}
-        surviving_candidates = [
-            (s, t, lbl) for s, t, lbl in sampled_aligns if t[0] in top_targets_by_src.get(s[0], set())
+        surviving_test_tuples = [
+            ((p.source, p.source_uri), (p.target, p.target_uri), "1")
+            for p in test_unlabeled
+            if (not ds.filter_candidates_by_topk) or (p.target in top_targets_by_src.get(p.source, set()))
         ]
+        eval_split_positives = {lp.pair_id for lp in test_split if lp.relation == 1}
         cand_stage: CandidateStageMetrics = compute_candidate_generation_metrics(
-            all_ground_truth_positives=gt_positives,
-            candidate_pairs=surviving_candidates,
+            all_ground_truth_positives=full_reference_positives,
+            candidate_pairs=surviving_test_tuples,
             top_k=ds.top_k,
+            evaluated_split_positives=eval_split_positives,
+            full_ontology_candidate_pool_size=full_pool_size,
+            total_evaluated_pairs=len(test_unlabeled),
         )
+        self.listener.add_timing("candidate_generation", time.perf_counter() - t_cand_start)
         self.manager.log_event("candidate_generation_complete", **cand_stage.to_dict())
 
-        # 8. Load checkpoint for resume
-        seen_map, existing_rows = self.manager.load_checkpoint()
-        rows: List[Dict[str, Any]] = []
-
-        # Helper to evaluate one pair (LLM call + prompt)
-        def _evaluate_one(
-            s_code: str,
-            t_code: str,
-            demos: List[Tuple[str, str, int, Optional[float]]],
+        # Helper to evaluate ONE unlabeled PairRecord (zero access to ground truth!)
+        def _evaluate_unlabeled_pair(
+            pair: PairRecord,
+            active_threshold: float,
         ) -> Tuple[MatchDecision, float]:
+            s_code, t_code = pair.source, pair.target
             s_ctx = src_contexts[s_code]
             t_ctx = tgt_contexts[t_code]
             sim = _cosine(src_vec_map[s_code], tgt_vec_map[t_code])
@@ -394,10 +548,16 @@ class LocalKromaPipeline:
                 for cid, _ in tgt_store.query(tgt_vec_map[t_code], top_k=self.config.rag_top_k + 1)
                 if cid != t_code
             ][: self.config.rag_top_k]
-            rag_text = (
-                f"Retrieved similar source concepts: {', '.join(src_rag_hits) or 'none'}.\n"
-                f"Retrieved similar target concepts: {', '.join(tgt_rag_hits) or 'none'}."
-            )
+
+            rag_parts = [
+                f"Retrieved similar source concepts: {', '.join(src_rag_hits) or 'none'}.",
+                f"Retrieved similar target concepts: {', '.join(tgt_rag_hits) or 'none'}.",
+            ]
+            if self.config.enable_refinement:
+                ref_ctx = _refined_equivalence_context(s_code, t_code, equiv_classes, src_contexts, tgt_contexts)
+                if ref_ctx:
+                    rag_parts.append(ref_ctx)
+            rag_text = "\n".join(rag_parts)
 
             if debate_agents:
                 dec = evaluate_pair_debate(
@@ -405,199 +565,222 @@ class LocalKromaPipeline:
                     n_rounds=self.config.debate_rounds,
                     source=s_ctx,
                     target=t_ctx,
-                    demonstrations=demos,
+                    demonstrations=static_demonstrations,
                     rag_context=rag_text,
                     prompt_variant=self.config.prompt_variant,
                     schema_mode=self.config.schema_mode,
-                    confidence_threshold=self.config.confidence_threshold,
+                    confidence_threshold=active_threshold,
                     history_dropout=self.config.debate_dropout,
                     seed=self.config.seed,
+                    tie_policy=self.config.debate_tie_policy,
                 )
             else:
                 dec = evaluate_pair_single(
                     model=primary_model,
                     source=s_ctx,
                     target=t_ctx,
-                    demonstrations=demos,
+                    demonstrations=static_demonstrations,
                     rag_context=rag_text,
                     prompt_variant=self.config.prompt_variant,
                     schema_mode=self.config.schema_mode,
-                    confidence_threshold=self.config.confidence_threshold,
+                    confidence_threshold=active_threshold,
                 )
             return dec, sim
 
-        # 9. Sequential (or bounded-concurrent) evaluation loop with checkpointing & refinement
-        to_evaluate: List[Tuple[int, Tuple[str, str], Tuple[str, str], str]] = []
-        for idx, (s_key, t_key, lbl) in enumerate(sampled_aligns, 1):
-            s_code, t_code = s_key[0], t_key[0]
-            if (s_code, t_code) in seen_map:
-                cached_row = seen_map[(s_code, t_code)]
+        # 8. Optional held-out calibration (strictly on disjoint cal_split before test matching)
+        active_threshold = float(self.config.confidence_threshold)
+        calibration_report: Optional[CalibrationResult] = None
+        if self.config.calibration_protocol == "held_out_calibration_split" and cal_unlabeled:
+            cal_preds: List[Dict[str, Any]] = []
+            for pair in cal_unlabeled:
+                if ds.filter_candidates_by_topk and pair.target not in top_targets_by_src.get(pair.source, set()):
+                    cal_preds.append(
+                        {"source": pair.source, "target": pair.target, "raw_prediction": 0, "confidence": 0.0, "valid": True}
+                    )
+                    continue
+                dec, _ = _evaluate_unlabeled_pair(pair, active_threshold)
+                self.listener.add_api(dec.api_metrics)
+                cal_preds.append(
+                    {
+                        "source": pair.source,
+                        "target": pair.target,
+                        "raw_prediction": int(dec.raw_prediction),
+                        "confidence": dec.confidence,
+                        "valid": bool(dec.valid),
+                    }
+                )
+            calibration_report = calibrate_confidence_threshold(
+                cal_preds,
+                cal_gt_map,
+                test_pair_ids=test_ids,
+                train_pair_ids=train_ids | demo_pair_ids,
+                fallback_threshold=active_threshold,
+            )
+            active_threshold = calibration_report.selected_threshold
+            self.manager.log_event("calibration_complete", **calibration_report.to_dict())
+
+        # 9. Prediction generation over strictly unlabeled test pairs (with checkpoint resume)
+        seen_map, _ = self.manager.load_checkpoint()
+        rows: List[Dict[str, Any]] = []
+        to_evaluate: List[PairRecord] = []
+
+        for pair in test_unlabeled:
+            if pair.pair_id in seen_map:
+                cached_row = seen_map[pair.pair_id]
                 rows.append(cached_row)
                 self.listener.add_api(cached_row.get("api_metrics", {}))
                 continue
 
-            if ds.filter_candidates_by_topk and t_code not in top_targets_by_src.get(s_code, set()):
+            if ds.filter_candidates_by_topk and pair.target not in top_targets_by_src.get(pair.source, set()):
                 pruned_row = {
-                    "source": s_code,
-                    "source_uri": s_key[1],
-                    "source_label": src_contexts[s_code].labels[0],
-                    "target": t_code,
-                    "target_uri": t_key[1],
-                    "target_label": tgt_contexts[t_code].labels[0],
-                    "similarity": round(_cosine(src_vec_map[s_code], tgt_vec_map[t_code]), 6),
+                    "source": pair.source,
+                    "source_uri": pair.source_uri,
+                    "source_label": src_contexts[pair.source].labels[0],
+                    "target": pair.target,
+                    "target_uri": pair.target_uri,
+                    "target_label": tgt_contexts[pair.target].labels[0],
+                    "similarity": round(_cosine(src_vec_map[pair.source], tgt_vec_map[pair.target]), 6),
                     "confidence": 0.0,
                     "reason": "Pruned before LLM inference by top-k candidate filter.",
-                    "true_relation": int(lbl),
                     "pred_relation": 0,
                     "raw_prediction": 0,
-                    "confidence_threshold": self.config.confidence_threshold,
+                    "confidence_threshold": active_threshold,
                     "accepted": False,
                     "status": "pruned_by_candidate_filter",
                     "valid": True,
                     "parse_error": None,
+                    "refinement_affected": False,
+                    "refinement_action": None,
                     "latency_ms": 0.0,
+                    "per_call_latencies_ms": [],
                     "api_metrics": {"input_token": 0, "output_token": 0, "token_count": 0, "api_calls": 0},
                 }
                 self.manager.record_prediction(pruned_row)
                 rows.append(pruned_row)
                 continue
 
-            to_evaluate.append((idx, s_key, t_key, lbl))
+            to_evaluate.append(pair)
 
-        def _build_demos() -> List[Tuple[str, str, int, Optional[float]]]:
-            correct_rows = [
-                r
-                for r in rows
-                if r.get("status") in ("accepted", "rejected")
-                and int(r.get("pred_relation", -1)) == int(r.get("true_relation", -2))
-            ]
-            if not correct_rows:
-                return []
-            sample_rows = random.sample(correct_rows, min(self.config.n_shot_demo, len(correct_rows)))
-            return [
-                (r["source_label"], r["target_label"], int(r["true_relation"]), r.get("confidence"))
-                for r in sample_rows
-            ]
+        def _process_decision(
+            pair_idx: int,
+            pair: PairRecord,
+            dec: MatchDecision,
+            sim: float,
+            allow_offline: bool = True,
+        ) -> None:
+            nonlocal rank_attr_map, equiv_classes, refinement_affected_pairs
+            s_code, t_code = pair.source, pair.target
+            pred_val = int(dec.prediction)
+            status_val = dec.status
+            accepted_val = bool(dec.accepted)
+            ref_affected = False
+            ref_action: Optional[str] = None
+
+            if self.config.enable_refinement and (accepted_val or status_val == "rejected"):
+                refine_pred = 1 if (accepted_val and pred_val == 1) else 0
+                equiv_classes, expert_qs = timed(self.listener, "online_refinement")(online_refine)(
+                    compressed_graph,
+                    rank_attr_map,
+                    equiv_classes,
+                    [(s_code, t_code)],
+                    refine_pred,
+                )
+                refinement_invocations["online"] += 1
+                if expert_qs:
+                    # Algorithm 2 Case 3: bisimilarity rank/block conflict defers pair to expert review
+                    ref_affected = True
+                    ref_action = "deferred_bisim_conflict"
+                    refinement_affected_pairs += 1
+                    pred_val = 0
+                    accepted_val = False
+                    status_val = "uncertain"
+                    for eq_src, eq_tgt in expert_qs:
+                        self.manager.record_expert_review(
+                            s_code, t_code, "rank_conflict_online_refine", f"{eq_src}->{eq_tgt}"
+                        )
+
+            if self.config.enable_refinement and allow_offline and pair_idx % max(1, self.config.offline_refine_every) == 0:
+                snapshot = {n: set(ch) for n, ch in compressed_graph.items()}
+                snap_ranks = compute_node_ranks(snapshot)
+                refined = timed(self.listener, "offline_refinement")(offline_refine)(
+                    {k: list(v) for k, v in snapshot.items()},
+                    snap_ranks,
+                )
+                rank_attr_map = compute_node_ranks({k: set(v) for k, v in refined.items()})
+                refinement_invocations["offline"] += 1
+
+            row: Dict[str, Any] = {
+                "source": s_code,
+                "source_uri": pair.source_uri,
+                "source_label": src_contexts[s_code].labels[0],
+                "target": t_code,
+                "target_uri": pair.target_uri,
+                "target_label": tgt_contexts[t_code].labels[0],
+                "similarity": round(sim, 6),
+                "confidence": dec.confidence,
+                "reason": dec.reason,
+                "pred_relation": pred_val,
+                "raw_prediction": int(dec.raw_prediction),
+                "confidence_threshold": active_threshold,
+                "accepted": accepted_val,
+                "status": status_val,
+                "valid": bool(dec.valid),
+                "parse_error": dec.parse_error,
+                "refinement_affected": ref_affected,
+                "refinement_action": ref_action,
+                "latency_ms": dec.latency_ms,
+                "per_call_latencies_ms": dec.per_call_latencies_ms,
+                "api_metrics": dec.api_metrics,
+            }
+            if dec.debate_details is not None:
+                row["debate_details"] = dec.debate_details
+
+            self.manager.record_prediction(row)
+            rows.append(row)
+
+            if status_val == "uncertain" and self.config.enable_active_learning and ref_action is None:
+                self.manager.record_expert_review(
+                    s_code,
+                    t_code,
+                    dec.parse_error or f"low_confidence:{dec.confidence}",
+                )
 
         if self.config.max_concurrency <= 1 or len(to_evaluate) <= 1:
-            for pair_idx, (idx, s_key, t_key, lbl) in enumerate(to_evaluate, 1):
-                s_code, t_code = s_key[0], t_key[0]
-                demos = _build_demos()
-                dec, sim = _evaluate_one(s_code, t_code, demos)
+            for pair_idx, pair in enumerate(to_evaluate, 1):
+                dec, sim = _evaluate_unlabeled_pair(pair, active_threshold)
                 self.listener.add_api(dec.api_metrics)
-
-                row = {
-                    "source": s_code,
-                    "source_uri": s_key[1],
-                    "source_label": src_contexts[s_code].labels[0],
-                    "target": t_code,
-                    "target_uri": t_key[1],
-                    "target_label": tgt_contexts[t_code].labels[0],
-                    "similarity": round(sim, 6),
-                    "confidence": dec.confidence,
-                    "reason": dec.reason,
-                    "true_relation": int(lbl),
-                    "pred_relation": int(dec.prediction),
-                    "raw_prediction": int(dec.raw_prediction),
-                    "confidence_threshold": self.config.confidence_threshold,
-                    "accepted": bool(dec.accepted),
-                    "status": dec.status,
-                    "valid": bool(dec.valid),
-                    "parse_error": dec.parse_error,
-                    "latency_ms": dec.latency_ms,
-                    "api_metrics": dec.api_metrics,
-                }
-                self.manager.record_prediction(row)
-                rows.append(row)
-
-                if dec.status == "uncertain" and self.config.enable_active_learning:
-                    self.manager.record_expert_review(
-                        s_code,
-                        t_code,
-                        dec.parse_error or f"low_confidence:{dec.confidence}",
-                    )
-
-                if self.config.enable_refinement:
-                    if dec.accepted:
-                        equiv_classes, expert_qs = timed(self.listener, "online_refinement")(online_refine)(
-                            compressed_graph,
-                            rank_attr_map,
-                            equiv_classes,
-                            [(s_code, t_code)],
-                            dec.prediction,
-                        )
-                        for eq_src, eq_tgt in expert_qs or []:
-                            self.manager.record_expert_review(
-                                s_code, t_code, "rank_conflict_online_refine", f"{eq_src}->{eq_tgt}"
-                            )
-                    if pair_idx % max(1, self.config.offline_refine_every) == 0:
-                        snapshot = {n: set(ch) for n, ch in compressed_graph.items()}
-                        snap_ranks = compute_node_ranks(snapshot)
-                        refined = timed(self.listener, "offline_refinement")(offline_refine)(
-                            {k: list(v) for k, v in snapshot.items()},
-                            snap_ranks,
-                        )
-                        rank_attr_map = compute_node_ranks({k: set(v) for k, v in refined.items()})
+                _process_decision(pair_idx, pair, dec, sim, allow_offline=True)
         else:
-            # Optional bounded concurrency (only when explicitly configured after stability verification)
-            fixed_demos = _build_demos()
             with ThreadPoolExecutor(max_workers=self.config.max_concurrency) as pool:
                 futures = [
-                    (s_key, t_key, lbl, pool.submit(_evaluate_one, s_key[0], t_key[0], fixed_demos))
-                    for _, s_key, t_key, lbl in to_evaluate
+                    (pair, pool.submit(_evaluate_unlabeled_pair, pair, active_threshold))
+                    for pair in to_evaluate
                 ]
-                for pair_idx, (s_key, t_key, lbl, fut) in enumerate(futures, 1):
-                    s_code, t_code = s_key[0], t_key[0]
+                for pair_idx, (pair, fut) in enumerate(futures, 1):
                     dec, sim = fut.result()
                     self.listener.add_api(dec.api_metrics)
-                    row = {
-                        "source": s_code,
-                        "source_uri": s_key[1],
-                        "source_label": src_contexts[s_code].labels[0],
-                        "target": t_code,
-                        "target_uri": t_key[1],
-                        "target_label": tgt_contexts[t_code].labels[0],
-                        "similarity": round(sim, 6),
-                        "confidence": dec.confidence,
-                        "reason": dec.reason,
-                        "true_relation": int(lbl),
-                        "pred_relation": int(dec.prediction),
-                        "accepted": bool(dec.accepted),
-                        "status": dec.status,
-                        "valid": bool(dec.valid),
-                        "parse_error": dec.parse_error,
-                        "latency_ms": dec.latency_ms,
-                        "api_metrics": dec.api_metrics,
-                    }
-                    self.manager.record_prediction(row)
-                    rows.append(row)
-                    if dec.status == "uncertain" and self.config.enable_active_learning:
-                        self.manager.record_expert_review(
-                            s_code, t_code, dec.parse_error or f"low_confidence:{dec.confidence}"
-                        )
-                    if self.config.enable_refinement and dec.accepted:
-                        equiv_classes, expert_qs = timed(self.listener, "online_refinement")(online_refine)(
-                            compressed_graph, rank_attr_map, equiv_classes, [(s_code, t_code)], dec.prediction
-                        )
-                        for eq_src, eq_tgt in expert_qs or []:
-                            self.manager.record_expert_review(
-                                s_code, t_code, "rank_conflict_online_refine", f"{eq_src}->{eq_tgt}"
-                            )
+                    _process_decision(pair_idx, pair, dec, sim, allow_offline=False)
 
-        # 10. Final offline refinement & full evaluation report
+        # 10. Final offline refinement pass (label-free)
         if self.config.enable_refinement:
             timed(self.listener, "offline_refinement")(offline_refine)(
                 adj={k: list(v) for k, v in compressed_graph.items()},
                 rank_attr=rank_attr_map,
             )
+            refinement_invocations["offline"] += 1
 
+        post_refinement_state = _graph_summary(compressed_graph, equiv_classes)
         total_time = time.perf_counter() - started_wall
         peak_mem = get_peak_memory_mb()
         tracemalloc.stop()
 
+        # 11. Post-prediction evaluation (ground-truth test labels accessed ONLY here)
         model_label = (
             "+".join(name for name, _ in debate_agents) if debate_agents else self.config.llm.model
         )
+        n_agents = len(debate_agents) if debate_agents else 1
+        n_rounds = self.config.debate_rounds if debate_agents else 1
+
         report = compute_full_evaluation(
             experiment_id=self.manager.experiment_id,
             mode=self.config.mode,
@@ -609,16 +792,33 @@ class LocalKromaPipeline:
             rows=rows,
             total_execution_time_s=total_time,
             timings=self.listener.timings,
-            confidence_threshold=self.config.confidence_threshold,
+            confidence_threshold=active_threshold,
+            calibration_protocol=self.config.calibration_protocol,
+            ground_truth_map=test_gt_map,
+            debate_n_agents=n_agents,
+            debate_n_rounds=n_rounds,
             peak_memory_mb=peak_mem,
         ).to_dict()
 
-        self.manager.save_metrics(report)
+        report["demo_provenance"] = demo_provenance
+        report["split_manifest"] = split_manifest.to_dict()
+        if calibration_report is not None:
+            report["calibration_result"] = calibration_report.to_dict()
+        report["refinement_summary"] = {
+            "enabled": self.config.enable_refinement,
+            "invocations": refinement_invocations,
+            "affected_pairs": refinement_affected_pairs,
+            "pre_refinement_state": pre_refinement_state,
+            "post_refinement_state": post_refinement_state,
+        }
+
+        saved_report = self.manager.save_metrics(report, provenance=provenance)
         self.manager.log_event(
             "pipeline_completed",
-            precision=report["precision"],
-            recall=report["recall"],
-            f1=report["f1"],
-            total_execution_time_s=report["total_execution_time_s"],
+            precision=saved_report["precision"],
+            recall=saved_report["recall"],
+            f1=saved_report["f1"],
+            average_precision=saved_report["average_precision"],
+            total_execution_time_s=saved_report["total_execution_time_s"],
         )
-        return report
+        return saved_report

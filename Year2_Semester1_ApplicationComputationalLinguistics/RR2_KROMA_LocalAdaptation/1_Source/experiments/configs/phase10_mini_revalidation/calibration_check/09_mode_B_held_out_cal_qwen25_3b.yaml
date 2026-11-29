@@ -1,0 +1,61 @@
+mode: B_local_kroma_held_out_cal_check
+reproduction_classification: adapted_local_model_experiment
+enable_knowledge_retrieval: true
+enable_refinement: true
+enable_active_learning: true
+prompt_variant: standard
+schema_mode: json
+confidence_threshold: 8.5
+calibration_protocol: held_out_calibration_split
+debate_tie_policy: abstain
+offline_refine_every: 5
+n_shot_demo: 4
+train_ratio: 0.2
+calibration_ratio: 0.2
+test_ratio: 0.6
+rag_top_k: 3
+max_concurrency: 1
+seed: 42
+temporal_root: 3_Temporal/phase10_cal_check
+build_root: 4_Build/phase10_calibration_check
+
+dataset:
+  name: deterministic_bio_mini
+  dataset_type: bio-mini
+  alignment_csv: 2_Dataset/OAEI/deterministic_bio_mini/small.csv
+  source_ontology_csv: 2_Dataset/OAEI/deterministic_bio_mini/source_ontology.csv
+  target_ontology_csv: 2_Dataset/OAEI/deterministic_bio_mini/target_ontology.csv
+  dictionaries:
+    bio_src: 2_Dataset/dictionaries/bio_src_dict.jsonl
+    bio_tgt: 2_Dataset/dictionaries/bio_tgt_dict.jsonl
+  query_options: [bio_src, bio_tgt, ontology]
+  sample_sz: 1000
+  top_k: 5
+  filter_candidates_by_topk: true
+
+llm:
+  provider: ollama
+  endpoint: http://localhost:11434
+  model: qwen2.5:3b
+  temperature: 0.0
+  num_ctx: 8192
+  timeout: 180
+  max_retries: 3
+  max_output_tokens: 512
+  max_parameters: 4000000000
+  format_json: true
+  think: false
+  seed: 42
+
+embeddings:
+  provider: huggingface
+  model: allenai/scibert_scivocab_uncased
+  cache_dir: 3_Temporal/cache/embeddings
+  combine_method: concat
+  alpha: 0.5
+  node2vec_dimensions: 128
+  node2vec_walk_length: 20
+  node2vec_num_walks: 40
+  node2vec_p: 1.0
+  node2vec_q: 1.0
+  node2vec_workers: 1
