@@ -39,6 +39,7 @@ from src.evaluation.metrics import (
     load_reference_pairs,
     write_pairs_csv,
 )
+from src.llm.model_validator import ModelValidationError
 from src.ontology.entity_extractor import EntityExtractor, OntologyEntity
 from src.ontology.parser import OntologyGraph, load_ontology
 
@@ -53,7 +54,7 @@ def _utc_now_iso() -> str:
 
 def run_local_experiment(
     experiment_id: str,
-    profile_name: str = "local_adapted",
+    profile_name: str = "local_4b_optimized",
     source_ontology_path: Optional[Path] = None,
     target_ontology_path: Optional[Path] = None,
     reference_alignment_path: Optional[Path] = None,
@@ -76,6 +77,12 @@ def run_local_experiment(
     llm_model_override: Optional[str] = None,
     embedding_model_override: Optional[str] = None,
     embedding_dim_override: Optional[int] = None,
+    enforce_4b_limit: Optional[bool] = None,
+    temperature: Optional[float] = None,
+    seed: Optional[int] = None,
+    indent_validation_prompt: Optional[bool] = None,
+    skip_empty_chunks: Optional[bool] = None,
+    combine_properties_sort: Optional[bool] = None,
 ) -> Dict[str, Any]:
     """Execute a complete or matching-only local replication experiment and save all artifacts."""
     default_data_dir = (
@@ -112,6 +119,18 @@ def run_local_experiment(
         overrides["o1_is_code"] = bool(o1_is_code)
     if o2_is_code is not None:
         overrides["o2_is_code"] = bool(o2_is_code)
+    if enforce_4b_limit is not None:
+        overrides["enforce_4b_limit"] = bool(enforce_4b_limit)
+    if temperature is not None:
+        overrides["temperature"] = float(temperature)
+    if seed is not None:
+        overrides["seed"] = int(seed)
+    if indent_validation_prompt is not None:
+        overrides["indent_validation_prompt"] = bool(indent_validation_prompt)
+    if skip_empty_chunks is not None:
+        overrides["skip_empty_chunks"] = bool(skip_empty_chunks)
+    if combine_properties_sort is not None:
+        overrides["combine_properties_sort"] = bool(combine_properties_sort)
 
     app_cfg = AppConfig.from_profile(profile_name, **overrides)
     app_cfg.ensure_executable()
@@ -124,6 +143,8 @@ def run_local_experiment(
         verified_chat_meta = chat_prov.verified_metadata.to_dict() if chat_prov.verified_metadata else None
         emb_prov = app_cfg.build_embedding_provider(validate_on_init=True)
         verified_emb_meta = emb_prov.verified_metadata.to_dict() if emb_prov.verified_metadata else None
+    except ModelValidationError:
+        raise
     except Exception:
         if app_cfg.enforce_4b_limit:
             raise
@@ -555,7 +576,7 @@ def main() -> int:
     parser.add_argument("--experiment-id", required=True, help="Unique experiment identifier.")
     parser.add_argument(
         "--profile",
-        default="local_adapted",
+        default="local_4b_optimized",
         choices=[p for p in VALID_PROFILES if p != "upstream_product_reference"],
         help="Execution configuration profile.",
     )

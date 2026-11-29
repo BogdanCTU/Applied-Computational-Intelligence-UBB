@@ -1,4 +1,4 @@
-"""Screen 7: Comparison View — Side-by-side 17-point checkpoint and pair-level diff viewer."""
+"""Comparison Widget / View — Pair-level alignment diff viewer with optional 17-point JSON."""
 
 from __future__ import annotations
 
@@ -6,12 +6,12 @@ import json
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
+    QCheckBox,
     QComboBox,
     QHBoxLayout,
     QHeaderView,
     QLabel,
     QPlainTextEdit,
-    QSplitter,
     QTableWidget,
     QTableWidgetItem,
     QVBoxLayout,
@@ -24,25 +24,33 @@ from ..widgets import configure_table, create_button, create_page_header, make_s
 
 
 class ComparisonView(QWidget):
-    """Side-by-side comparison across Reference, Upstream Lite, Local Parity, and Local Adapted runs."""
+    """Side-by-side comparison across recorded experiment runs."""
 
-    def __init__(self, state: WorkbenchState, parent: QWidget | None = None):
+    def __init__(
+        self,
+        state: WorkbenchState,
+        embedded: bool = False,
+        parent: QWidget | None = None,
+    ):
         super().__init__(parent)
         self.state = state
+        self.embedded = embedded
         self._build_ui()
         self.state.runs_updated.connect(self.refresh_selectors)
         self.refresh_selectors()
 
     def _build_ui(self) -> None:
         root = QVBoxLayout(self)
-        root.setContentsMargins(16, 16, 16, 16)
+        margin = 8 if self.embedded else 16
+        root.setContentsMargins(margin, margin, margin, margin)
         root.setSpacing(12)
 
-        header_w, _ = create_page_header(
-            "Comparison",
-            "Compare two experiment runs across 17 intermediate checkpoints and pair-level alignments.",
-        )
-        root.addWidget(header_w)
+        if not self.embedded:
+            header_w, _ = create_page_header(
+                "Comparison",
+                "Compare two experiment runs across pair-level alignments and checkpoints.",
+            )
+            root.addWidget(header_w)
 
         bar = QHBoxLayout()
         bar.setSpacing(SPACE_SM)
@@ -53,7 +61,7 @@ class ComparisonView(QWidget):
         btn_cmp = create_button(
             "Compare Runs",
             role="primary",
-            tooltip="Compute pair-level differences and 17-point checkpoint comparison",
+            tooltip="Compute pair-level differences between Run A and Run B",
             accessible_name="Compare Runs",
         )
         btn_cmp.clicked.connect(self.run_comparison)
@@ -64,9 +72,7 @@ class ComparisonView(QWidget):
         bar.addWidget(btn_cmp)
         root.addLayout(bar)
 
-        splitter = QSplitter(Qt.Vertical)
-
-        # Pair-level diff table
+        # Clean pair-level diff table
         self.tbl_pairs = QTableWidget(0, 6)
         self.tbl_pairs.setHorizontalHeaderLabels(
             ["Source URI", "Target URI", "In Reference", "In Run A", "In Run B", "Classification"]
@@ -77,18 +83,21 @@ class ComparisonView(QWidget):
         hh.setSectionResizeMode(1, QHeaderView.Stretch)
         for col in range(2, 6):
             hh.setSectionResizeMode(col, QHeaderView.ResizeToContents)
-        splitter.addWidget(self.tbl_pairs)
+        root.addWidget(self.tbl_pairs, stretch=2)
 
-        # Full 17-point JSON report
+        # Collapsible 17-point checkpoint JSON
+        self.chk_show_json = QCheckBox("Show 17-point checkpoint JSON")
+        self.chk_show_json.setChecked(False)
+        root.addWidget(self.chk_show_json)
+
         self.txt_report = QPlainTextEdit()
         self.txt_report.setReadOnly(True)
+        self.txt_report.setVisible(False)
         self.txt_report.setPlaceholderText(
-            "Select Run A and Run B above, then click Compare Runs to inspect pair-level diffs and checkpoints."
+            "Select Run A and Run B above, then click Compare Runs to inspect checkpoints."
         )
-        splitter.addWidget(self.txt_report)
-        splitter.setSizes([320, 280])
-
-        root.addWidget(splitter, stretch=1)
+        self.chk_show_json.toggled.connect(self.txt_report.setVisible)
+        root.addWidget(self.txt_report, stretch=1)
 
     def refresh_selectors(self) -> None:
         runs = self.state.history_service.list_runs(include_historical=False)

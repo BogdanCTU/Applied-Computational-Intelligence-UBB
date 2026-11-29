@@ -1,4 +1,4 @@
-"""Automated tests for the 11 GUI services, 10 PySide6 screens, MainWindow, DB mutex, and safe cancellation."""
+"""Automated tests for the GUI services, 8 minimalist PySide6 screens, <=4B local discovery, DB mutex, and cancellation."""
 
 from __future__ import annotations
 
@@ -142,16 +142,28 @@ def test_evaluation_and_report_export_services(tmp_path: Path) -> None:
     assert len(list((export_dir / "charts").glob("*.png"))) >= 4
 
 
-def test_main_window_all_10_screens_and_navigation(qapp: QApplication) -> None:
+def test_main_window_screens_and_navigation(qapp: QApplication) -> None:
     state = WorkbenchState()
     win = MainWindow(state=state)
     win.show()
     qapp.processEvents()
 
-    assert win.nav_list.count() == 10
-    assert win.stack.count() == 10
+    expected_nav = [
+        "Dashboard",
+        "Run Matching",
+        "Datasets",
+        "Configuration",
+        "Inspector",
+        "Evaluation",
+        "Runs & Export",
+        "Environment",
+    ]
+    assert win.NAV_ITEMS == expected_nav
+    assert win.nav_list.count() == 8
+    assert win.stack.count() == 8
+    assert "<=4B Local" in win.lbl_header_status.text()
 
-    for idx in range(10):
+    for idx in range(8):
         state.navigate_requested.emit(idx)
         qapp.processEvents()
         assert win.nav_list.currentRow() == idx
@@ -159,6 +171,75 @@ def test_main_window_all_10_screens_and_navigation(qapp: QApplication) -> None:
 
     win.close()
     qapp.processEvents()
+
+
+def test_local_4b_agent_discovery_and_validation() -> None:
+    state = WorkbenchState()
+    inv = state.local_models_inventory
+    assert state.active_config.enforce_4b_limit is True
+    assert state.active_config.default_llm != "qwen3.5:9b"
+    assert state.active_config.default_llm != "llama3:8b"
+
+    if inv.get("reachable"):
+        chat_names = [m["name"] for m in inv["chat_models"]]
+        emb_names = [m["name"] for m in inv["embedding_models"]]
+        assert "qwen2.5:3b" in chat_names
+        assert all(m["total_parameter_count"] <= 4_000_000_000 for m in inv["chat_models"])
+        assert all(m["total_parameter_count"] <= 4_000_000_000 for m in inv["embedding_models"])
+        # 4.54B and 12.38B models must never appear in <=4B selectors
+        assert all(not n.startswith("qwen3.5:4b") for n in chat_names)
+        assert all(not n.startswith("gemma4:12b") for n in chat_names)
+        assert any(n.startswith("nomic-embed-text") for n in emb_names)
+
+        # Live guardrail must reject uninstalled or >4B models and accept qwen2.5:3b
+        bad_uninstalled = state.config_service.build_config(
+            "local_4b_optimized", default_llm="qwen3.5:9b"
+        )
+        assert state.config_service.validate_live_local_4b(bad_uninstalled, state.ollama_service)["valid"] is False
+
+        bad_over_4b = state.config_service.build_config(
+            "local_4b_optimized", default_llm="qwen3.5:4b"
+        )
+        assert state.config_service.validate_live_local_4b(bad_over_4b, state.ollama_service)["valid"] is False
+
+        good_cfg = state.config_service.build_config(
+            "local_4b_optimized",
+            default_llm="qwen2.5:3b",
+            default_embedding_model="nomic-embed-text:latest",
+            embedding_dim=768,
+        )
+        assert state.config_service.validate_live_local_4b(good_cfg, state.ollama_service)["valid"] is True
+
+
+def test_run_matching_view_forwards_selected_4b_models(qapp: QApplication) -> None:
+    from src.gui.views.wizard_view import ReplicationWizardView
+
+    state = WorkbenchState()
+    view = ReplicationWizardView(state)
+    assert view.tbl_stages.rowCount() == 6
+
+    captured: dict = {}
+
+    def _fake_start_local_run(**kwargs):
+        captured.update(kwargs)
+
+    with (
+        patch.object(
+            state.config_service,
+            "validate_live_local_4b",
+            return_value={"valid": True, "issues": [], "metadata": {}, "inventory": {}},
+        ),
+        patch.object(state.runner_service, "start_local_run", side_effect=_fake_start_local_run),
+    ):
+        view.txt_exp_id.setText("pytest_forward_4b")
+        view.btn_run_local.click()
+        qapp.processEvents()
+
+    assert captured["experiment_id"] == "pytest_forward_4b"
+    assert captured["enforce_4b_limit"] is True
+    assert captured["llm_model_override"] == state.active_config.default_llm
+    assert captured["embedding_model_override"] == state.active_config.default_embedding_model
+    assert captured["embedding_dim_override"] == state.active_config.vector_length
 
 
 def test_runner_service_cooperative_cancellation(qapp: QApplication) -> None:

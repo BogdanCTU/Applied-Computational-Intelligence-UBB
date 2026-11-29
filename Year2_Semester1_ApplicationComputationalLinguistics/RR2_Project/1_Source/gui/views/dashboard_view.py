@@ -29,6 +29,8 @@ class DashboardView(QWidget):
         self.state = state
         self._build_ui()
         self.state.runs_updated.connect(self.refresh)
+        self.state.config_changed.connect(lambda _: self._refresh_agent_card())
+        self.state.models_refreshed.connect(lambda _: self.refresh())
         self.refresh()
 
     def _make_status_panel(self, title: str) -> tuple[QFrame, QLabel]:
@@ -57,13 +59,13 @@ class DashboardView(QWidget):
         btn_refresh = create_button(
             "Refresh",
             role="secondary",
-            tooltip="Refresh database, Ollama, repository, and benchmark status",
+            tooltip="Refresh database, local <=4B Ollama models, and benchmark status",
             accessible_name="Refresh Dashboard",
         )
-        btn_refresh.clicked.connect(self.refresh)
+        btn_refresh.clicked.connect(self._on_refresh_clicked)
         header_w, _ = create_page_header(
             "Dashboard",
-            "System status, active configuration, and benchmark results summary.",
+            "Local <=4B ontology matching status, active agents, and benchmark results.",
             right_widget=btn_refresh,
         )
         root.addWidget(header_w)
@@ -72,8 +74,8 @@ class DashboardView(QWidget):
         status_grid = QGridLayout()
         status_grid.setSpacing(SPACE_MD)
         p1, self.lbl_pg = self._make_status_panel("PostgreSQL + pgvector")
-        p2, self.lbl_ollama = self._make_status_panel("Ollama Inference")
-        p3, self.lbl_repo = self._make_status_panel("Reference Repository")
+        p2, self.lbl_ollama = self._make_status_panel("Ollama (<=4B Local)")
+        p3, self.lbl_agent = self._make_status_panel("Active Agent")
         p4, self.lbl_runs = self._make_status_panel("Recorded Runs")
         status_grid.addWidget(p1, 0, 0)
         status_grid.addWidget(p2, 0, 1)
@@ -83,22 +85,20 @@ class DashboardView(QWidget):
             status_grid.setColumnStretch(col, 1)
         root.addLayout(status_grid)
 
-        # Quick Actions
+        # Quick Actions (streamlined to 3 primary workflow actions)
         nav_group = QGroupBox("Quick Actions")
         nav_layout = QHBoxLayout(nav_group)
         nav_layout.setSpacing(SPACE_SM)
         shortcuts = [
-            ("Check Environment", 1, "secondary", "Open environment diagnostics and model policy verification"),
-            ("Select Dataset", 2, "secondary", "Browse OAEI benchmarks or select local ontology files"),
-            ("Model Profile", 3, "secondary", "Select model profile and matching parameters"),
-            ("Run Matching", 4, "primary", "Open pipeline runner to execute ontology matching"),
-            ("Compare Runs", 6, "secondary", "Compare baseline and adapted experiment results"),
-            ("Export Results", 9, "secondary", "Export CSV, JSON, charts, and alignment files"),
+            ("Run Matching", 1, "primary", "Configure local <=4B agent and run ontology matching"),
+            ("Datasets", 2, "secondary", "Select OAEI benchmark or custom OWL/RDF ontology files"),
+            ("Environment", 7, "secondary", "Inspect PostgreSQL databases and <=4B Ollama models"),
         ]
         for text, page_idx, role, tip in shortcuts:
             btn = create_button(text, role=role, tooltip=tip, accessible_name=text)
             btn.clicked.connect(lambda _=False, idx=page_idx: self.state.navigate_requested.emit(idx))
             nav_layout.addWidget(btn)
+        nav_layout.addStretch(1)
         root.addWidget(nav_group)
 
         # Benchmark Summary Table
@@ -117,6 +117,18 @@ class DashboardView(QWidget):
         bench_layout.addWidget(self.table)
         root.addWidget(bench_group, stretch=1)
 
+    def _on_refresh_clicked(self) -> None:
+        self.state.refresh_local_models()
+        self.refresh()
+
+    def _refresh_agent_card(self) -> None:
+        cfg = self.state.active_config
+        apply_status_label(
+            self.lbl_agent,
+            f"{cfg.default_llm} + {cfg.default_embedding_model}",
+            level="info",
+        )
+
     def refresh(self) -> None:
         pg = self.state.db_service.check_server_health()
         if pg.get("reachable"):
@@ -129,25 +141,20 @@ class DashboardView(QWidget):
         else:
             apply_status_label(self.lbl_pg, "Disconnected (Check Environment)", level="error")
 
-        ol = self.state.ollama_service.check_health()
-        if ol.get("reachable"):
+        inv = self.state.local_models_inventory or self.state.ollama_service.discover_local_4b_agents()
+        if inv.get("reachable"):
+            n_chat = len(inv.get("chat_models", []))
+            n_emb = len(inv.get("embedding_models", []))
+            level = "success" if (n_chat > 0 and n_emb > 0) else "warning"
             apply_status_label(
                 self.lbl_ollama,
-                f"Connected (v{ol.get('version')}, {len(ol.get('models', []))} models)",
-                level="success",
+                f"Connected ({n_chat} chat, {n_emb} embed <=4B)",
+                level=level,
             )
         else:
-            apply_status_label(self.lbl_ollama, "Disconnected (Check Environment)", level="error")
+            apply_status_label(self.lbl_ollama, "Disconnected (Start Ollama)", level="error")
 
-        orig = self.state.env_service.check_original_repo_status()
-        if orig.get("exists"):
-            apply_status_label(
-                self.lbl_repo,
-                f"Read-Only Verified ({orig.get('baseline_file_count') or '8358'} files)",
-                level="success",
-            )
-        else:
-            apply_status_label(self.lbl_repo, "Custom Dataset Mode", level="neutral")
+        self._refresh_agent_card()
 
         runs = self.state.history_service.list_runs()
         self.lbl_runs.setText(f"{len(runs)} runs available")
@@ -157,7 +164,11 @@ class DashboardView(QWidget):
         for r_idx, row in enumerate(rows):
             exp_id = str(row.get("experiment_id", ""))
             short_lbl = str(row.get("short_label", ""))
-            display_exp = exp_id if (exp_id and short_lbl == exp_id[:28] and len(exp_id) > 28) else (short_lbl or exp_id)
+            display_exp = (
+                exp_id
+                if (exp_id and short_lbl == exp_id[:28] and len(exp_id) > 28)
+                else (short_lbl or exp_id)
+            )
             vals = [
                 display_exp,
                 str(row["profile"]),

@@ -1,0 +1,744 @@
+"""Minimal local web GUI calling the existing KROMA pipeline services (Python 3.13 stdlib)."""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import io
+import json
+import subprocess
+import sys
+import threading
+import webbrowser
+from http import HTTPStatus
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import Any, Callable, Dict, List, Optional
+from urllib.parse import urlparse
+
+from ..adapters.ollama.metadata import (
+    DEFAULT_MAX_PARAMETERS,
+    DEFAULT_OLLAMA_ENDPOINT,
+    ModelParameterLimitError,
+    OllamaConnectionError,
+    check_ollama_health,
+    fetch_ollama_model_metadata,
+    list_verified_local_models,
+    verify_model_parameter_limit,
+)
+from ..application.config import DatasetConfig, EmbeddingConfig, ExperimentConfig, LLMConfig
+from ..application.local_pipeline import LocalKromaPipeline
+
+
+_HTML_PAGE = """<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>KROMA Local Adaptation — Live Matching Demo</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 24px auto;
+      max-width: 900px;
+      padding: 0 16px 40px 16px;
+      background: #ffffff;
+      color: #000000;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+    h1 { font-size: 20px; margin: 0 0 4px 0; border-bottom: 1px solid #000000; padding-bottom: 8px; }
+    h2 { font-size: 15px; margin: 0 0 10px 0; }
+    .subtitle { margin: 4px 0 18px 0; font-size: 13px; }
+    .panel { border: 1px solid #000000; padding: 14px 16px; margin-bottom: 14px; background: #ffffff; }
+    .row { margin-bottom: 10px; }
+    label { display: inline-block; min-width: 190px; font-weight: 600; }
+    select, input[type="number"], input[type="text"] {
+      padding: 4px 8px;
+      border: 1px solid #000000;
+      background: #ffffff;
+      color: #000000;
+      font-size: 13px;
+      min-width: 280px;
+    }
+    input[type="checkbox"] { transform: scale(1.1); margin-right: 6px; }
+    button {
+      background: #ffffff;
+      color: #000000;
+      border: 2px solid #000000;
+      padding: 7px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-right: 8px;
+    }
+    button:hover:not(:disabled) { background: #000000; color: #ffffff; }
+    button:disabled { border-color: #888888; color: #888888; cursor: not-allowed; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+    .error-box { border: 1px solid #000000; padding: 8px 10px; margin-top: 8px; font-weight: 600; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12px; }
+    th, td { border: 1px solid #000000; padding: 5px 7px; text-align: left; vertical-align: top; }
+    th { font-weight: 700; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <h1>KROMA Local Adaptation — Live Ontology Matching Interface</h1>
+  <p class="subtitle">Python 3.13 + Local Ollama (&le; 4,000,000,000 parameters strictly enforced)</p>
+
+  <div class="panel">
+    <h2>A. Local Ollama Model Configuration</h2>
+    <div class="row">
+      <label>Ollama Status:</label>
+      <span id="ollama-status" class="mono">Checking...</span>
+      <button type="button" id="refresh-btn" style="margin-left:10px; padding:3px 10px;">Refresh</button>
+    </div>
+    <div class="row">
+      <label for="model-select">Local LLM:</label>
+      <select id="model-select"></select>
+    </div>
+    <div class="row">
+      <label>Verified Parameter Count:</label>
+      <span id="model-params" class="mono">—</span>
+    </div>
+    <div id="model-warning" class="error-box hidden"></div>
+  </div>
+
+  <div class="panel">
+    <h2>B. Ontology Benchmark Selection</h2>
+    <div class="row">
+      <label for="dataset-select">Benchmark Dataset:</label>
+      <select id="dataset-select"></select>
+    </div>
+    <div class="row">
+      <label>Source &rarr; Target Ontologies:</label>
+      <span id="dataset-ontologies" class="mono">—</span>
+    </div>
+    <div class="row">
+      <label>Dataset Summary:</label>
+      <span id="dataset-info" class="mono">—</span>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>C. Matching Configuration</h2>
+    <div class="row">
+      <label for="enable-retrieval">Knowledge Retrieval:</label>
+      <input type="checkbox" id="enable-retrieval" checked>
+      <span>Include 2-hop ontology neighborhood, dictionary synonyms/definitions, and top-k RAG context</span>
+    </div>
+    <div class="row">
+      <label for="enable-refinement">Ontology Refinement:</label>
+      <input type="checkbox" id="enable-refinement" checked>
+      <span>Run offline &amp; online equivalence-block refinement</span>
+    </div>
+    <div class="row">
+      <label for="confidence-threshold">Confidence Threshold (0–10):</label>
+      <input type="number" id="confidence-threshold" min="0" max="10" step="0.5" value="8.0">
+    </div>
+    <div class="row">
+      <label>Calibration Protocol:</label>
+      <span id="calibration-note" class="mono">—</span>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>D. Execution &amp; Progress</h2>
+    <div class="row">
+      <button type="button" id="run-btn">Run Matching</button>
+      <span id="run-status" class="mono">Idle</span>
+    </div>
+    <div id="run-error" class="error-box hidden"></div>
+  </div>
+
+  <div class="panel" id="results-panel">
+    <h2>E. Matching Results &amp; Evaluation</h2>
+    <div id="results-empty" class="mono">No matching run completed yet.</div>
+    <div id="results-content" class="hidden">
+      <div class="row">
+        <button type="button" id="export-btn">Export CSV</button>
+        <button type="button" id="open-dir-btn">Open Output Folder</button>
+      </div>
+      <table>
+        <tbody>
+          <tr><th>Experiment ID</th><td id="res-id" class="mono"></td><th>Execution Time</th><td id="res-time"></td></tr>
+          <tr><th>Matched Pairs (Accepted)</th><td id="res-matched"></td><th>Candidate Recall@K</th><td id="res-candrec"></td></tr>
+          <tr><th>Precision / Recall / F1</th><td id="res-prf"></td><th>Average Precision</th><td id="res-ap"></td></tr>
+          <tr><th>Predictions Artifact</th><td colspan="3" id="res-path" class="mono"></td></tr>
+        </tbody>
+      </table>
+      <h2 style="margin-top:12px;">Matched / Evaluated Sample Pairs</h2>
+      <table>
+        <thead>
+          <tr><th>Source</th><th>Target</th><th>Decision</th><th>Confidence</th><th>Status</th><th>Reason</th></tr>
+        </thead>
+        <tbody id="pairs-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+<script>
+let stateData = { models: [], datasets: [] };
+let pollTimer = null;
+
+function setError(elId, msg) {
+  const el = document.getElementById(elId);
+  if (msg) {
+    el.textContent = msg;
+    el.classList.remove('hidden');
+  } else {
+    el.textContent = '';
+    el.classList.add('hidden');
+  }
+}
+
+function updateModelInfo() {
+  const sel = document.getElementById('model-select');
+  const m = (stateData.models || []).find(x => x.name === sel.value);
+  const runBtn = document.getElementById('run-btn');
+  if (!m) {
+    document.getElementById('model-params').textContent = 'No Ollama models found';
+    setError('model-warning', stateData.ollama_healthy ? 'Install an eligible <=4B model (e.g., qwen2.5:3b).' : 'Ollama is not running at http://localhost:11434.');
+    runBtn.disabled = true;
+    return;
+  }
+  const cnt = m.parameter_count ? m.parameter_count.toLocaleString() : 'unknown';
+  document.getElementById('model-params').textContent = `${cnt} (${m.parameter_size_label}) — ${m.eligible_under_4b ? 'Eligible (<= 4B)' : 'Rejected (' + (m.is_embedding_only ? 'embedding-only' : '> 4B limit') + ')'}`;
+  if (!m.eligible_under_4b) {
+    setError('model-warning', `Blocked by strict 4B parameter limit: ${m.eligibility_note}`);
+    runBtn.disabled = true;
+  } else if (!stateData.ollama_healthy) {
+    setError('model-warning', 'Ollama server is unavailable.');
+    runBtn.disabled = true;
+  } else {
+    setError('model-warning', '');
+    runBtn.disabled = !!(stateData.job && stateData.job.running);
+  }
+}
+
+function updateDatasetInfo() {
+  const sel = document.getElementById('dataset-select');
+  const d = (stateData.datasets || []).find(x => x.name === sel.value);
+  if (!d) {
+    document.getElementById('dataset-ontologies').textContent = 'None';
+    document.getElementById('dataset-info').textContent = 'No datasets found in 2_Dataset/OAEI/';
+    return;
+  }
+  document.getElementById('dataset-ontologies').textContent = `${d.source_label}  -->  ${d.target_label}`;
+  document.getElementById('dataset-info').textContent = `${d.oaei_track} | ${d.pair_count} benchmark pairs | ${d.summary}`;
+  const thInput = document.getElementById('confidence-threshold');
+  if (d.name === 'deterministic_bio_mini') {
+    thInput.value = '8.0';
+    document.getElementById('calibration-note').textContent = 'fixed_reference (all 30 pairs evaluated, fast live demo default)';
+  } else {
+    thInput.value = '8.5';
+    document.getElementById('calibration-note').textContent = 'held_out_calibration_split (20% calibration / 80% blind test, zero-shot)';
+  }
+}
+
+async function loadState() {
+  const resp = await fetch('/api/state');
+  stateData = await resp.json();
+  const stEl = document.getElementById('ollama-status');
+  stEl.textContent = stateData.ollama_healthy ? `Connected (${stateData.endpoint})` : `Unavailable (${stateData.endpoint}) — ${stateData.ollama_error || 'connection failed'}`;
+
+  const mSel = document.getElementById('model-select');
+  const prevM = mSel.value;
+  mSel.innerHTML = '';
+  for (const m of (stateData.models || [])) {
+    const opt = document.createElement('option');
+    opt.value = m.name;
+    const tag = m.eligible_under_4b ? `<=4B eligible` : (m.is_embedding_only ? 'embedding-only' : 'REJECTED >4B');
+    opt.textContent = `${m.name} (${m.parameter_size_label}, ${tag})`;
+    mSel.appendChild(opt);
+  }
+  if (prevM && [...mSel.options].some(o => o.value === prevM)) {
+    mSel.value = prevM;
+  } else {
+    const firstOk = (stateData.models || []).find(m => m.eligible_under_4b);
+    if (firstOk) mSel.value = firstOk.name;
+  }
+
+  const dSel = document.getElementById('dataset-select');
+  const prevD = dSel.value;
+  dSel.innerHTML = '';
+  for (const d of (stateData.datasets || [])) {
+    const opt = document.createElement('option');
+    opt.value = d.name;
+    opt.textContent = `${d.name} (${d.pair_count} pairs)`;
+    dSel.appendChild(opt);
+  }
+  if (prevD && [...dSel.options].some(o => o.value === prevD)) {
+    dSel.value = prevD;
+  }
+  updateModelInfo();
+  updateDatasetInfo();
+  renderJobStatus(stateData.job);
+}
+
+function renderJobStatus(job) {
+  if (!job) return;
+  const msg = job.total > 0 ? `${job.stage} (${job.current}/${job.total})` : job.stage;
+  document.getElementById('run-status').textContent = job.running ? `Running: ${msg}` : (job.status || 'Idle');
+  setError('run-error', job.error || '');
+  updateModelInfo();
+  if (job.result) {
+    renderResult(job.result, job.sample_rows || []);
+  }
+}
+
+function renderResult(res, rows) {
+  document.getElementById('results-empty').classList.add('hidden');
+  document.getElementById('results-content').classList.remove('hidden');
+  document.getElementById('res-id').textContent = res.experiment_id;
+  document.getElementById('res-time').textContent = `${Number(res.total_execution_time_s || 0).toFixed(2)} s`;
+  document.getElementById('res-matched').textContent = `${res.accepted_matches} accepted / ${res.evaluated_pair_count} evaluated`;
+  const cr = res.candidate_stage ? Number(res.candidate_stage.candidate_generation_recall || 0).toFixed(3) : '—';
+  document.getElementById('res-candrec').textContent = cr;
+  document.getElementById('res-prf').textContent = `P=${Number(res.precision).toFixed(3)}, R=${Number(res.recall).toFixed(3)}, F1=${Number(res.f1).toFixed(3)} (threshold=${res.confidence_threshold})`;
+  document.getElementById('res-ap').textContent = Number(res.average_precision || 0).toFixed(3);
+  document.getElementById('res-path').textContent = res.artifacts ? res.artifacts.predictions : '';
+  document.getElementById('export-btn').onclick = () => {
+    window.location.href = `/api/export/${encodeURIComponent(res.experiment_id)}.csv`;
+  };
+
+  const tbody = document.getElementById('pairs-tbody');
+  tbody.innerHTML = '';
+  for (const r of rows) {
+    const tr = document.createElement('tr');
+    const cells = [
+      r.source_label || r.source,
+      r.target_label || r.target,
+      r.pred_relation === 1 ? 'MATCH (YES)' : 'NO MATCH',
+      r.confidence === null || r.confidence === undefined ? 'N/A' : String(r.confidence),
+      r.status || '',
+      (r.reason || '').slice(0, 140),
+    ];
+    for (const c of cells) {
+      const td = document.createElement('td');
+      td.textContent = c;
+      tr.appendChild(td);
+    }
+    tbody.appendChild(tr);
+  }
+}
+
+async function pollStatus() {
+  try {
+    const resp = await fetch('/api/status');
+    const job = await resp.json();
+    renderJobStatus(job);
+    if (!job.running && pollTimer) {
+      clearInterval(pollTimer);
+      pollTimer = null;
+    }
+  } catch (e) {
+    setError('run-error', 'Lost connection to local GUI server.');
+    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+  }
+}
+
+document.getElementById('model-select').addEventListener('change', updateModelInfo);
+document.getElementById('dataset-select').addEventListener('change', updateDatasetInfo);
+document.getElementById('refresh-btn').addEventListener('click', loadState);
+document.getElementById('open-dir-btn').addEventListener('click', async () => {
+  await fetch('/api/open-output', { method: 'POST' });
+});
+document.getElementById('run-btn').addEventListener('click', async () => {
+  setError('run-error', '');
+  const payload = {
+    model: document.getElementById('model-select').value,
+    dataset: document.getElementById('dataset-select').value,
+    enable_knowledge_retrieval: document.getElementById('enable-retrieval').checked,
+    enable_refinement: document.getElementById('enable-refinement').checked,
+    confidence_threshold: parseFloat(document.getElementById('confidence-threshold').value || '8.0'),
+  };
+  const resp = await fetch('/api/run', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const data = await resp.json();
+  if (!resp.ok) {
+    setError('run-error', data.error || 'Failed to start matching.');
+    return;
+  }
+  renderJobStatus(data);
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(pollStatus, 1000);
+});
+
+loadState();
+</script>
+</body>
+</html>
+"""
+
+
+def discover_datasets(
+    dataset_root: str | Path = "2_Dataset/OAEI",
+    dict_root: str | Path = "2_Dataset/dictionaries",
+) -> List[Dict[str, Any]]:
+    """Inspect validated local OAEI / mini benchmark datasets without running inference."""
+    droot = Path(dataset_root)
+    dict_base = Path(dict_root)
+    if not droot.exists():
+        return []
+
+    found: List[Dict[str, Any]] = []
+    for entry in sorted(droot.iterdir(), key=lambda p: p.name):
+        if not entry.is_dir() or entry.name == "raw":
+            continue
+        manifest_path = entry / "dataset_manifest.json"
+        if manifest_path.exists():
+            m = json.loads(manifest_path.read_text(encoding="utf-8"))
+            full = m.get("full_ontology_stats", {})
+            scoped = m.get("scoped_export_stats", {})
+            bench = m.get("benchmark_pairs_stats", {})
+            src_dict = dict_base / entry.name / "source_dict.jsonl"
+            tgt_dict = dict_base / entry.name / "target_dict.jsonl"
+            found.append(
+                {
+                    "name": entry.name,
+                    "oaei_track": m.get("oaei_track", entry.name),
+                    "source_label": f"source ({scoped.get('source_classes_exported', full.get('source_classes', 0))} classes)",
+                    "target_label": f"target ({scoped.get('target_classes_exported', full.get('target_classes', 0))} classes)",
+                    "pair_count": bench.get("total_pairs", 0),
+                    "summary": f"{bench.get('positives', 0)} positives / {bench.get('negatives', 0)} hard negatives ({m.get('scoping_mode', 'full')})",
+                    "dataset_type": "generic",
+                    "alignment_csv": str(entry / "benchmark_pairs.csv"),
+                    "source_ontology_csv": str(entry / "source_ontology.csv"),
+                    "target_ontology_csv": str(entry / "target_ontology.csv"),
+                    "dictionaries": {"src": str(src_dict), "tgt": str(tgt_dict)},
+                    "query_options": ["src", "tgt", "ontology"],
+                }
+            )
+            continue
+
+        small_csv = entry / "small.csv"
+        if small_csv.exists():
+            with small_csv.open("r", encoding="utf-8") as h:
+                rows = list(csv.DictReader(h))
+            pos = sum(1 for r in rows if str(r.get("Relation", "")).strip() == "1")
+            neg = len(rows) - pos
+            found.append(
+                {
+                    "name": entry.name,
+                    "oaei_track": "Diagnostic Biomedical Mini",
+                    "source_label": "source_ontology.csv (21 biomedical classes)",
+                    "target_label": "target_ontology.csv (21 biomedical classes)",
+                    "pair_count": len(rows),
+                    "summary": f"{pos} positives / {neg} negatives (deterministic mini fixture)",
+                    "dataset_type": "bio-mini",
+                    "alignment_csv": str(small_csv),
+                    "source_ontology_csv": str(entry / "source_ontology.csv"),
+                    "target_ontology_csv": str(entry / "target_ontology.csv"),
+                    "dictionaries": {
+                        "bio_src": str(dict_base / "bio_src_dict.jsonl"),
+                        "bio_tgt": str(dict_base / "bio_tgt_dict.jsonl"),
+                    },
+                    "query_options": ["bio_src", "bio_tgt", "ontology"],
+                }
+            )
+    return found
+
+
+class GuiController:
+    """Thread-safe controller delegating matching execution to LocalKromaPipeline."""
+
+    def __init__(
+        self,
+        *,
+        endpoint: str = DEFAULT_OLLAMA_ENDPOINT,
+        max_parameters: int = DEFAULT_MAX_PARAMETERS,
+        dataset_root: str | Path = "2_Dataset/OAEI",
+        dict_root: str | Path = "2_Dataset/dictionaries",
+        temporal_root: str | Path = "3_Temporal/gui_demo",
+        build_root: str | Path = "4_Build/gui_demo",
+        cache_dir: str | Path = "3_Temporal/cache/embeddings",
+        pipeline_factory: Optional[Callable[..., Any]] = None,
+    ) -> None:
+        self.endpoint = endpoint
+        self.max_parameters = max_parameters
+        self.dataset_root = Path(dataset_root)
+        self.dict_root = Path(dict_root)
+        self.temporal_root = Path(temporal_root)
+        self.build_root = Path(build_root)
+        self.cache_dir = str(cache_dir)
+        self._pipeline_factory = pipeline_factory or LocalKromaPipeline
+        self._lock = threading.Lock()
+        self._job: Dict[str, Any] = {
+            "running": False,
+            "status": "Idle",
+            "stage": "idle",
+            "current": 0,
+            "total": 0,
+            "error": "",
+            "result": None,
+            "sample_rows": [],
+        }
+
+    def get_state(self) -> Dict[str, Any]:
+        healthy = check_ollama_health(self.endpoint, timeout=3)
+        models: List[Dict[str, Any]] = []
+        ollama_error = ""
+        if healthy:
+            try:
+                models = list_verified_local_models(
+                    endpoint=self.endpoint, max_parameters=self.max_parameters, timeout=10
+                )
+            except Exception as exc:
+                ollama_error = str(exc)
+        else:
+            ollama_error = f"Could not reach Ollama at {self.endpoint}. Run `ollama serve`."
+
+        return {
+            "ollama_healthy": healthy,
+            "ollama_error": ollama_error,
+            "endpoint": self.endpoint,
+            "max_parameters": self.max_parameters,
+            "models": models,
+            "datasets": discover_datasets(self.dataset_root, self.dict_root),
+            "job": self.get_status(),
+        }
+
+    def get_status(self) -> Dict[str, Any]:
+        with self._lock:
+            return dict(self._job)
+
+    def start_run(self, payload: Dict[str, Any]) -> tuple[int, Dict[str, Any]]:
+        model_name = str(payload.get("model") or "").strip()
+        dataset_name = str(payload.get("dataset") or "").strip()
+        enable_ret = bool(payload.get("enable_knowledge_retrieval", True))
+        enable_ref = bool(payload.get("enable_refinement", True))
+        try:
+            threshold = float(payload.get("confidence_threshold", 8.0))
+        except (TypeError, ValueError):
+            return HTTPStatus.BAD_REQUEST, {"error": "Confidence threshold must be numeric (0-10)."}
+        if not (0.0 <= threshold <= 10.0):
+            return HTTPStatus.BAD_REQUEST, {"error": "Confidence threshold must lie between 0 and 10."}
+
+        if not check_ollama_health(self.endpoint, timeout=3):
+            return HTTPStatus.SERVICE_UNAVAILABLE, {
+                "error": f"Ollama server is unavailable at {self.endpoint}. Start Ollama and click Refresh."
+            }
+        if not model_name:
+            return HTTPStatus.BAD_REQUEST, {"error": "Please select a local Ollama model."}
+        try:
+            meta = fetch_ollama_model_metadata(model_name, endpoint=self.endpoint, timeout=10)
+            if "embed" in model_name.lower() and "completion" not in meta.capabilities:
+                return HTTPStatus.BAD_REQUEST, {"error": f"Model '{model_name}' is embedding-only."}
+            verify_model_parameter_limit(meta, max_parameters=self.max_parameters, require_known=True)
+        except (OllamaConnectionError, ModelParameterLimitError, ValueError) as exc:
+            return HTTPStatus.BAD_REQUEST, {"error": str(exc)}
+
+        datasets = {d["name"]: d for d in discover_datasets(self.dataset_root, self.dict_root)}
+        ds_info = datasets.get(dataset_name)
+        if not ds_info or not Path(ds_info["alignment_csv"]).exists():
+            return HTTPStatus.BAD_REQUEST, {"error": f"Dataset '{dataset_name}' is missing or unavailable."}
+
+        is_mini = dataset_name == "deterministic_bio_mini"
+        cfg = ExperimentConfig(
+            mode="B_gui_live_demo",
+            enable_knowledge_retrieval=enable_ret,
+            enable_refinement=enable_ref,
+            confidence_threshold=threshold,
+            calibration_protocol="fixed_reference" if is_mini else "held_out_calibration_split",
+            train_ratio=0.0,
+            calibration_ratio=0.0 if is_mini else 0.2,
+            test_ratio=1.0 if is_mini else 0.8,
+            n_shot_demo=0,
+            temporal_root=str(self.temporal_root),
+            build_root=str(self.build_root),
+            dataset=DatasetConfig(
+                name=ds_info["name"],
+                dataset_type=ds_info["dataset_type"],
+                alignment_csv=ds_info["alignment_csv"],
+                source_ontology_csv=ds_info["source_ontology_csv"],
+                target_ontology_csv=ds_info["target_ontology_csv"],
+                dictionaries=ds_info["dictionaries"],
+                query_options=ds_info["query_options"],
+                sample_sz=1000,
+                top_k=5 if is_mini else 25,
+                filter_candidates_by_topk=True,
+            ),
+            llm=LLMConfig(
+                provider="ollama",
+                endpoint=self.endpoint,
+                model=model_name,
+                temperature=0.0,
+                max_output_tokens=1024 if "deepseek" in model_name.lower() else 512,
+                think="deepseek" in model_name.lower(),
+                max_parameters=self.max_parameters,
+            ),
+            embeddings=EmbeddingConfig(
+                provider="huggingface",
+                model="allenai/scibert_scivocab_uncased",
+                cache_dir=self.cache_dir,
+                node2vec_walk_length=20,
+                node2vec_num_walks=40,
+                node2vec_workers=1,
+            ),
+        )
+
+        with self._lock:
+            if self._job["running"]:
+                return HTTPStatus.CONFLICT, {"error": "A matching run is already in progress."}
+            self._job = {
+                "running": True,
+                "status": f"Running {dataset_name} with {model_name}...",
+                "stage": "starting",
+                "current": 0,
+                "total": 0,
+                "error": "",
+                "result": None,
+                "sample_rows": [],
+            }
+
+        def _on_progress(stage: str, current: int, total: int) -> None:
+            with self._lock:
+                self._job["stage"] = stage
+                self._job["current"] = current
+                self._job["total"] = total
+
+        def _worker() -> None:
+            try:
+                pipeline = self._pipeline_factory(cfg, progress_callback=_on_progress)
+                result = pipeline.execute()
+                pred_path = Path(result["artifacts"]["predictions"])
+                rows: List[Dict[str, Any]] = []
+                if pred_path.exists():
+                    all_rows = [json.loads(l) for l in pred_path.read_text(encoding="utf-8").splitlines() if l.strip()]
+                    accepted = [r for r in all_rows if r.get("accepted")]
+                    evaluated = [r for r in all_rows if not r.get("accepted") and r.get("status") != "pruned_by_candidate_filter"]
+                    rows = (accepted + evaluated)[:25]
+                with self._lock:
+                    self._job.update(
+                        running=False,
+                        status="Completed",
+                        stage="completed",
+                        result=result,
+                        sample_rows=rows,
+                    )
+            except Exception as exc:
+                with self._lock:
+                    self._job.update(running=False, status="Failed", stage="failed", error=str(exc))
+
+        threading.Thread(target=_worker, daemon=True).start()
+        return HTTPStatus.ACCEPTED, self.get_status()
+
+    def export_predictions_csv(self, exp_id: str) -> Optional[str]:
+        safe_id = Path(exp_id).name
+        pred_path = self.build_root / "predictions" / f"{safe_id}.jsonl"
+        if not pred_path.exists():
+            return None
+        buf = io.StringIO()
+        cols = ["source", "source_label", "target", "target_label", "pred_relation", "confidence", "status", "similarity", "reason"]
+        writer = csv.DictWriter(buf, fieldnames=cols)
+        writer.writeheader()
+        for line in pred_path.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            r = json.loads(line)
+            writer.writerow({k: r.get(k, "") for k in cols})
+        return buf.getvalue()
+
+
+def create_gui_server(
+    host: str = "127.0.0.1",
+    port: int = 8765,
+    controller: Optional[GuiController] = None,
+) -> tuple[ThreadingHTTPServer, GuiController]:
+    """Create the local HTTP GUI server without starting its blocking loop."""
+    ctrl = controller or GuiController()
+
+    class _Handler(BaseHTTPRequestHandler):
+        def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
+            return
+
+        def _send_json(self, status: int, body: Any) -> None:
+            raw = json.dumps(body).encode("utf-8")
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+
+        def do_GET(self) -> None:  # noqa: N802
+            parsed = urlparse(self.path)
+            if parsed.path == "/":
+                raw = _HTML_PAGE.encode("utf-8")
+                self.send_response(HTTPStatus.OK)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(raw)))
+                self.end_headers()
+                self.wfile.write(raw)
+                return
+            if parsed.path == "/api/state":
+                self._send_json(HTTPStatus.OK, ctrl.get_state())
+                return
+            if parsed.path == "/api/status":
+                self._send_json(HTTPStatus.OK, ctrl.get_status())
+                return
+            if parsed.path.startswith("/api/export/") and parsed.path.endswith(".csv"):
+                exp_id = parsed.path[len("/api/export/") : -len(".csv")]
+                csv_text = ctrl.export_predictions_csv(exp_id)
+                if csv_text is None:
+                    self._send_json(HTTPStatus.NOT_FOUND, {"error": f"Predictions not found for '{exp_id}'."})
+                    return
+                raw = csv_text.encode("utf-8")
+                self.send_response(HTTPStatus.OK)
+                self.send_header("Content-Type", "text/csv; charset=utf-8")
+                self.send_header("Content-Disposition", f'attachment; filename="{Path(exp_id).name}.csv"')
+                self.send_header("Content-Length", str(len(raw)))
+                self.end_headers()
+                self.wfile.write(raw)
+                return
+            self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
+
+        def do_POST(self) -> None:  # noqa: N802
+            parsed = urlparse(self.path)
+            if parsed.path == "/api/run":
+                length = int(self.headers.get("Content-Length") or "0")
+                raw = self.rfile.read(length) if length > 0 else b"{}"
+                try:
+                    payload = json.loads(raw.decode("utf-8"))
+                except Exception:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"error": "Invalid JSON body."})
+                    return
+                code, resp_body = ctrl.start_run(payload)
+                self._send_json(int(code), resp_body)
+                return
+            if parsed.path == "/api/open-output":
+                out_dir = (ctrl.build_root / "predictions").resolve()
+                out_dir.mkdir(parents=True, exist_ok=True)
+                if sys.platform == "darwin":
+                    subprocess.Popen(["open", str(out_dir)])
+                self._send_json(HTTPStatus.OK, {"opened": str(out_dir)})
+                return
+            self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
+
+    server = ThreadingHTTPServer((host, port), _Handler)
+    return server, ctrl
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    parser = argparse.ArgumentParser(description="Launch the minimal local KROMA demonstration GUI.")
+    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--no-browser", action="store_true")
+    args = parser.parse_args(argv)
+
+    server, _ = create_gui_server(host=args.host, port=args.port)
+    actual_port = server.server_address[1]
+    url = f"http://{args.host}:{actual_port}/"
+    print(f"KROMA Local GUI listening at {url} (Ctrl+C to stop)")
+    if not args.no_browser:
+        webbrowser.open(url)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\nStopping KROMA Local GUI.")
+    finally:
+        server.server_close()
+    return 0

@@ -1,7 +1,7 @@
 # Feature Documentation — PySide6 Desktop GUI (`1_Source/gui/`)
 
 ## 1. Feature Purpose
-The Desktop GUI provides an interactive, 10-screen **PySide6 (Qt 6)** scientific workbench with a unified light theme (`#F5F6F8` / `#FFFFFF` / `#EEF1F4`, `#2457A6` primary accent, `#17202A` primary text) for inspecting ontologies, verifying local PostgreSQL + `pgvector` and ≤4B Ollama models, running Agent-OM matching pipelines, inspecting intermediate outputs, comparing experiments, viewing evaluation charts, and exporting reproducible artifacts. It also supports headless `--self-test` verification for CI and standalone PyInstaller binary builds.
+The Desktop GUI provides a minimalist, 8-screen **PySide6 (Qt 6)** scientific workbench with a unified light theme (`#F5F6F8` / `#FFFFFF` / `#EEF1F4`, `#2457A6` primary accent, `#17202A` primary text) for inspecting ontologies, verifying local PostgreSQL + `pgvector` and `<=4B` Ollama models, running Agent-OM matching pipelines, inspecting intermediate outputs, comparing experiments, viewing evaluation charts, and exporting reproducible artifacts. It also supports headless `--self-test` verification for CI and standalone PyInstaller binary builds.
 
 ---
 
@@ -26,24 +26,22 @@ The Desktop GUI provides an interactive, 10-screen **PySide6 (Qt 6)** scientific
    - `ExperimentRunnerService` (`experiment_runner_service.py`): Executes matching pipelines in a background `QThread` or isolated subprocess with DB mutex locking and cooperative cancellation.
    - `ExperimentHistoryService` (`experiment_history_service.py`), `EvaluationService` (`evaluation_service.py`), and `ArtifactComparisonService` (`artifact_comparison_service.py`): Load replication run manifests, compute 17-point intermediate comparisons, and generate Matplotlib figures.
    - `ReportGenerationService` (`report_generation_service.py`): Exports non-destructive timestamped bundles to `output/replication_runs/exports/` without modifying protected historical artifacts.
-3. **Ten Interactive Workbench Screens (`1_Source/gui/views/`):**
-   - **Dashboard (`dashboard_view.py`):** Service connection status panels, workflow quick actions, and CMT–ConfOf benchmark summary table.
-   - **Environment (`environment_view.py`):** Runtime diagnostics, PostgreSQL database inspector + isolated DB provisioning, and Ollama `<=4B` model compliance table.
+3. **Eight Minimalist Workbench Screens (`1_Source/gui/views/`):**
+   - **Dashboard (`dashboard_view.py`):** Service connection status panels (`PostgreSQL + pgvector`, `Ollama (<=4B Local)`, `Active Agent`, `Recorded Runs`), 3 primary quick actions, and CMT–ConfOf benchmark summary table.
+   - **Run Matching (`wizard_view.py`):** Self-contained setup with dataset selector, live `<=4B` local Ollama chat & embedding dropdowns, threshold & entity-cap controls, 6-stage pipeline progress table, and live execution log.
    - **Datasets (`dataset_view.py`):** Read-only OAEI benchmark loader and custom local ontology selector with entity/triple preview.
-   - **Configuration (`configuration_view.py`):** Scrollable model profile selector, responsive hyperparameter grid, parity checkboxes, JSON presets, and configuration status validator.
-   - **Run Pipeline (`wizard_view.py`):** Two-row execution controls (`Run Matching`, `Run Baseline`, `Cancel Run` with confirmation), progress bar, 14-stage pipeline status table, and live execution log.
+   - **Configuration (`configuration_view.py`):** Local `<=4B` profile & installed `<=4B` model selectors, core threshold/top-k/temperature controls, live guardrail status, and collapsible advanced options + JSON preset tools.
    - **Inspector (`inspector_view.py`):** Searchable/sortable entity inspection table with tabs for Entity Representations, Retrieval and RRF Scores, and Validation Decisions.
-   - **Comparison (`comparison_view.py`):** Automated pair-level classification table (`Shared TP`, `Shared FP`, `Missed by Both (FN)`, etc.) and 17-point JSON checkpoint comparison.
-   - **Evaluation (`evaluation_view.py`):** Interactive Matplotlib figure tabs (`Precision, Recall & F1`, `Precision vs. Recall`, `Stage Attrition`, `Threshold Sensitivity`) and stage attrition table.
-   - **Run History (`history_view.py`):** Execution status bar, live console output, full-width 9-column run history table, and JSON detail viewer.
-   - **Export (`export_view.py`):** Export settings form and manifest log outputting CSV, JSON, RDF/XML, PNG charts, and Markdown reports.
+   - **Evaluation (`evaluation_view.py` & `comparison_view.py`):** Two-tab analysis view combining interactive Matplotlib figures + stage attrition (`Charts & Attrition`) with side-by-side pair-level run diff (`Compare Runs`).
+   - **Runs & Export (`history_view.py`):** Recorded experiment run browser with optional JSON details toggle and integrated non-destructive export bundle creator (`CSV`, `JSON`, `RDF/XML`, `PNG`, Markdown).
+   - **Environment (`environment_view.py`):** Runtime diagnostics, PostgreSQL database inspector + isolated DB provisioning, and 5-column Ollama `<=4B` model compliance table.
 
 ---
 
 ## 4. Output Data
 - **Interactive Tables, Status Panels, and Charts:** Rendered consistently in the light-themed Qt window (`1380x860` default, resizable down to `1024x680`).
 - **Exported Run Bundles:** Written to `output/replication_runs/exports/`.
-- **Self-Test Verification Output:** JSON diagnostics confirming `screens_verified: 10` and service reachability with exit code `0`.
+- **Self-Test Verification Output:** JSON diagnostics confirming `screens_verified: 8` and service reachability with exit code `0`.
 
 ---
 

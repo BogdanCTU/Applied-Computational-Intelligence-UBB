@@ -1,0 +1,20 @@
+# Python 3.13 cross-platform dependencies for KROMA Local Adaptation
+# (Linux-only nvidia-*-cu12 / triton pins from upstream removed for macOS/CPU/CUDA portability;
+# `node2vec` / `gensim` omitted because gensim pins numpy<2.0 without Python 3.13 wheels —
+# `1_Source/adapters/embeddings/node2vec_py313.py` provides the Python 3.13 fallback.)
+networkx==3.7
+nltk==3.10.4
+numpy==2.5.5
+openai==3.60.0
+pytest==9.2.0
+python-dotenv==1.2.4
+PyYAML==6.0.4
+rdflib==7.6.0
+requests==2.34.2
+scikit-learn==1.9.1
+scipy==1.18.1
+sentence-transformers==6.3.0
+SPARQLWrapper==2.0.0
+together==3.5.0
+torch==2.15.0
+transformers==5.24.1

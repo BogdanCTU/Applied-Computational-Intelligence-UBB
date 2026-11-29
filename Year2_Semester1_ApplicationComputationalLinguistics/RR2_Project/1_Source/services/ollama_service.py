@@ -14,7 +14,7 @@ from ...utils.llama_embed_bridge import resolve_llama_server_binary, resolve_oll
 class OllamaService:
     """Queries loopback Ollama (`127.0.0.1:11434`) and verifies local model availability."""
 
-    REQUIRED_MODELS = ("llama3:8b", "qwen3.5:9b", "nomic-embed-text")
+    REQUIRED_MODELS = ("qwen2.5:3b", "nomic-embed-text")
 
     def __init__(self, base_url: str = "http://127.0.0.1:11434"):
         self.base_url = validate_loopback_url(base_url)

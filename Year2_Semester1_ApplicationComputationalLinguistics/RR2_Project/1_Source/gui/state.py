@@ -28,6 +28,7 @@ class WorkbenchState(QObject):
 
     dataset_changed = Signal(object)
     config_changed = Signal(object)
+    models_refreshed = Signal(object)
     runs_updated = Signal()
     navigate_requested = Signal(int)
 
@@ -48,13 +49,49 @@ class WorkbenchState(QObject):
         self.evaluation_service = EvaluationService(self.paths, self.history_service)
         self.report_service = ReportGenerationService(self.paths, self.evaluation_service)
 
-        # Default dataset (CMT-ConfOf if available) and configuration profile
+        # Default dataset (CMT-ConfOf if available) and verified local <=4B configuration
         discovered = self.dataset_service.discover_datasets()
         self.selected_dataset: Optional[DatasetDescriptor] = discovered[0] if discovered else None
-        self.active_config: AppConfig = self.config_service.build_config("local_adapted")
+        self.local_models_inventory: dict = self.ollama_service.discover_local_4b_agents()
+        self.active_config: AppConfig = self.config_service.build_default_local_4b_config(
+            self.ollama_service
+        )
+        if self.selected_dataset is not None:
+            self.active_config.context = self.selected_dataset.context_hint
+            self.active_config.o1_is_code = self.selected_dataset.o1_is_code_hint
+            self.active_config.o2_is_code = self.selected_dataset.o2_is_code_hint
 
         self.runner_service.run_finished.connect(lambda _: self.runs_updated.emit())
         self.runner_service.run_cancelled.connect(lambda _: self.runs_updated.emit())
+
+    def refresh_local_models(self) -> dict:
+        """Re-scan local Ollama <=4B models and ensure active_config uses available <=4B agents."""
+        inv = self.ollama_service.discover_local_4b_agents()
+        self.local_models_inventory = inv
+        if inv.get("reachable"):
+            chat_models = inv.get("chat_models") or []
+            emb_models = inv.get("embedding_models") or []
+            if chat_models and not any(
+                self.config_service._model_matches(self.active_config.default_llm, m["name"])
+                for m in chat_models
+            ):
+                if inv.get("preferred_chat"):
+                    self.active_config.default_llm = str(inv["preferred_chat"])
+            if emb_models and not any(
+                self.config_service._model_matches(
+                    self.active_config.default_embedding_model, m["name"]
+                )
+                for m in emb_models
+            ):
+                if inv.get("preferred_embedding"):
+                    self.active_config.default_embedding_model = str(inv["preferred_embedding"])
+                    if inv.get("preferred_embedding_dim") is not None:
+                        self.active_config.embedding_dim = int(inv["preferred_embedding_dim"])
+            self.active_config.enforce_4b_limit = True
+            self.active_config.max_parameters = 4_000_000_000
+        self.models_refreshed.emit(inv)
+        self.config_changed.emit(self.active_config)
+        return inv
 
     def set_dataset(self, descriptor: DatasetDescriptor) -> None:
         self.selected_dataset = descriptor

@@ -1,0 +1,18 @@
+[
+  {
+    "name": "qwen2.5:3b",
+    "parameter_count": 3085938688,
+    "parameter_size_label": "3.1B",
+    "family": "qwen2",
+    "quantization": "Q4_K_M",
+    "context_length": 32768,
+    "format": "gguf",
+    "digest": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+    "capabilities": [
+      "completion",
+      "tools"
+    ],
+    "endpoint": "http://localhost:11434",
+    "verified_at": "2026-11-28T17:57:51.012304+00:00"
+  }
+]

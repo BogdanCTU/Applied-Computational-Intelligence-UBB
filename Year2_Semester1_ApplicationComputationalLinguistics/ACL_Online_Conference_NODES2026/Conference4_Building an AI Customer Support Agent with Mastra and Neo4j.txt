@@ -1,0 +1,212 @@
+Good night wherever you're tuning from.
+Um if you're watching the session uh I would love uh to see some introductions on the chat. Please uh share your name
+and where you're tuning in from and also what whatever you're building currently.
+I'm uh interested to hear about that. Uh today our agenda is uh understanding
+context graphs with a use case such as uh an AI customer support agent. Uh and uh I'm guilty to say this but uh as we
+speak u Codex is currently cooking the project right now which I will be presenting to you. So fingers crossed
+that it it should work as expected. Um I'm going to walk you through the behind the scenes and uh we'll we'll figure out
+how uh we can start building agents uh ASAP.
+So uh today we are going to chat about uh uh obviously about support agent but before we get started a quick intro
+about me. So it's Aishik here and I work at sourcing express. Uh I'm the CTO and co-founder and I am primarily working on
+uh streamlining recruiting for all the recruiters here helping opportunities and talent meet each other as as soon as
+possible. So uh that's currently what I'm working on. Uh other than this I love organizing events uh at Bangalore
+for neoforj and graph database Bengaluru. We organize a lot of workshops and events here trying to
+understand AI, trying to understand graphs, how it's going to change your architecture, how it's going to help your uh customers and end users
+discovered uh data in a easier way and uh also understanding the science behind
+graphs. So that's what we do at graph database Bengaluru. We are a community of 8,000 plus uh community members
+ currently active and if you're joining if you're coming to Bangalore anytime please uh hit me up on my LinkedIn so uh
+ we can meet and definitely discuss more about graphs and AI.
+ So if you are someone who is uh currently working or building agents uh you might be coming across these
+ keywords such as vectors, KVS, caching uh graphs. If you are into graphs
+ already then uh you have different formats of documents where your context is scattered across and uh we'll be
+ seeing how to manage this in a better way.
+ As you know your context is scattered across multiple systems. The cost is also going to arise due to this and uh
+it's going to create a lot of issues. So we'll be looking at how to tackle this.
+ Quickly open this.
+ Just a second.
+ Today as developers we have been and tech leaders we have been budgeting with in tokens. So tokens are sort of the new
+ currency that we are working with as developers and uh even when working with
+ code we have a new reviewer which is an agent. your AI reviewer will be requesting you um sometimes the business
+ reason for a change. Uh previously you would be just uh creating a use case or say you have a feature requirement you
+create a ticket but uh now agents also want to understand that what is the business reason for the changes. So how
+ many people are uh using agents daily for their coding?
+ Sure friends.
+ So Odar is using great. So we cannot uh imagine a world without agents today
+ because uh we have a lot on our uh shoulders, lot of responsibilities on our shoulder and just little time to
+ manage all of it. So pretty much all of the work has been delegated to agents today.
+ So uh I will be walking you uh through this how to build context graph for AI gens. Uh also tell me if you have been
+ building uh c customer support chat bots before before the LLMs came into picture. So that that would be
+interesting to relate if you have uh built in customer support agent before
+ and uh if you have if you are someone who has already built a customer support
+ agent this this prompt might be very familiar with you right a customer will say I already told you that um yesterday
+ the customer has already interacted with a chatbot and uh the the context was already set. But when you visit the
+ agent once again for a for a follow-up, the agent because it has a goldfish memory, it's going to ask you the same
+ question once again. So uh let's look at a support request here.
+ Here we have one damaged order and a simple request. Uh here Asha wants a
+pair of headphones. She said that my headphones arrive broken and can I get a replacement? So the agent is
+going to request a photo and uh then the replacement was approved following the uh incident.
+ So let's meet our stakeholder Asha today uh who has received broken headphones unfortunately
+ and we'll see how how we have been dealing with it will go down the memory lane.
+ So to build agents first we scripted the conversation where uh we have
+ predictable paths and every exception has had a branch before on how to deal deal with the request say tracking an
+ order replacing an item uh or speaking to a c customer support agent who is a real human. So each and every branch
+ were hardcoded were uh scripted on the console. If you have used something like direct flow from uh Google, you might uh you know it will feel familiar for you.
+And then we introduced LLMs to make the conversation flexible. So uh when the user is coming with a request,
+ open-ended request, your agent is able to deal with it. And uh there comes a question, how do you how do you deal
+ with the problem? Say the uh the contain container was crushed and the also the
+ product is damaged then which all policies apply to the order. To deal with that we uh started using vector
+ search to find similar meaning bases the context of the user request and uh vectors are really good at text search
+ and they do return us uh the required documents uh maybe sometimes more than
+ what is needed. So depending on the query if it's related to a password reset it's tracking or say damaged items
+vector search can help us find similar meaning and vector rack does help us to bring us
+ the policy here. So if a question is that something has arrived broken we can find a policy that says that damage
+ claims within 30 days will be entertained or accepted. So bases the
+ evidence uh of the policy the LLM is going to ask a follow-up to you know uh
+ continue with the process and then uh comply.
+ But uh when you have a lot of products say different variations of product um
+ in the um on your on your uh policy knowledge base or whatever you have on
+ your uh CRM or say on your uh intercom uh different products will have different policies and you might when
+you use vector rack you might return a lot of the documents which might not be even needed and your LLMs are going to
+ have a hard time picking out the needle from the haystack. So, vector rack really doesn't gives us a
+ straight direction on uh which which policy can be uh or give you the confidence that which policy actually covers the claim.
+ So to fix this we brought in graph rag which follows the relationships and the connections between the entities that we
+ have. Uh be it a product, be it an order, the policies, everything is connected end to end. Uh
+ you know what has happened from start to the finish. So there are explicit relations which are helping us to uh connect all the dots together.
+ So uh when you have the new session with the same questions the policy is
+  available and the work uh work done is already missing. So
+   if if the policy has already uh covered it and the replacement was placed but the user is following up due to the
+   goldfish memory of the agent it's going to again ask you for the same uh question.
+   So uh the user again writes a followup that you know the user is doing the work of providing the context instead of the agent retrieving the context here.
+   So it's going to request us for the order number.
+   And here you have a customer who is very much troubled and they're confused. Uh what's happening here? Do I have to
+   again start from the beginning and uh this is happening because the yesterday or the past is scattered
+  across different systems. You have your order system, you have your chat history, you have your uh documents or
+photos and the case system is all all isolated there. Although they are integrated together but uh not to your
+ agents. Your agents has to uh traverse all of these different sources of truth.
+ So to fix this we to even you know move uh forward we introduced context graph
+ and uh it's a connected memory of facts and events and also decisions to give you the evidence what happened from
+ start to the finish. So if you look here at this entire uh picture which you are seeing on your screen this is this is a
+ complete replica of what has happened in the real world in the 3D. You have your order which is a damaged headphone and
+ then you have the case which is connected to it uh which is about a replacement of this uh order. And to to
+give you even more context, we have the evidence and the decision which is also attached to it. So that whenever the
+ agent is looking for the context, it's already available ready to consume for the agent. you have the uh media which
+ is connected then you also have uh the decision that was made on that particular order.
+ So your agents can now retrieve and find out what happened and why
+ and uh that's that's how context graphs are going to connect the case. uh it's going to give you the knowledge on what
+ is true, what is the conversation, what has happened behind it and also you can support the decisions like why has an
+ action been made for this particular uh case.
+ So if you look in order what is happening here you have the facts which is Asha has placed an order and it is
+covered by a policy. So you have the explicit relationship which is supporting the key facts and what are
+ the pol policy related to it and the work that has been currently done the context which has been set by the or
+ requested by the user. So the request is a replacement uh case and then you have
+ the photo which provides the evidence for uh why has this case been created
+ and context graph is going to help you also document that what has been happening on this case. So you see when
+ the decision uh of approval for the replacement has been made you can also document that why and how this has
+ happened. So that provides you the precedence of uh what what has happened
+ to a particular order and whenever your agent needs any
+context say um it could be a follow-up or it could be uh a query on what has what's currently happening the context
+ can be very small um and it's very easy to look it up because everything is connected in a very explicit way using
+ the relationships and uh edges that you can see here and this this memory becomes part of the
+ loop. You have your agent which can access the context anytime. it can uh check the current status also using the
+ API and also it can take actions. But whenever that happens uh we we are
+ always going to result uh I mean we are always going to document the result in the validated memory so that anything
+ that happens in your external systems are always synced to your memory which is going to be your context graph. So
+that agents and model can uh together access the latest context at any point of time.
+ So whenever you have this customer now uh who is uh trying to do a follow-up
+ they will uh the the agent is going to see what has happened behind the scenes what is currently in the context and
+ then it's going to reply that the replacement is approved and the return is pickup is still pending. Shall we
+ arrange it? Uh the the user did not have to set the context of it once again. The
+ agent was able to retrieve all the details using the context graph and directly it came to the conclusion that
+ according to the uh set of uh policies or the SOP the return is currently
+ pending and we should be working on this.
+ So yeah uh you don't need to start again the replacement will be is has been already approved and the return pickup will be scheduled with the customer.
+ So the value that context graph brings to your uh brings to your organization is continuity. There is less repetition
+ of work. There are better handoffs that happen between the cases where uh a human in the loop might be needed or
+ another case might have to be uh created or escalated. So handoffs are better here between the stakeholders and we can
+ also dis inspect all the decisions to see what has happened behind the scenes at any point of time.
+ Uh but to support this we we would be needing few ingredients here which is trusted evidence uh few test cases to
+ check what's uh what can be done here how to build this entire context graph.
+ So you you can bring some good test cases. Then you have uh a set of control tools to uh do the refund to place the
+refund or to approve something. So control set of control tools should be there and definitely stable ID so that
+ the agent can retrieve uh the make can make an API call to the CRM uh or to the
+ store or say also get the required data from the context graph as well.
+ So these are like few ingredients here and uh you can build an agent uh using
+ the agent service. New 4J will provide you the connected memory. This is going to be the main source of truth for the
+ agent to always uh look into. And uh you you can ingest all of the data from your
+ external sources and bases the context the agent uh will utilize the current context and uh the set of available
+and will call the recommended API to see how good your agent is working.
+ The metric is a resolved case where you have the evidence, you have repeated questions and then you have uh you're
+ also looking at the cost per resolved case that what is it costing your entire system in tokens to resolve a particular
+ case especially the time that is taken because um if if more time is taken you lose a customer the customer is not
+ going to happy and they're not going to convert next time to your store.
+ So uh you can try the scaffold here by uh scanning the QR. There's a uh project
+ made by Neoforj labs which you can use to uh create a context graph. Uh it's a app with connected memory. It will
+ immediately start once you just run this command and uh configure it according to the use case you want to select.
+And you can always learn more about uh graphs uh context graphs from the graph academy as well.
+ So uh the ne next agent should continue the work. It should not have a goldfish memory and request the user to set the context by themselves again and again.
+ Any questions so far on this?
+ Hi Petro. Hi Indranel.
+ Perfect. Thank you sir. Uh so yep. Uh now we are going to have a look at the demo here.
+ So before before I begin the demo, I would like to introduce you to one of the frameworks I've been exploring today
+uh I mean uh since uh the last year this is called uh master. There's a Typescript AI framework to build any
+ agents you want and uh this has uh full support for workflows harness uh you can
+ configure memory with neo codes inside this you have the server you have the factory so it's a full stack solution to
+ build your tools and uh connect your required memory and uh to support master
+ new also have a master integration So you can if you have been already using master as a harness or to build
+ agents you can store the master threads in newforj agent memory. So there's an official doc that lets you configure uh
+ your master installation with uh neoforj. So you can bring all of the thread and m uh and the message history to uh your master.
+  However, I won't be using this example right now. I'm trying to build something very simple uh using uh master. So I have a sample project here.
+ So I'm going to ask it to track an order. Let's see if it's going to work.
+ So there are a lot of use case other than just chatbot.
+ uh you can use it for uh say uh legal documents. It could be related to uh
+ finding scouting across your knowledge base for a particular code base. So if if you're building software factory,
+ context graph is a very very uh useful application because uh it's going to let
+ you set uh all of the required uh context for your agent to start coding.
+  uh there will be different stakeholders like the project manager, the customer, then you might have support tickets, you
+might have uh some plans that are on your Jira, uh could be could be on your notion. So context could be from
+ anywhere but once you're bringing it into the context graph and your agents can access it anytime for say coding
+ related task as well, it's going to be very useful for your uh software factory. So software factory is
+ something which uh I will be exploring this month because uh our teams I would like our teams to focus more on
+ engineering solutions than uh taking care of day-to-day stuff where we have to repeatedly set the context uh for the
+ agent and that's not going to always scale with the scale.md file. the context is going to stay uh it's going
+ to be broader and it's going to be spread across uh multiple systems which we want to bring into the single context graph.
+Perfect. Um so let's see if this uh sample is working.
+ So here you can see I just started with uh where is my audio 43 and as you can
+ see due to delay it's uh it's going to take some two business days and this is this is some this is a data which has
+ been sitting in context graph and uh let me show you what's happening behind the scenes here.
+ So I have a simple project running on my ID. Uh so there's a master project. Here
+we have the docs. Here we have the src and uh it has the agent file which is
+ the source for our agent. It will have a system prompt the models configured and uh you can configure everything.
+ It's a very simple project in Typescript. You can configure your gateway, your models and in the envo
+ credentials everything is there.
+ Also we have the uh seed file to seed some sample data. I have seeded some sample data into it. So
+ after I run this project, I can access uh the UI or I can use this uh master studio to access my project as well.
+ So I'm inside my master studio and here we have a customer care uh agent
+and you can directly start uh chatting with this agent or you can deploy to your customer using the API with your custom front end. So let's start with a
+ chat. Uh where is I want to place a refund.
+ So it immediately so I just started with an empty convo and here it already picked all of the context and it's asked
+ me which which order would I like to refund. So let's let's look at the
+ headphone. Let's see. I want to refund for the headphones.
+ Yes, confirmed.
+ So, uh we'll be using the UI here because we don't have the button.
+ Place a response for my
+um so yeah you can try multiple permutation combination.
+ Yes. Uh you can pretty much do everything because uh the context class also has the time stamp. You can store
+ the time stamp for what is happening in real time. Uh you can use uh Kafka to
+ monitor because Neo forj has CDC on the enterprise order critical version. So you can connect your Kafka systems for
+ subscribing to real-time events if you want to use Kafka or you can also monitor uh certain events if you
+ manually want to subscribe using your uh driver or say GraphQL as well if you if you want to uh
+ have situational awareness and your agents can react on that in real time as well.
+So let me confirm the demo demo request and uh
+ sure there let's connect on LinkedIn and uh I will help you out with this uh to
+ to see a scalable system here. What I have shown you is very bare minimum. So you can just get your hands dirty with
+ the system but uh as per your requirements we can definitely uh look at advanced use cases. So uh so yeah all
+ of the this is a real demo and all of the data is being stored by the agent on Neo4j. It just took me 10 minutes to
+ scaffold this demo from uh from scratch and uh you can do it as as well. And uh
+ to help you with the demo I will just uh I'll just send this to my GitHub.
+So yes uh knowledge graphs from the for the win uh you can use knowledge graphs
+ enhance it to use it as a context graph which will which will have more than knowledge your actual operating data
+ limited data for your agents to uh to traverse and uh get the required uh outcome and you can get access to the
+ repo here by scanning the QR or visiting the link. I'll drop it in the chat post session.
+ And uh that's it. I'm out of tokens now.
+ Let's network on LinkedIn. And if you have any questions, I would be happy to answer that.
