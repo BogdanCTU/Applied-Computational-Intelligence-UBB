@@ -1,4 +1,4 @@
-"""Local Ollama ChatProvider implementation compatible with KROMA's BaseModel."""
+"""Local Ollama ChatProvider implementation."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import requests
 
-from kroma.model_providers.providers import ChatProvider
+from ...core.providers import ChatProvider
 
 from .metadata import (
     DEFAULT_MAX_PARAMETERS,

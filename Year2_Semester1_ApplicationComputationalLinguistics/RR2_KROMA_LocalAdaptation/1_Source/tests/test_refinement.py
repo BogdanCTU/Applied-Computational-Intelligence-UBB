@@ -1,7 +1,12 @@
-"""Tests for original KROMA online and offline bisimilarity refinement algorithms."""
+"""Tests for online and offline bisimilarity refinement algorithms."""
 
-from kroma.algorithms.refinement import offline_refine, online_refine
-from kroma.algorithms.utils import compute_node_ranks, merge_graphs
+from importlib import import_module
+
+ref_mod = import_module("1_Source.core.refinement")
+offline_refine = ref_mod.offline_refine
+online_refine = ref_mod.online_refine
+compute_node_ranks = ref_mod.compute_node_ranks
+merge_graphs = ref_mod.merge_graphs
 
 
 def test_offline_refine_collapses_bisimilar_graph():

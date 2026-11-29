@@ -1,4 +1,4 @@
-"""Two-hop neighborhood sampling and knowledge enrichment for KROMA concepts."""
+"""Two-hop neighborhood sampling and dictionary knowledge enrichment for ontology concepts."""
 
 from __future__ import annotations
 
@@ -7,8 +7,6 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
-
-from kroma.tasks.query_engine import DICT_OPTS, DictionaryStrategy, query as kroma_query
 
 
 @dataclass
@@ -152,28 +150,21 @@ def enrich_concept_context(
             retrieved_sources=["ontology_only"],
         )
 
-    # Query original KROMA query_engine AND any custom local dictionary buckets
-    pcmap = {"parent": parents_map, "child": children_map}
-    q_parents, q_children, q_synonyms, q_labels = kroma_query(
-        code,
-        pcmap,
-        dictionary,
-        query_options,
-    )
-
-    dict_strategy = DictionaryStrategy()
+    # Query local dictionary caches across all configured buckets
+    q_parents: List[str] = []
+    q_children: List[str] = []
+    q_synonyms: List[str] = []
+    q_labels: List[str] = []
     definitions: List[str] = []
     sources_used: List[str] = ["ontology_2hop"]
     for opt in query_options:
         dict_bucket = dictionary.get(opt, {})
         if isinstance(dict_bucket, dict) and code in dict_bucket:
-            if opt not in DICT_OPTS:
-                dp, dc, ds, dl = dict_strategy.fetch(code, pcmap, dict_bucket)
-                q_parents.extend(dp)
-                q_children.extend(dc)
-                q_synonyms.extend(ds)
-                q_labels.extend(dl)
             rec = dict_bucket[code]
+            q_parents.extend(rec.get("parents", []))
+            q_children.extend(rec.get("children", []))
+            q_synonyms.extend(rec.get("synonyms", []))
+            q_labels.extend(rec.get("labels", []))
             defs = rec.get("definitions", [])
             if defs:
                 definitions.extend(defs)

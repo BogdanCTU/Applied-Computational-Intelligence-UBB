@@ -6,7 +6,9 @@ from unittest.mock import MagicMock
 import pytest
 import requests
 
-from kroma.inference.factory import CHAT_BACKENDS, create_inference_model
+ollama_core = import_module("1_Source.core.providers")
+CHAT_BACKENDS = ollama_core.CHAT_BACKENDS
+create_inference_model = ollama_core.create_inference_model
 
 ollama_mod = import_module("1_Source.adapters.ollama")
 meta_mod = import_module("1_Source.adapters.ollama.metadata")

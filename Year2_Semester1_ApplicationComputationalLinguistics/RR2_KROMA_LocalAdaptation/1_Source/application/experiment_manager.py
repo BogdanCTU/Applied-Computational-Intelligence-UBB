@@ -26,7 +26,7 @@ def _safe_slug(text: str) -> str:
     return re.sub(r"[^A-Za-z0-9_.-]+", "_", text).strip("_")
 
 
-def compute_source_tree_sha256(roots: Sequence[str | Path] = ("1_Source", "src/kroma")) -> str:
+def compute_source_tree_sha256(roots: Sequence[str | Path] = ("1_Source",)) -> str:
     """Compute a deterministic Git-independent SHA-256 fingerprint of Python source files."""
     h = hashlib.sha256()
     files: List[Path] = []
@@ -155,6 +155,7 @@ class ExperimentManager:
         logger.setLevel(logging.INFO)
         logger.propagate = False
         if not logger.handlers:
+            self.log_path.parent.mkdir(parents=True, exist_ok=True)
             fh = logging.FileHandler(self.log_path, encoding="utf-8")
             fh.setFormatter(logging.Formatter("%(asctime)s [%(levelname)s] %(message)s"))
             logger.addHandler(fh)
@@ -177,12 +178,15 @@ class ExperimentManager:
             "dataset_fingerprint": dataset_fingerprint,
             "provenance": provenance or {},
         }
+        self.snapshot_path.parent.mkdir(parents=True, exist_ok=True)
         self.snapshot_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
 
     def save_model_metadata(self, metadata: Any) -> None:
+        self.model_meta_path.parent.mkdir(parents=True, exist_ok=True)
         self.model_meta_path.write_text(json.dumps(metadata, indent=2), encoding="utf-8")
 
     def save_split_manifest(self, manifest_dict: Dict[str, Any]) -> None:
+        self.split_manifest_path.parent.mkdir(parents=True, exist_ok=True)
         self.split_manifest_path.write_text(json.dumps(manifest_dict, indent=2), encoding="utf-8")
 
     def log_event(self, event: str, **fields: Any) -> None:
@@ -216,15 +220,18 @@ class ExperimentManager:
 
     def record_prediction(self, row: Dict[str, Any]) -> None:
         line = json.dumps(row) + "\n"
+        self.checkpoint_path.parent.mkdir(parents=True, exist_ok=True)
         with self.checkpoint_path.open("a", encoding="utf-8") as ckpt:
             ckpt.write(line)
             ckpt.flush()
+        self.predictions_path.parent.mkdir(parents=True, exist_ok=True)
         with self.predictions_path.open("a", encoding="utf-8") as pred:
             pred.write(line)
             pred.flush()
 
     def record_expert_review(self, src: str, tgt: str, reason: str, edge: str = "") -> None:
         safe_reason = str(reason).replace('"', "'").replace("\n", " ")
+        self.reviews_path.parent.mkdir(parents=True, exist_ok=True)
         with self.reviews_path.open("a", encoding="utf-8") as handle:
             handle.write(f'{src},{tgt},"{safe_reason}",{edge}\n')
 
@@ -249,5 +256,6 @@ class ExperimentManager:
                 "log": str(self.log_path),
             },
         }
+        self.metrics_path.parent.mkdir(parents=True, exist_ok=True)
         self.metrics_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
         return payload

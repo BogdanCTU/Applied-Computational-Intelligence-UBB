@@ -1,4 +1,4 @@
-"""Full 14-step local KROMA ontology matching pipeline (leakage-free Phase 8 protocol)."""
+"""Full 14-step local LLM ontology matching pipeline (leakage-free protocol)."""
 
 from __future__ import annotations
 
@@ -14,14 +14,12 @@ from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
 import numpy as np
 
-from kroma.algorithms.node2vec import compute_combined_embeddings
-from kroma.algorithms.refinement import offline_refine, online_refine
-from kroma.algorithms.utils import compute_node_ranks, merge_graphs
-from kroma.decorators import timed
-from kroma.inference.factory import create_embedding_model, create_inference_model
-from kroma.observers import MetricsListener
-from kroma.retrieval.vector_store import VectorStore
-from kroma.tasks.loader import CsvAlignmentLoader
+from ..core.embeddings import compute_combined_embeddings
+from ..core.loader import CsvAlignmentLoader
+from ..core.providers import create_embedding_model, create_inference_model
+from ..core.refinement import compute_node_ranks, merge_graphs, offline_refine, online_refine
+from ..core.runtime import MetricsListener, timed
+from ..core.vector_store import VectorStore
 
 from ..adapters import embeddings as _emb_reg  # noqa: F401
 from ..adapters import ollama as _ollama_reg  # noqa: F401

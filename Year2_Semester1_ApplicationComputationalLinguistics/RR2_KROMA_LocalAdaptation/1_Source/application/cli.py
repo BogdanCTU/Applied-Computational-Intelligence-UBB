@@ -1,4 +1,4 @@
-"""CLI for local Ollama KROMA checks, single runs, ablations, and comparisons."""
+"""CLI for local Ollama ontology matching checks, single runs, ablations, and comparisons."""
 
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ from .local_pipeline import LocalKromaPipeline
 def build_cli_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="python -m 1_Source.application.cli",
-        description="KROMA Python 3.13 + Local Ollama Experiment Runner",
+        description="Local LLM Ontology Matching Experiment Runner (Python 3.13 + Ollama)",
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -33,7 +33,7 @@ def build_cli_parser() -> argparse.ArgumentParser:
     p_list.add_argument("--endpoint", default=DEFAULT_OLLAMA_ENDPOINT)
     p_list.add_argument("--max-params", type=int, default=DEFAULT_MAX_PARAMETERS)
 
-    p_run = sub.add_parser("run", help="Execute one configured KROMA local experiment")
+    p_run = sub.add_parser("run", help="Execute one configured local experiment")
     p_run.add_argument("--config", required=True, help="Path to YAML or JSON experiment config")
     p_run.add_argument("--resume", default=None, help="Existing experiment_id to resume")
     p_run.add_argument("--temporal-root", default=None, help="Override ExperimentConfig.temporal_root")
@@ -50,9 +50,9 @@ def build_cli_parser() -> argparse.ArgumentParser:
     p_abl.add_argument("--build-root", default=None, help="Override ExperimentConfig.build_root")
 
     p_cmp = sub.add_parser("compare", help="Generate comparison CSV/JSON/Markdown reports")
-    p_cmp.add_argument("--metrics-dir", default="4_Build/metrics")
-    p_cmp.add_argument("--comparisons-dir", default="4_Build/comparisons")
-    p_cmp.add_argument("--reports-dir", default="4_Build/reports")
+    p_cmp.add_argument("--metrics-dir", default="4_Build/oaei_benchmarks/metrics")
+    p_cmp.add_argument("--comparisons-dir", default="4_Build/analysis")
+    p_cmp.add_argument("--reports-dir", default="4_Build/analysis")
 
     return parser
 

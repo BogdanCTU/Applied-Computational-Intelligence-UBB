@@ -1,4 +1,4 @@
-"""Minimal local web GUI calling the existing KROMA pipeline services (Python 3.13 stdlib)."""
+"""Minimal local web GUI for the local LLM ontology matching pipeline (Python 3.13 stdlib)."""
 
 from __future__ import annotations
 
@@ -34,7 +34,7 @@ _HTML_PAGE = """<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>KROMA Local Adaptation — Live Matching Demo</title>
+  <title>Local LLM Ontology Matching — Live Demo</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -83,7 +83,7 @@ _HTML_PAGE = """<!DOCTYPE html>
   </style>
 </head>
 <body>
-  <h1>KROMA Local Adaptation — Live Ontology Matching Interface</h1>
+  <h1>Local LLM Ontology Matching — Live Interface</h1>
   <p class="subtitle">Python 3.13 + Local Ollama (&le; 4,000,000,000 parameters strictly enforced)</p>
 
   <div class="panel">
@@ -723,7 +723,7 @@ def create_gui_server(
 
 
 def main(argv: Optional[List[str]] = None) -> int:
-    parser = argparse.ArgumentParser(description="Launch the minimal local KROMA demonstration GUI.")
+    parser = argparse.ArgumentParser(description="Launch the minimal local LLM ontology matching GUI.")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--no-browser", action="store_true")
@@ -732,13 +732,13 @@ def main(argv: Optional[List[str]] = None) -> int:
     server, _ = create_gui_server(host=args.host, port=args.port)
     actual_port = server.server_address[1]
     url = f"http://{args.host}:{actual_port}/"
-    print(f"KROMA Local GUI listening at {url} (Ctrl+C to stop)")
+    print(f"Local Ontology Matching GUI listening at {url} (Ctrl+C to stop)")
     if not args.no_browser:
         webbrowser.open(url)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
-        print("\nStopping KROMA Local GUI.")
+        print("\nStopping Local Ontology Matching GUI.")
     finally:
         server.server_close()
     return 0

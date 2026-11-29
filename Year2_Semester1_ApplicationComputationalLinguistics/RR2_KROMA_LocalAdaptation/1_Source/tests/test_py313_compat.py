@@ -12,13 +12,14 @@ def test_python_313_runtime():
 
 def test_core_and_adaptation_imports():
     for mod_name in (
-        "kroma",
-        "kroma.cli",
-        "kroma.pipeline",
-        "kroma.inference.factory",
-        "kroma.algorithms.node2vec",
-        "kroma.algorithms.refinement",
-        "kroma.algorithms.utils",
+        "1_Source",
+        "1_Source.core",
+        "1_Source.core.providers",
+        "1_Source.core.embeddings",
+        "1_Source.core.refinement",
+        "1_Source.core.vector_store",
+        "1_Source.core.loader",
+        "1_Source.core.scoring",
         "1_Source.adapters.ollama",
         "1_Source.adapters.embeddings",
         "1_Source.agents.retrieval",
@@ -36,7 +37,7 @@ def test_core_and_adaptation_imports():
 
 
 def test_node2vec_py313_fallback_produces_expected_dimensions():
-    from kroma.algorithms.node2vec import compute_combined_embeddings
+    compute_combined_embeddings = importlib.import_module("1_Source.core.embeddings").compute_combined_embeddings
 
     adj = {"n1": {"n2", "n3"}, "n2": {"n4"}, "n3": set(), "n4": set()}
     keys = ["n1", "n2", "n3", "n4"]
