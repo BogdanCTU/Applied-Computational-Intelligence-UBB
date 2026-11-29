@@ -4,7 +4,9 @@ from importlib import import_module
 
 import pytest
 
-from kroma.inference.factory import create_embedding_model, create_inference_model
+core_providers = import_module("1_Source.core.providers")
+create_embedding_model = core_providers.create_embedding_model
+create_inference_model = core_providers.create_inference_model
 
 ollama_mod = import_module("1_Source.adapters.ollama")
 import_module("1_Source.adapters.embeddings")

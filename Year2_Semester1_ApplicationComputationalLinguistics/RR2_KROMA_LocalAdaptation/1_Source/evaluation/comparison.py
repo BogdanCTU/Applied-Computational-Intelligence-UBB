@@ -1,4 +1,4 @@
-"""Paper-reported reference tables and local experiment comparison reports."""
+"""Local experiment comparability checks and structured comparison report generation."""
 
 from __future__ import annotations
 
@@ -7,24 +7,6 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List
-
-# Paper-reported results from `full.pdf` Tables 3, 4, 5, 7 (strictly tagged `paper_reported`).
-PAPER_REPORTED_RESULTS: List[Dict[str, Any]] = [
-    {"source": "paper_reported", "dataset": "mouse_human", "mode": "A_full_kroma", "model": "meta-llama/Llama-3.3-70B", "precision": 0.9078, "recall": 0.9950, "f1": 0.9494},
-    {"source": "paper_reported", "dataset": "mouse_human", "mode": "A_no_refinement", "model": "meta-llama/Llama-3.3-70B", "precision": 0.9234, "recall": 0.9016, "f1": 0.9125},
-    {"source": "paper_reported", "dataset": "mouse_human", "mode": "A_no_retrieval", "model": "meta-llama/Llama-3.3-70B", "precision": 1.0000, "recall": 0.7636, "f1": 0.8659},
-    {"source": "paper_reported", "dataset": "mouse_human", "mode": "A_full_kroma", "model": "Qwen2.5-1.5B (Table 4)", "precision": None, "recall": None, "f1": 0.8360},
-    {"source": "paper_reported", "dataset": "ncit_doid", "mode": "A_full_kroma", "model": "meta-llama/Llama-3.3-70B", "precision": 0.9759, "recall": 0.9969, "f1": 0.9863},
-    {"source": "paper_reported", "dataset": "ncit_doid", "mode": "A_full_kroma", "model": "Qwen2.5-1.5B (Table 4)", "precision": None, "recall": None, "f1": 0.9740},
-    {"source": "paper_reported", "dataset": "nell_dbpedia", "mode": "A_full_kroma", "model": "meta-llama/Llama-3.3-70B", "precision": 0.9432, "recall": 1.0000, "f1": 0.9708},
-    {"source": "paper_reported", "dataset": "nell_dbpedia", "mode": "A_full_kroma", "model": "Qwen2.5-1.5B (Table 4)", "precision": None, "recall": None, "f1": 0.9500},
-    {"source": "paper_reported", "dataset": "yago_wikidata", "mode": "A_full_kroma", "model": "meta-llama/Llama-3.3-70B", "precision": 0.9180, "recall": 0.9960, "f1": 0.9554},
-    {"source": "paper_reported", "dataset": "yago_wikidata", "mode": "A_full_kroma", "model": "Llama-3.2-3B (Table 7)", "precision": 0.8909, "recall": 0.9800, "f1": 0.9333},
-    {"source": "paper_reported", "dataset": "envo_sweet", "mode": "A_full_kroma", "model": "gpt-4o-mini", "precision": 0.8723, "recall": 1.0000, "f1": 0.9318},
-    {"source": "paper_reported", "dataset": "envo_sweet", "mode": "A_full_kroma", "model": "Qwen2.5-1.5B (Table 4)", "precision": None, "recall": None, "f1": 0.7980},
-    {"source": "paper_reported", "dataset": "mi_matonto", "mode": "A_full_kroma", "model": "meta-llama/Llama-3.3-70B", "precision": 0.4574, "recall": 0.9269, "f1": 0.6125},
-    {"source": "paper_reported", "dataset": "mi_matonto", "mode": "A_full_kroma", "model": "Llama-3.2-3B (Table 7)", "precision": 0.5636, "recall": 0.6200, "f1": 0.5905},
-]
 
 
 class IncomparableExperimentsError(ValueError):
@@ -73,7 +55,7 @@ def check_experiment_comparability(
     return {"comparable": len(warnings) == 0, "warnings": warnings}
 
 
-def load_local_metrics(metrics_dir: str | Path = "4_Build/metrics") -> List[Dict[str, Any]]:
+def load_local_metrics(metrics_dir: str | Path = "4_Build/oaei_benchmarks/metrics") -> List[Dict[str, Any]]:
     """Load all executed local experiment `.json` files from `metrics_dir`."""
     path = Path(metrics_dir)
     if not path.exists():
@@ -98,9 +80,9 @@ def load_local_metrics(metrics_dir: str | Path = "4_Build/metrics") -> List[Dict
 
 
 def generate_comparison_outputs(
-    metrics_dir: str | Path = "4_Build/metrics",
-    comparisons_dir: str | Path = "4_Build/comparisons",
-    reports_dir: str | Path = "4_Build/reports",
+    metrics_dir: str | Path = "4_Build/oaei_benchmarks/metrics",
+    comparisons_dir: str | Path = "4_Build/analysis",
+    reports_dir: str | Path = "4_Build/analysis",
     strict_comparability: bool = False,
 ) -> Dict[str, str]:
     """Generate CSV, JSON, and Markdown comparison reports separating local runs from paper numbers."""
@@ -187,16 +169,15 @@ def generate_comparison_outputs(
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "comparability": comparability,
         "local_executed_runs": local_runs,
-        "paper_reported_reference": PAPER_REPORTED_RESULTS,
     }
     json_path.write_text(json.dumps(bundle, indent=2), encoding="utf-8")
 
     md_lines = [
-        "# KROMA Local Adaptation — Experimental Comparison Report",
+        "# Local LLM Ontology Matching — Experimental Comparison Report",
         "",
         f"**Generated:** {bundle['generated_at']}",
         "",
-        "## 1. Executed Local Experiments (`adapted_local_model_experiment`)",
+        "## Executed Local Experiments",
         "",
         "| Experiment ID | Mode | Dataset | Model | Embedder | Thresh | Cand. Recall | P | R | F1 | Raw F1 | Accepted / Rejected / Uncertain | Avg Lat (ms) | Time (s) | Tokens (In/Out) |",
         "| :--- | :--- | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
@@ -214,24 +195,6 @@ def generate_comparison_outputs(
         )
     if not local_runs:
         md_lines.append("| *(no local runs recorded yet)* | — | — | — | — | — | — | — | — | — | — | — | — |")
-
-    md_lines.extend(
-        [
-            "",
-            "## 2. Original Paper Reference (`paper_reported` — ISWC 2025 `full.pdf`)",
-            "",
-            "> Note: Upstream OAEI benchmark CSVs are not bundled in the repository. Paper numbers below are reference-only and never mixed with local runs.",
-            "",
-            "| Dataset | Mode | Model | Precision | Recall | F1 |",
-            "| :--- | :--- | :--- | :---: | :---: | :---: |",
-        ]
-    )
-    for p in PAPER_REPORTED_RESULTS:
-        p_str = f"{p['precision']:.4f}" if p["precision"] is not None else "—"
-        r_str = f"{p['recall']:.4f}" if p["recall"] is not None else "—"
-        md_lines.append(
-            f"| `{p['dataset']}` | `{p['mode']}` | `{p['model']}` | {p_str} | {r_str} | {p['f1']:.4f} |"
-        )
 
     md_path.write_text("\n".join(md_lines) + "\n", encoding="utf-8")
     return {"csv": str(csv_path), "json": str(json_path), "markdown": str(md_path)}

@@ -6,7 +6,7 @@ from typing import List, Optional
 
 import requests
 
-from kroma.model_providers.providers import EmbeddingProvider
+from ...core.providers import EmbeddingProvider
 
 
 class OllamaEmbeddingProvider(EmbeddingProvider):

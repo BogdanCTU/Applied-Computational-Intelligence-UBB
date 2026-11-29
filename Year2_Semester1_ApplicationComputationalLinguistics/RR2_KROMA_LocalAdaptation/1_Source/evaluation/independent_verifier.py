@@ -1,4 +1,4 @@
-"""Independent metric recomputation and zero-leakage verification for Phase 10-13 runs."""
+"""Independent metric recomputation and zero-leakage verification."""
 
 from __future__ import annotations
 

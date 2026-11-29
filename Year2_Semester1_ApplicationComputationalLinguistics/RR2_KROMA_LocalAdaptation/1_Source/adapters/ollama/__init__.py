@@ -1,6 +1,6 @@
-"""Ollama adapter package — registers the `ollama` chat backend with KROMA."""
+"""Ollama adapter package — registers the `ollama` local chat backend."""
 
-from kroma.inference.factory import register_chat_backend
+from ...core.providers import register_chat_backend
 
 from .metadata import (
     DEFAULT_MAX_PARAMETERS,

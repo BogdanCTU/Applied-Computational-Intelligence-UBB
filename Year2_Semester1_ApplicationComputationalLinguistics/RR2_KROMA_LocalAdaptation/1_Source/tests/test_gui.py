@@ -13,7 +13,7 @@ import requests
 
 gui_app = importlib.import_module("1_Source.gui.app")
 meta_mod = importlib.import_module("1_Source.adapters.ollama.metadata")
-p8_tests = importlib.import_module("1_Source.tests.test_phase8_protocol_corrections")
+proto_tests = importlib.import_module("1_Source.tests.test_protocol_integrity")
 
 
 def _sample_models():
@@ -73,8 +73,8 @@ def test_gui_rejects_above_4b_offline_missing_and_executes_pipeline(tmp_path):
         pipeline_mod = importlib.import_module("1_Source.application.local_pipeline")
         return pipeline_mod.LocalKromaPipeline(
             cfg,
-            llm_model_override=p8_tests._RecordingDeterministicLLM(),
-            embed_model_override=p8_tests._DeterministicLexicalEmbedder(),
+            llm_model_override=proto_tests._RecordingDeterministicLLM(),
+            embed_model_override=proto_tests._DeterministicLexicalEmbedder(),
             progress_callback=progress_callback,
         )
 

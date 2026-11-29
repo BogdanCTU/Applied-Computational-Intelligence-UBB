@@ -5,8 +5,10 @@ from unittest.mock import MagicMock
 
 import numpy as np
 
-from kroma.algorithms.node2vec import compute_combined_embeddings
-from kroma.retrieval.vector_store import VectorStore
+core_emb_mod = import_module("1_Source.core.embeddings")
+vector_store_mod = import_module("1_Source.core.vector_store")
+compute_combined_embeddings = core_emb_mod.compute_combined_embeddings
+VectorStore = vector_store_mod.VectorStore
 
 cache_mod = import_module("1_Source.adapters.embeddings.cache")
 ollama_emb_mod = import_module("1_Source.adapters.embeddings.ollama_embeddings")
@@ -86,3 +88,17 @@ def test_candidate_selection_and_candidate_recall():
         top_k=1,
     )
     assert cand_metrics.candidate_generation_recall == 0.5
+
+
+def test_zero_edge_graph_returns_zero_structural_embeddings():
+    adj_zero_edges = {"A": set(), "B": set(), "C": set()}
+    text_embs = np.eye(3, dtype=np.float32)
+    joint = compute_combined_embeddings(
+        adj_zero_edges,
+        ["A", "B", "C"],
+        text_embs,
+        n2v_kwargs={"dimensions": 4, "walk_length": 4, "num_walks": 4, "workers": 1, "seed": 42},
+        combine_method="concat",
+    )
+    assert joint.shape == (3, 7)
+    assert np.allclose(joint[:, 3:], 0.0)

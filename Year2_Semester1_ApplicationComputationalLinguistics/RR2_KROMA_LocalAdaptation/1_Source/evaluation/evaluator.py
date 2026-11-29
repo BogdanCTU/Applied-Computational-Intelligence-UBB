@@ -10,7 +10,7 @@ import tracemalloc
 from dataclasses import asdict, dataclass, field
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
-from kroma.metrics.scoring import calculate_metrics
+from ..core.scoring import calculate_metrics
 
 
 @dataclass

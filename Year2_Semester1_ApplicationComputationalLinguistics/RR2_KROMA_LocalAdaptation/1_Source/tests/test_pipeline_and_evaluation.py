@@ -63,9 +63,9 @@ class _MockLLM:
 
 def test_load_yaml_experiment_config():
     cfg = config_mod.load_experiment_config(
-        "1_Source/experiments/configs/deterministic_bio_mini/mode_B_local_kroma_qwen25_3b.yaml"
+        "1_Source/experiments/configs/deterministic_bio_mini/01_mode_B_local_kroma_v2_qwen25_3b.yaml"
     )
-    assert cfg.mode == "B_local_kroma"
+    assert cfg.mode == "B_local_kroma_v2"
     assert cfg.llm.provider == "ollama"
     assert cfg.llm.model == "qwen2.5:3b"
     assert cfg.llm.max_parameters == 4_000_000_000
@@ -73,7 +73,7 @@ def test_load_yaml_experiment_config():
 
 def test_end_to_end_pipeline_and_checkpoint_resume(tmp_path, monkeypatch):
     cfg = config_mod.load_experiment_config(
-        "1_Source/experiments/configs/deterministic_bio_mini/mode_B_local_kroma_qwen25_3b.yaml"
+        "1_Source/experiments/configs/deterministic_bio_mini/01_mode_B_local_kroma_v2_qwen25_3b.yaml"
     )
     cfg.embeddings.node2vec_dimensions = 8
     cfg.embeddings.node2vec_walk_length = 6
@@ -129,3 +129,44 @@ def test_end_to_end_pipeline_and_checkpoint_resume(tmp_path, monkeypatch):
     )
     assert Path(out["csv"]).exists()
     assert Path(out["markdown"]).exists()
+
+
+def test_core_scoring_and_metrics_listener():
+    scoring_mod = import_module("1_Source.core.scoring")
+    runtime_mod = import_module("1_Source.core.runtime")
+
+    precision, recall, f1 = scoring_mod.calculate_metrics([1, 1, 0, 0], [1, 0, 1, 0])
+    assert precision == 0.5
+    assert recall == 0.5
+    assert f1 == 0.5
+
+    listener = runtime_mod.MetricsListener()
+    listener.add_api({"input_token": 10, "output_token": 5, "token_count": 15, "api_calls": 1})
+    listener.add_api({"input_token": 20, "output_token": 10, "token_count": 30, "api_call_cnt": 2})
+    assert listener.api["input_token"] == 30
+    assert listener.api["output_token"] == 15
+    assert listener.api["token_count"] == 45
+    assert listener.api["api_call_cnt"] == 3
+
+
+def test_experiment_manager_recreates_deleted_parent_dirs(tmp_path):
+    import shutil
+
+    exp_mod = import_module("1_Source.application.experiment_manager")
+    mgr = exp_mod.ExperimentManager(
+        config_dict={"mode": "B_local"},
+        mode="B_local",
+        dataset_name="mini",
+        model_name="qwen2.5:3b",
+        explicit_experiment_id="resilient_test_run",
+        temporal_root=tmp_path / "3_Temporal",
+        build_root=tmp_path / "4_Build",
+    )
+    shutil.rmtree(tmp_path / "3_Temporal")
+    shutil.rmtree(tmp_path / "4_Build")
+
+    mgr.record_prediction({"source": "S1", "target": "T1", "pred_relation": 1})
+    mgr.save_metrics({"experiment_id": "resilient_test_run", "f1": 1.0})
+    assert mgr.checkpoint_path.exists()
+    assert mgr.predictions_path.exists()
+    assert mgr.metrics_path.exists()

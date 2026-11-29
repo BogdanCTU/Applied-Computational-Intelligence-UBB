@@ -1,6 +1,6 @@
-"""Embedding adapters — registers the `ollama` embedding backend with KROMA."""
+"""Embedding adapters — registers the `ollama` local embedding backend."""
 
-from kroma.inference.factory import register_embedding_backend
+from ...core.providers import register_embedding_backend
 
 from .cache import CachedEmbeddingModel
 from .ollama_embeddings import OllamaEmbeddingProvider
