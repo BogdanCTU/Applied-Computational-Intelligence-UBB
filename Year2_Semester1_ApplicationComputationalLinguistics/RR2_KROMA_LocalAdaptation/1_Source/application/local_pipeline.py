@@ -10,7 +10,7 @@ import tracemalloc
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
 import numpy as np
 
@@ -163,6 +163,7 @@ class LocalKromaPipeline:
         llm_model_override: Any = None,
         debate_models_override: Optional[List[Tuple[str, Any]]] = None,
         embed_model_override: Any = None,
+        progress_callback: Optional[Callable[[str, int, int], None]] = None,
     ) -> None:
         self.config = config
         self.listener = MetricsListener()
@@ -179,6 +180,11 @@ class LocalKromaPipeline:
         self._llm_override = llm_model_override
         self._debate_overrides = debate_models_override
         self._embed_override = embed_model_override
+        self._progress = progress_callback
+
+    def _emit_progress(self, stage: str, current: int = 0, total: int = 0) -> None:
+        if self._progress is not None:
+            self._progress(stage, current, total)
 
     def _build_llm(self, llm_cfg: LLMConfig) -> Tuple[Any, Dict[str, Any]]:
         meta_dict: Dict[str, Any] = {
@@ -261,10 +267,12 @@ class LocalKromaPipeline:
             primary_model, meta_dict = self._build_llm(self.config.llm)
             model_metadata_list = [meta_dict]
 
+        self._emit_progress("initializing_models", 0, 0)
         self.manager.save_model_metadata(model_metadata_list)
         embedder = self._build_embedder()
 
         # 2. Load alignment CSV and optional ontology DAG taxonomies
+        self._emit_progress("loading_dataset", 0, 0)
         ds = self.config.dataset
         align_path = Path(ds.alignment_csv)
         if not align_path.exists():
@@ -461,6 +469,7 @@ class LocalKromaPipeline:
         self.manager.log_event("pipeline_started", **fingerprint, demo_provenance=demo_provenance)
 
         # 6. Textual embeddings + Node2Vec structural embeddings -> joint vectors
+        self._emit_progress("generating_embeddings", 0, len(src_ids) + len(tgt_ids))
         t_emb_start = time.perf_counter()
         emb_cfg = self.config.embeddings
         src_texts = [src_contexts[cid].ground_set_text() for cid in src_ids]
@@ -592,7 +601,8 @@ class LocalKromaPipeline:
         calibration_report: Optional[CalibrationResult] = None
         if self.config.calibration_protocol == "held_out_calibration_split" and cal_unlabeled:
             cal_preds: List[Dict[str, Any]] = []
-            for pair in cal_unlabeled:
+            for cal_idx, pair in enumerate(cal_unlabeled, 1):
+                self._emit_progress("calibrating", cal_idx, len(cal_unlabeled))
                 if ds.filter_candidates_by_topk and pair.target not in top_targets_by_src.get(pair.source, set()):
                     cal_preds.append(
                         {"source": pair.source, "target": pair.target, "raw_prediction": 0, "confidence": 0.0, "valid": True}
@@ -747,6 +757,7 @@ class LocalKromaPipeline:
 
         if self.config.max_concurrency <= 1 or len(to_evaluate) <= 1:
             for pair_idx, pair in enumerate(to_evaluate, 1):
+                self._emit_progress("matching", pair_idx, len(to_evaluate))
                 dec, sim = _evaluate_unlabeled_pair(pair, active_threshold)
                 self.listener.add_api(dec.api_metrics)
                 _process_decision(pair_idx, pair, dec, sim, allow_offline=True)
@@ -813,6 +824,7 @@ class LocalKromaPipeline:
         }
 
         saved_report = self.manager.save_metrics(report, provenance=provenance)
+        self._emit_progress("completed", len(to_evaluate), len(to_evaluate))
         self.manager.log_event(
             "pipeline_completed",
             precision=saved_report["precision"],

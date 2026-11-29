@@ -118,3 +118,11 @@
 
 - **Quantitative Analysis (`1_Source/evaluation/phase12_analysis.py`):** Generated 9 structured CSV/JSON/MD outputs in `4_Build/phase12_analysis/` (1,000-resample bootstrap 95% CIs, threshold sensitivity, PR curves, runtime efficiency, ablation deltas) and answered `RQ1`–`RQ10` in [phase12_scientific_analysis.md](5_Documentation/experiments/phase12_scientific_analysis.md).
 - **Final Academic Report & Audit:** Authored 28-section [final_research_report.md](5_Documentation/research/final_research_report.md), updated [README.md](README.md), and passed all 14 final project audit checks including `44` passing unit/integration tests and exact `57`-file historical immutability verification (`9e17c6f751c6bdbf2b5a1cef88773c9594f2b525b20e38cfdd941fa51059942f`).
+
+---
+
+## 11. Presentation Package — Original Verification, Minimal GUI & Overview Report (2026-11-29)
+
+- **Original KROMA Verification:** Verified all 9 architectural stages against upstream `src/kroma/` and ISWC 2025 `full.pdf` (`arxiv:2507.14032`) in [original_reimplementation_verification.md](5_Documentation/research/original_reimplementation_verification.md).
+- **Minimal Stdlib Web GUI (`1_Source/gui/`, `scripts/launch_gui.sh`):** Added non-blocking white/black minimalist web UI calling `LocalKromaPipeline` directly (`3_Temporal/gui_demo/`, `4_Build/gui_demo/`), enforcing `/api/show <= 4B`, Ollama health checks, live stage progress, metrics display, and CSV export.
+- **Academic Presentation Docs:** Added [project_overview_and_results.md](5_Documentation/research/project_overview_and_results.md) (13 sections) and [live_demo_guide.md](5_Documentation/user_guide/live_demo_guide.md); expanded automated suite to `46 passed` (`1_Source/tests/test_gui.py`) and verified a live end-to-end GUI demo run against `qwen2.5:3b`.

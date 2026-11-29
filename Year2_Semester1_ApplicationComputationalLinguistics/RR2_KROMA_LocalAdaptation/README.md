@@ -126,8 +126,12 @@ See [Final Research Report](5_Documentation/research/final_research_report.md), 
 ## 🔧 Usage & Documentation
 
 - **Original KROMA CLI:** `.venv/bin/kroma --help` / `.venv/bin/python -m main --help`
-- **Automated Tests:** `.venv/bin/pytest tests/ 1_Source/tests/ -v` (`44 passed`, including unit, converter, Phase 8 protocol, and live Ollama integration tests)
+- **Minimal Live-Demo GUI:** `./scripts/launch_gui.sh` (or `.venv/bin/python -m 1_Source.gui`, opens `http://127.0.0.1:8765/`) — see [Live Demo Guide](5_Documentation/user_guide/live_demo_guide.md)
+- **Automated Tests:** `.venv/bin/pytest tests/ 1_Source/tests/ -v` (`46 passed`, including unit, converter, Phase 8 protocol, live Ollama, and GUI workflow tests)
 - **Architecture & Research Docs:**
+  - [Project Overview & Results Report](5_Documentation/research/project_overview_and_results.md)
+  - [Original Reimplementation Verification](5_Documentation/research/original_reimplementation_verification.md)
+  - [Live Demo Guide](5_Documentation/user_guide/live_demo_guide.md)
   - [Final Research Report (28 Sections)](5_Documentation/research/final_research_report.md)
   - [Phase 12 Scientific Analysis](5_Documentation/experiments/phase12_scientific_analysis.md)
   - [Phase 10 Leakage-Free Mini Revalidation](5_Documentation/experiments/phase10_mini_revalidation.md)
