@@ -100,7 +100,7 @@ def create_stratified_partitions(
     train_ratio: float = 0.0,
     calibration_ratio: float = 0.0,
     test_ratio: float = 1.0,
-    seed: int = 42,
+    seed: int = 50,
     split_id: Optional[str] = None,
 ) -> Tuple[List[LabeledPair], List[LabeledPair], List[LabeledPair], DataPartitionManifest]:
     """Deterministically stratify labeled pairs into disjoint train, calibration, and test splits."""
