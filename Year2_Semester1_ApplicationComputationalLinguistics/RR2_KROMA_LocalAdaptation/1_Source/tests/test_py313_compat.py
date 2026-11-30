@@ -51,3 +51,12 @@ def test_node2vec_py313_fallback_produces_expected_dimensions():
     )
     assert combined.shape == (4, 28)
     assert not np.isnan(combined).any()
+
+
+def test_cross_platform_peak_memory_mb():
+    import math
+
+    eval_mod = importlib.import_module("1_Source.evaluation.evaluator")
+    mem_mb = eval_mod.get_peak_memory_mb()
+    assert isinstance(mem_mb, float)
+    assert math.isfinite(mem_mb) and mem_mb >= 0.0

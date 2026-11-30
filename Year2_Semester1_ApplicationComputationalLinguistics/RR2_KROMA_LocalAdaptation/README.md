@@ -1,15 +1,16 @@
 # Local LLM Ontology Matching ($\le 4\text{B}$ Ollama)
 
-A compact, self-contained **Python 3.13** retrieval-augmented and refinement-based ontology matching implementation running strictly on local Ollama language models ($\le 4\text{ billion parameters}$).
+A compact, self-contained, cross-platform (**macOS, Linux, and Windows 11**) **Python 3.13** retrieval-augmented and refinement-based ontology matching implementation running strictly on local Ollama language models ($\le 4\text{ billion parameters}$).
 
 ---
 
 ## Key Features
 
 - **Clean Local Architecture ([`1_Source/`](1_Source/)):** Self-contained pipeline, pure-PyTorch `Node2Vec` (`128-d`), `SciBERT` / `nomic-embed-text` dense embeddings, 2-hop structural retrieval, confidence-gated Ollama inference, and online/offline taxonomic refinement.
+- **Cross-Platform Execution (macOS, Linux & Windows 11):** Dedicated [`setup.sh`](1_Source/scripts/setup.sh) / [`setup.ps1`](1_Source/scripts/setup.ps1) installers (`uv` with automatic `venv` + `pip` fallback), cross-platform process RSS tracking (POSIX `resource` and Win32 `GetProcessMemoryInfo`), and clean file-handle/UTF-8 lifecycle management.
 - **Strict $\le 4\text{B}$ Parameter Verification:** Queries Ollama `/api/show` before execution (`metadata.py`) and blocks models exceeding `4,000,000,000` parameters across both CLI and GUI.
 - **Leakage-Free Protocol:** Zero-shot default inference with strict split disjointness (`DataLeakageError`), held-out calibration threshold selection, and full-reference recall denominators.
-- **Minimal Live Web GUI:** Zero-dependency `ThreadingHTTPServer` interface ([`1_Source/scripts/launch_gui.sh`](1_Source/scripts/launch_gui.sh)) for interactive demos and CSV export.
+- **Minimal Live Web GUI:** Zero-dependency `ThreadingHTTPServer` interface ([`launch_gui.sh`](1_Source/scripts/launch_gui.sh) / [`launch_gui.ps1`](1_Source/scripts/launch_gui.ps1)) for interactive demos, cross-platform output-folder opening, and CSV export.
 
 ---
 
@@ -32,6 +33,8 @@ A compact, self-contained **Python 3.13** retrieval-augmented and refinement-bas
 
 ## Quick Start
 
+**macOS / Linux (`bash`):**
+
 ```bash
 # 1. Setup environment and Ollama model
 ./1_Source/scripts/setup.sh
@@ -46,7 +49,22 @@ ollama pull qwen2.5:3b
 ./1_Source/scripts/launch_gui.sh
 ```
 
-See **[REPRODUCTION.md](REPRODUCTION.md)** for full CLI/benchmark reproduction steps and **[5_Documentation/DOCUMENTATION.md](5_Documentation/DOCUMENTATION.md)** for complete architectural, ACL, and scientific documentation.
+**Windows 11 (`PowerShell`):**
+
+```powershell
+# 1. Setup environment and Ollama model (Ollama desktop runs as a local background service)
+.\1_Source\scripts\setup.ps1
+.\.venv\Scripts\Activate.ps1
+ollama pull qwen2.5:3b
+
+# 2. Run automated tests
+.\.venv\Scripts\python.exe -m pytest 1_Source/tests/ -v
+
+# 3. Launch the live demonstration GUI (http://127.0.0.1:8765/)
+.\1_Source\scripts\launch_gui.ps1
+```
+
+All `38` automated tests (offline unit, protocol-integrity, GUI, cross-platform memory, and live Ollama integration checks) are verified across macOS, Linux, and Windows 11. See **[REPRODUCTION.md](REPRODUCTION.md)** for full CLI/benchmark reproduction steps and **[5_Documentation/DOCUMENTATION.md](5_Documentation/DOCUMENTATION.md)** for complete architectural, ACL, and scientific documentation.
 
 ---
 

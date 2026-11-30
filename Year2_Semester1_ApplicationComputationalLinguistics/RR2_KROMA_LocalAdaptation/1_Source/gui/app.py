@@ -6,6 +6,8 @@ import argparse
 import csv
 import io
 import json
+import os
+import shutil
 import subprocess
 import sys
 import threading
@@ -886,6 +888,10 @@ def create_gui_server(
                 out_dir.mkdir(parents=True, exist_ok=True)
                 if sys.platform == "darwin":
                     subprocess.Popen(["open", str(out_dir)])
+                elif sys.platform == "win32":
+                    os.startfile(str(out_dir))
+                elif shutil.which("xdg-open"):
+                    subprocess.Popen(["xdg-open", str(out_dir)])
                 self._send_json(HTTPStatus.OK, {"opened": str(out_dir)})
                 return
             self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})

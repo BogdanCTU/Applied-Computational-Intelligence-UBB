@@ -88,12 +88,12 @@ def test_oaei_rdf_conversion_with_blank_node_synonyms(tmp_path):
     assert manifest["benchmark_pairs_stats"]["positives"] == 1
     assert manifest["benchmark_pairs_stats"]["negatives"] == 1
 
-    dict_rows = [json.loads(line) for line in (tmp_path / "dicts/toy_track/source_dict.jsonl").read_text().splitlines()]
+    dict_rows = [json.loads(line) for line in (tmp_path / "dicts/toy_track/source_dict.jsonl").read_text(encoding="utf-8").splitlines()]
     by_code = {r["concept_code"]: r for r in dict_rows}
     assert "cardiac organ" in by_code["B"]["synonyms"]
     assert by_code["B"]["parents"] == ["organ"]
 
-    with (tmp_path / "OAEI/toy_track/benchmark_pairs.csv").open() as h:
+    with (tmp_path / "OAEI/toy_track/benchmark_pairs.csv").open(encoding="utf-8") as h:
         rows = list(csv.DictReader(h))
     assert len(rows) == 2
     assert {r["Relation"] for r in rows} == {"0", "1"}

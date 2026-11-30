@@ -8,7 +8,7 @@
 
 **Ontology matching** identifies pairs of concepts across independently authored schemas or knowledge graphs that denote the same real-world entity (for instance, `heart atrium` in a mammalian anatomy ontology and `Cardiac_Atrium` in a clinical terminology). Combining structural graph embeddings, textual representations, retrieval-augmented neighborhoods, confidence-gated Large Language Model (LLM) inference, and taxonomic refinement allows automated systems to resolve synonyms and cross-branch relations beyond simple string overlap.
 
-This repository provides a compact, self-contained **Python 3.13** local implementation that executes exclusively through local **Ollama** models capped at **at most 4 billion parameters ($\le 4\text{B}$)** (`qwen2.5:3b`, `deepseek-r1:1.5b`). Running locally ensures full data privacy, zero API costs, and deterministic reproducibility.
+This repository provides a compact, self-contained, cross-platform (**macOS, Linux, and Windows 11**) **Python 3.13** local implementation that executes exclusively through local **Ollama** models capped at **at most 4 billion parameters ($\le 4\text{B}$)** (`qwen2.5:3b`, `deepseek-r1:1.5b`). Running locally ensures full data privacy, zero API costs, and deterministic reproducibility across operating systems.
 
 **Central Research Question:**
 *How much ontology-matching performance can be achieved and diagnosed using a compact local LLM ($\le 4\text{B}$ parameters) combined with retrieval, structural/textual embeddings, calibrated confidence thresholding, and taxonomic refinement under a strict leakage-free zero-shot protocol?*
@@ -50,12 +50,12 @@ flowchart TD
 - **`1_Source/core/`:** Self-contained domain engine (`providers.py` for HuggingFace CLS pooling and backend registry; `embeddings.py` for `Node2Vec` fusion; `refinement.py` for DAG rank & bisimilarity refinement; `vector_store.py`, `loader.py`, `scoring.py`, `runtime.py`).
 - **`1_Source/adapters/`:** Local Ollama `/api/chat` client, strict parameter verification (`/api/show`), brace-balanced JSON/XML parser (`<think>` stripping), batched Ollama embeddings (`batch_size=32`, `truncate=True`), Python 3.13 pure-PyTorch `Node2Vec`, and `.npy` disk caching.
 - **`1_Source/agents/`:** 2-hop structural + dictionary grounding (`retrieval.py`), `standard` / `concise_structured` prompt templates (`prompts.py`), threshold gating, and order-independent debate resolution (`"abstain"`, `"reject"`, `"confidence_weighted"`).
-- **`1_Source/application/`:** `LocalKromaPipeline`, YAML/JSON config loader, `cli.py`, split isolation (`data_splits.py`), experiment/checkpoint tracker, and OAEI OWL/RDF/TSV normalizer (`oaei_converter.py`).
-- **`1_Source/evaluation/`:** Held-out threshold calibration (`calibration.py`), full-denominator metrics & PR curves (`evaluator.py`), comparison/ablation/bootstrap scripts (`comparison.py`, `benchmark_analysis.py`), and metric recomputation verifier (`independent_verifier.py`).
-- **`1_Source/gui/`:** Zero-dependency stdlib `ThreadingHTTPServer` web interface (`app.py`).
-- **`1_Source/scripts/`:** Environment installer (`setup.sh`) and GUI launcher (`launch_gui.sh`).
+- **`1_Source/application/`:** `LocalKromaPipeline` (with `execute()` `try ... finally:` cleanup releasing `tracemalloc` and file handles), YAML/JSON config loader, `cli.py`, split isolation (`data_splits.py`), experiment/checkpoint tracker (`ExperimentManager` using `logging.FileHandler(..., delay=True)` and `.close()` to prevent Windows file locks), and OAEI OWL/RDF/TSV normalizer (`oaei_converter.py`).
+- **`1_Source/evaluation/`:** Held-out threshold calibration (`calibration.py`), full-denominator metrics, PR curves & cross-platform peak RSS memory (`evaluator.py`, using POSIX `resource` on macOS/Linux and Win32 `ctypes` `GetProcessMemoryInfo` on Windows), comparison/ablation/bootstrap scripts (`comparison.py`, `benchmark_analysis.py`), and metric recomputation verifier (`independent_verifier.py`).
+- **`1_Source/gui/`:** Zero-dependency stdlib `ThreadingHTTPServer` web interface (`app.py`) with cross-platform `/api/open-output` support (`open` on macOS, `os.startfile` on Windows, `xdg-open` on Linux).
+- **`1_Source/scripts/`:** Cross-platform environment installers (`setup.sh` for macOS/Linux/Git Bash, `setup.ps1` for Windows PowerShell with `uv` + `pip` fallback) and GUI launchers (`launch_gui.sh`, `launch_gui.ps1`).
 - **`1_Source/experiments/configs/`:** Pinned YAML configs under `deterministic_bio_mini/` and `oaei_benchmarks/`.
-- **`1_Source/tests/`:** `36` automated unit, converter, protocol-integrity, live Ollama, and GUI workflow tests.
+- **`1_Source/tests/`:** `38` automated unit, converter, protocol-integrity, cross-platform memory (`test_cross_platform_peak_memory_mb`), dynamic `>4B` live Ollama integration, and GUI workflow tests (`utf-8` explicit I/O).
 
 ---
 
@@ -151,7 +151,8 @@ The three largest ontologies use deterministic 2-hop neighborhood scoping around
 | **Core & Python 3.13 Engine** | Upstream `kroma` package + `gensim`/`node2vec` (no Python 3.13 wheels) | Clean-room `1_Source/core/` + pure-PyTorch `Node2Vec` + optional local `nomic-embed-text` |
 | **Leakage & Split Controls** | Shared demo/eval retrieval and unsplit threshold evaluation | Zero-shot default, strict disjoint splits (`DataLeakageError`), and held-out calibration holdout |
 | **Debate & Parser** | Insertion-order tie handling | Explicit deterministic tie policy (`"abstain"`, `"reject"`, `"confidence_weighted"`) and safe JSON/XML parser |
-| **Demo Interface** | CLI scripts | Zero-dependency stdlib `ThreadingHTTPServer` web GUI (`1_Source/scripts/launch_gui.sh`) |
+| **Runtime & Portability** | Python `<3.13`, macOS/Linux oriented | Python `3.13` across **macOS, Linux, and Windows 11** (`setup.sh` / `setup.ps1`, POSIX + Win32 RSS, delayed/closed log handles) |
+| **Demo Interface** | CLI scripts | Zero-dependency stdlib `ThreadingHTTPServer` web GUI (`launch_gui.sh` / `launch_gui.ps1`, cross-platform output-folder open) |
 
 ---
 

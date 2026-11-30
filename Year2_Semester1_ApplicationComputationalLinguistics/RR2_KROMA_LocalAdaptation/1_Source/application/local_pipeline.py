@@ -243,6 +243,14 @@ class LocalKromaPipeline:
         random.seed(self.config.seed)
         np.random.seed(self.config.seed)
         tracemalloc.start()
+        try:
+            return self._execute_impl()
+        finally:
+            if tracemalloc.is_tracing():
+                tracemalloc.stop()
+            self.manager.close()
+
+    def _execute_impl(self) -> Dict[str, Any]:
         started_wall = time.perf_counter()
 
         # 1. Verify and instantiate LLM(s) and embedder

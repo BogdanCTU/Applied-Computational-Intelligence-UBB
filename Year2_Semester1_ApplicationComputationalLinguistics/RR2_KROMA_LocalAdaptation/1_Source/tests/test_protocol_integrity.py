@@ -104,7 +104,8 @@ def _patch_tmp_manager(monkeypatch, tmp_path: Path):
 
 
 def _copy_small_csv(dst: Path, flip_labels: bool = False, reverse_rows: bool = False) -> Path:
-    src_rows = list(csv.DictReader(Path("2_Dataset/OAEI/deterministic_bio_mini/small.csv").open(encoding="utf-8")))
+    with Path("2_Dataset/OAEI/deterministic_bio_mini/small.csv").open(encoding="utf-8") as handle:
+        src_rows = list(csv.DictReader(handle))
     if reverse_rows:
         src_rows = list(reversed(src_rows))
     with dst.open("w", newline="", encoding="utf-8") as handle:
@@ -148,8 +149,8 @@ def test_zero_eval_label_leakage_and_order_independence(tmp_path, monkeypatch):
 
     # Prompts and predictions must be 100% identical when evaluation ground-truth labels are flipped
     assert llm_orig.prompts == llm_flip.prompts
-    preds_orig = [json.loads(l) for l in Path(rep_orig["artifacts"]["predictions"]).read_text().splitlines()]
-    preds_flip = [json.loads(l) for l in Path(rep_flip["artifacts"]["predictions"]).read_text().splitlines()]
+    preds_orig = [json.loads(l) for l in Path(rep_orig["artifacts"]["predictions"]).read_text(encoding="utf-8").splitlines()]
+    preds_flip = [json.loads(l) for l in Path(rep_flip["artifacts"]["predictions"]).read_text(encoding="utf-8").splitlines()]
     assert all("true_relation" not in row for row in preds_orig)
     assert [(r["source"], r["target"], r["pred_relation"]) for r in preds_orig] == [
         (r["source"], r["target"], r["pred_relation"]) for r in preds_flip
@@ -160,7 +161,7 @@ def test_zero_eval_label_leakage_and_order_independence(tmp_path, monkeypatch):
 
     # Reordering rows in evaluation CSV must yield identical prompts & predictions per pair
     assert set(llm_orig.prompts) == set(llm_rev.prompts)
-    preds_rev = [json.loads(l) for l in Path(rep_rev["artifacts"]["predictions"]).read_text().splitlines()]
+    preds_rev = [json.loads(l) for l in Path(rep_rev["artifacts"]["predictions"]).read_text(encoding="utf-8").splitlines()]
     assert {(r["source"], r["target"]): r["pred_relation"] for r in preds_orig} == {
         (r["source"], r["target"]): r["pred_relation"] for r in preds_rev
     }

@@ -103,7 +103,7 @@ def test_end_to_end_pipeline_and_checkpoint_resume(tmp_path, monkeypatch):
     except RuntimeError:
         pass
 
-    ckpt_lines = (tmp_path / "3_Temporal" / "checkpoints" / f"{exp_id}.jsonl").read_text().splitlines()
+    ckpt_lines = (tmp_path / "3_Temporal" / "checkpoints" / f"{exp_id}.jsonl").read_text(encoding="utf-8").splitlines()
     assert len(ckpt_lines) >= 5
 
     # Resume same experiment_id: previously scored pairs are skipped

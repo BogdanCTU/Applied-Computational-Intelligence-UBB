@@ -3,7 +3,7 @@
 > **Project:** `local-llm-ontology-matcher` (`0.1.0`) — `RR2_KROMA_LocalAdaptation`  
 > **Domain:** Applied Computational Intelligence (UBB) — Applied Computational Linguistics (Year 2, Semester 1)  
 > **Snapshot Date:** `2026-11-30`  
-> **Runtime Target:** Python 3.13 (`>=3.12,<3.14`) + Local Ollama Models (`<= 4,000,000,000` parameters)
+> **Runtime Target:** Python 3.13 (`>=3.13,<3.14`) on **macOS, Linux, and Windows 11** + Local Ollama Models (`<= 4,000,000,000` parameters)
 
 ---
 
@@ -43,7 +43,8 @@ Copyrighted upstream source files, documentation PDFs, cloud-API configurations,
 | **Leakage & Split Controls** | Shared demo/eval retrieval and unsplit threshold evaluation | Zero-shot default (`n_shot_demo=0` on OAEI), strict disjoint splits (`DataLeakageError`), and held-out calibration holdout |
 | **Candidate Denominator** | Filtered evaluation pools | Full-reference `CandRec@K` and full-denominator Recall/F1 (pruned positives always counted as `FN`) |
 | **Debate & Parser** | Insertion-order tie handling | Explicit deterministic tie policy (`"abstain"`, `"reject"`, `"confidence_weighted"`) and brace-balanced JSON + XML parser (`<think>` stripping) |
-| **Demo Interface** | CLI scripts | Zero-dependency stdlib `ThreadingHTTPServer` web GUI (`1_Source/gui/app.py`, launched via `1_Source/scripts/launch_gui.sh`) |
+| **Demo Interface** | CLI scripts | Zero-dependency stdlib `ThreadingHTTPServer` web GUI (`1_Source/gui/app.py`, launched via `1_Source/scripts/launch_gui.sh` or `launch_gui.ps1`, cross-platform `/api/open-output`) |
+| **Platform Support** | Python `<3.13` / POSIX-centric | Cross-platform **macOS, Linux, and Windows 11** (`setup.sh` / `setup.ps1`, POSIX `resource` + Win32 `GetProcessMemoryInfo` RSS, `delay=True` & closed log handlers) |
 | **Provenance & Immutability** | Ad-hoc run outputs | Git-independent SHA-256 source/prompt/split/config snapshots and immutable experiment IDs (`ExperimentManager`) |
 
 ---
@@ -71,6 +72,7 @@ Copyrighted upstream source files, documentation PDFs, cloud-API configurations,
 4. **Never Silently Convert Ambiguity to Positive:** `parse_structured_response()` rejects empty, malformed, ambiguous, or missing-confidence outputs (`valid=False`), and `apply_confidence_gate()` ensures invalid or low-confidence responses always map to `prediction=0, accepted=False, status="uncertain"`.
 5. **Order-Independent Debate Resolution:** Multi-agent voting (`resolve_debate_votes`) averages or sums confidences explicitly under `"abstain"`, `"reject"`, or `"confidence_weighted"` tie policies so agent ordering never affects results.
 6. **Git-Independent Reproducibility:** Fixed `seed=42`, `temperature=0.0`, SHA-256 checksums for the Python tree (`compute_source_tree_sha256`), prompt template/variant (`compute_prompt_sha256`), partition manifest, and config snapshot, plus immutable artifact writes (`ExperimentAlreadyExistsError`, `ExperimentImmutableError`).
+7. **Cross-Platform Portability (macOS, Linux & Windows 11):** `evaluator.py` guards `import resource` and queries Win32 `GetProcessMemoryInfo` via `ctypes`; `ExperimentManager` uses `logging.FileHandler(..., delay=True)` + `.close()` (invoked inside `LocalKromaPipeline.execute()` `finally:`) to avoid Windows file locks; `/api/open-output` dispatches `open` (`darwin`), `os.startfile` (`win32`), or `xdg-open` (Linux); all tests enforce explicit UTF-8 I/O and dynamic `>4B` Ollama detection; and dual `bash`/`PowerShell` scripts provide `uv` or `pip` fallback.
 
 ---
 
@@ -83,19 +85,19 @@ RR2_KROMA_LocalAdaptation/
 ├── README.md                          # Project overview, Quick Start, headline metrics & attribution (70 lines)
 ├── REPRODUCTION.md                    # Step-by-step local environment, CLI, GUI & verification guide (143 lines)
 ├── SUMMARIZED_DEVELOPMENT.md          # Complete project state & technical summary (this document)
-├── pyproject.toml                     # Python >=3.12,<3.14 project metadata, dependencies & pytest config (33 lines)
+├── pyproject.toml                     # Python >=3.13,<3.14 project metadata & pytest config (13 lines)
 ├── requirements.txt                   # Exact pinned Python 3.13 package versions (13 lines)
 ├── skills-lock.json                   # Local tooling skill lockfile
-├── 1_Source/                          # 50 Python files (8,289 lines), 2 shell scripts, 28 YAMLs, 11 test modules
+├── 1_Source/                          # 50 Python files (8,388 lines), 4 scripts, 28 YAMLs, 11 test modules
 │   ├── core/                          # Self-contained matching domain engine (8 .py files)
-│   ├── adapters/                      # Local Ollama API/parser & Node2Vec/cache embeddings (8 .py files)
+│   ├── adapters/                      # Local Ollama API/parser & Node2Vec/cache embeddings (9 .py files)
 │   ├── agents/                        # 2-hop retrieval, prompts & confidence/debate matchers (4 .py files)
 │   ├── application/                   # 11-stage pipeline, CLI, config, splits, tracker & OAEI converter (7 .py files)
 │   ├── evaluation/                    # Calibration, full evaluation, analysis, comparison & verifier (6 .py files)
 │   ├── gui/                           # Stdlib ThreadingHTTPServer live web GUI (3 .py files)
-│   ├── scripts/                       # setup.sh & launch_gui.sh
+│   ├── scripts/                       # setup.sh, launch_gui.sh, setup.ps1 & launch_gui.ps1
 │   ├── experiments/configs/           # 28 YAML experiment configs (8 mini + 20 OAEI)
-│   └── tests/                         # 11 test modules (37 tests total, offline + live Ollama integration)
+│   └── tests/                         # 11 test modules (38 tests total, offline + live Ollama integration)
 ├── 2_Dataset/                         # Normalized benchmarks & ground-text dictionaries
 │   ├── OAEI/                          # 7 benchmark directories (deterministic_bio_mini + 6 OAEI tracks)
 │   └── dictionaries/                  # 14 JSONL ground-text dictionary files
@@ -150,7 +152,7 @@ flowchart TD
 
 ## 6. Detailed Module-by-Module Implementation Reference (`1_Source/`)
 
-Total Python inventory in `1_Source/`: **50 `.py` files, 8,289 lines**.
+Total Python inventory in `1_Source/`: **50 `.py` files, 8,388 lines**.
 
 ### 6.1 `1_Source/core/` — Domain Engine (`8` files, `689` lines)
 
@@ -165,7 +167,7 @@ Total Python inventory in `1_Source/`: **50 `.py` files, 8,289 lines**.
 | `1_Source/core/runtime.py` | 51 | `MetricsListener`, `timed` | Accumulates `api_calls`, `input_token`, `output_token`, and stage timing breakdowns |
 | `1_Source/core/scoring.py` | 27 | `calculate_metrics` | Computes binary Precision, Recall, and F1 over aligned label sequences |
 
-### 6.2 `1_Source/adapters/` — Local Ollama & Embeddings (`8` files, `984` lines)
+### 6.2 `1_Source/adapters/` — Local Ollama & Embeddings (`9` files, `1,077` lines)
 
 | File | Lines | Key Symbols | Responsibility |
 | :--- | :---: | :--- | :--- |
@@ -188,38 +190,40 @@ Total Python inventory in `1_Source/`: **50 `.py` files, 8,289 lines**.
 | `1_Source/agents/prompts.py` | 139 | `JSON_OUTPUT_INSTRUCTIONS`, `XML_OUTPUT_INSTRUCTIONS`, `format_demonstrations_block`, `build_local_matching_prompt`, `build_local_debate_round_prompt` | Supports `standard` (full KROMA section structure) and `concise_structured` prompt variants, optional demonstration block, RAG hints, and JSON/XML schema formatting |
 | `1_Source/agents/matcher.py` | 399 | `VALID_TIE_POLICIES`, `MatchDecision`, `apply_confidence_gate`, `resolve_debate_votes`, `evaluate_pair_single`, `evaluate_pair_debate` | Enforces threshold `τ`, executes single-agent or multi-round debate inference (`debate_rounds`, `debate_dropout`), and resolves debate ties deterministically (`"abstain"`, `"reject"`, `"confidence_weighted"`) |
 
-### 6.4 `1_Source/application/` — Pipeline, CLI, Config, Splits & Converter (`7` files, `2,196` lines)
+### 6.4 `1_Source/application/` — Pipeline, CLI, Config, Splits & Converter (`7` files, `2,218` lines)
 
 | File | Lines | Key Symbols | Responsibility |
 | :--- | :---: | :--- | :--- |
 | `1_Source/application/__init__.py` | 1 | — | Package marker |
 | `1_Source/application/config.py` | 136 | `LLMConfig`, `EmbeddingConfig`, `DatasetConfig`, `ExperimentConfig`, `load_experiment_config` | Typed YAML/JSON config dataclasses and loader |
 | `1_Source/application/data_splits.py` | 209 | `DataLeakageError`, `PairRecord`, `LabeledPair`, `DataPartitionManifest`, `validate_partition_isolation`, `create_stratified_partitions`, `load_external_demonstrations` | Strict unlabeled/labeled boundary types and deterministic stratified train/cal/test splitting with SHA-256 manifest hashing |
-| `1_Source/application/experiment_manager.py` | 261 | `ExperimentAlreadyExistsError`, `ExperimentImmutableError`, `ExperimentManager`, `compute_source_tree_sha256`, `compute_prompt_sha256`, `collect_runtime_environment` | Artifact directory setup, immutability guards, `.parent.mkdir(parents=True, exist_ok=True)` write resilience, checkpoint append/load, expert review CSV writer, and JSON provenance snapshots |
-| `1_Source/application/local_pipeline.py` | 834 | `LocalKromaPipeline`, `_load_taxonomy_edges`, `_file_sha256`, `_cosine`, `_graph_summary`, `_refined_equivalence_context` | Orchestrates all 11 leakage-free pipeline stages |
+| `1_Source/application/experiment_manager.py` | 275 | `ExperimentAlreadyExistsError`, `ExperimentImmutableError`, `ExperimentManager`, `compute_source_tree_sha256`, `compute_prompt_sha256`, `collect_runtime_environment` | Artifact directory setup, immutability guards, `.parent.mkdir(parents=True, exist_ok=True)` write resilience, `FileHandler(..., delay=True)` + `.close()` Windows lock prevention, checkpoint append/load, expert review CSV writer, and JSON provenance snapshots |
+| `1_Source/application/local_pipeline.py` | 842 | `LocalKromaPipeline`, `_load_taxonomy_edges`, `_file_sha256`, `_cosine`, `_graph_summary`, `_refined_equivalence_context` | Orchestrates all 11 leakage-free pipeline stages; `execute()` wraps `_execute_impl()` in `try ... finally:` to release `tracemalloc` and `ExperimentManager` log handles |
 | `1_Source/application/cli.py` | 135 | `build_cli_parser`, `main` | CLI entrypoint (`python -m 1_Source.application.cli`) with `check-ollama`, `list-models`, `run`, `run-ablations`, and `compare` subcommands |
 | `1_Source/application/oaei_converter.py` | 620 | `ParsedOntology`, `parse_owl_ontology`, `parse_alignment_rdf`, `parse_bioml_tsv`, `parse_bioml_cands_tsv`, `build_kroma_track_dataset` | Converts OAEI OWL/RDF/Bio-ML TSV inputs (with blank-node `genid` dereferencing, 2-hop ontology scoping, lexical hard-negative selection, SHA-256 manifests) into normalized CSV + JSONL dictionaries |
 
-### 6.5 `1_Source/evaluation/` — Calibration, Metrics, Analysis & Verification (`6` files, `1,312` lines)
+### 6.5 `1_Source/evaluation/` — Calibration, Metrics, Analysis & Verification (`6` files, `1,351` lines)
 
 | File | Lines | Key Symbols | Responsibility |
 | :--- | :---: | :--- | :--- |
 | `1_Source/evaluation/__init__.py` | 1 | — | Package marker |
 | `1_Source/evaluation/calibration.py` | 122 | `CalibrationResult`, `calibrate_confidence_threshold` | Sweeps `[5.0, 6.0, 7.0, 7.5, 8.0, 8.5, 9.0, 9.5]` descending on `cal_split` only; enforces zero overlap with train/test via `DataLeakageError`; warns when `N < 30` |
-| `1_Source/evaluation/evaluator.py` | 328 | `CandidateStageMetrics`, `MatchingEvaluationReport`, `compute_candidate_generation_metrics`, `get_peak_memory_mb`, `compute_precision_recall_curve_and_ap`, `compute_full_evaluation` | Computes full-denominator P/R/F1, Raw P/R/F1, step-interpolated AP, PR curve, confusion counts, peak memory (MB), token totals, and clean LLM-only per-request/per-pair latency excluding pruned rows |
+| `1_Source/evaluation/evaluator.py` | 367 | `CandidateStageMetrics`, `MatchingEvaluationReport`, `compute_candidate_generation_metrics`, `get_peak_memory_mb`, `_get_windows_peak_rss_mb`, `compute_precision_recall_curve_and_ap`, `compute_full_evaluation` | Computes full-denominator P/R/F1, Raw P/R/F1, step-interpolated AP, PR curve, confusion counts, cross-platform peak memory (MB) via POSIX `resource` or Win32 `ctypes` `GetProcessMemoryInfo`, token totals, and clean LLM-only per-request/per-pair latency excluding pruned rows |
 | `1_Source/evaluation/comparison.py` | 200 | `IncomparableExperimentsError`, `check_experiment_comparability`, `load_local_metrics`, `generate_comparison_outputs` | Guards manifest/denominator/protocol comparability and generates cross-run CSV/JSON/Markdown reports |
 | `1_Source/evaluation/benchmark_analysis.py` | 487 | `generate_benchmark_analysis` | Produces `per_track_comparison.csv`, `aggregate_summary.csv`, `ablation_deltas.csv`, `model_comparison.csv`, `runtime_efficiency.csv`, `threshold_sensitivity.csv`, `full_comparison.json`, `pr_curve_data.json` with 1,000-resample bootstrap 95% F1 CIs and published KROMA (`Llama-3.3-70B` / `Qwen2.5-1.5B`) reference baselines |
 | `1_Source/evaluation/independent_verifier.py` | 174 | `verify_experiment_run`, `verify_directory` | Independently audits partition disjointness, zero ground-truth leakage inside JSONL prediction rows, Precision/Recall/F1, Raw F1, `CandRec@K`, latency, and token totals from raw artifacts |
 
-### 6.6 `1_Source/gui/` & `1_Source/scripts/` — Web Interface (`3` Python files, `927` lines; `2` Shell Scripts)
+### 6.6 `1_Source/gui/` & `1_Source/scripts/` — Web Interface (`3` Python files, `933` lines; `4` Platform Scripts)
 
 | File | Lines | Purpose |
 | :--- | :---: | :--- |
 | `1_Source/gui/__init__.py` | 5 | Exports `GuiController`, `create_gui_server`, `discover_datasets` |
 | `1_Source/gui/__main__.py` | 6 | Module entrypoint (`python -m 1_Source.gui`) |
-| `1_Source/gui/app.py` | 916 | Zero-dependency stdlib `ThreadingHTTPServer` web interface (`GuiController`, `format_decision_label`, `discover_datasets`, `create_gui_server`, `main`) |
-| `1_Source/scripts/setup.sh` | 19 | Creates `.venv` with `uv venv --python 3.13` and installs `requirements.txt` |
-| `1_Source/scripts/launch_gui.sh` | 7 | Launches `.venv/bin/python -m 1_Source.gui "$@"` on `127.0.0.1:8765` |
+| `1_Source/gui/app.py` | 922 | Zero-dependency stdlib `ThreadingHTTPServer` web interface (`GuiController`, `format_decision_label`, `discover_datasets`, `create_gui_server`, `main`) with cross-platform `/api/open-output` (`open` / `os.startfile` / `xdg-open`) |
+| `1_Source/scripts/setup.sh` | 47 | Creates Python `3.13` `.venv` (`uv` or `pip` fallback) and installs `requirements.txt` on macOS, Linux, and Windows Git Bash |
+| `1_Source/scripts/launch_gui.sh` | 14 | Launches `.venv/bin/python` (or `.venv/Scripts/python.exe` on Git Bash) `-m 1_Source.gui "$@"` on `127.0.0.1:8765` |
+| `1_Source/scripts/setup.ps1` | 43 | Windows PowerShell installer (`uv` or `py -3.13` / `python` `venv` + `pip`) |
+| `1_Source/scripts/launch_gui.ps1` | 12 | Windows PowerShell launcher running `.\.venv\Scripts\python.exe -m 1_Source.gui @args` |
 
 #### Web GUI Behavior & Endpoints (`1_Source/gui/app.py`)
 - **HTTP Routes:** `GET /` (single-page HTML/CSS/JS app), `GET /api/state` (Ollama health, verified `<=4B` models, auto-discovered `2_Dataset/OAEI` datasets, job status), `GET /api/status`, `GET /api/export/<exp_id>.csv`, `POST /api/run`, `POST /api/open-output`.
@@ -301,17 +305,20 @@ All tracks reside normalized as CSV ontologies/alignments (`2_Dataset/OAEI/<trac
 
 ### Environment & Dependencies (`pyproject.toml`, `requirements.txt`)
 
-- **Python:** `>=3.12,<3.14` (running in `.venv/` on Python **3.13** via `uv`).
+- **Python:** `>=3.13,<3.14` in `pyproject.toml`, running in `.venv/` on Python **3.13.16** across macOS, Linux, and Windows 11 (`uv` or `venv` + `pip`).
 - **Pinned Dependencies (`requirements.txt`):** `networkx==3.7`, `nltk==3.10.4`, `numpy==2.5.5`, `pytest==9.2.0`, `python-dotenv==1.2.4`, `PyYAML==6.0.4`, `rdflib==7.6.0`, `requests==2.34.2`, `scikit-learn==1.9.1`, `scipy==1.18.1`, `torch==2.15.0`, `transformers==5.24.1`.
 - **Verified Local Ollama Models (`<= 4B`):**
-  - `qwen2.5:3b` (`~3.09B` parameters, `Q4_K_M`) — primary chat & classification model.
-  - `deepseek-r1:1.5b` (`~1.78B` parameters, `Q4_K_M`) — optional reasoning model (also used as agent 2 in Mode `H` debate).
-  - `nomic-embed-text:latest` (`768-d`) — optional local text embedder (Mode `G`).
+  - `qwen2.5:3b` (`3,085,938,688` parameters, `Q4_K_M`) — primary chat & classification model.
+  - `phi4-mini:latest` (`3,836,021,856` parameters, `Q4_K_M`) — verified eligible `<=4B` chat model on Windows 11.
+  - `deepseek-r1:1.5b` (`1,777,088,000` parameters, `Q4_K_M`) — optional reasoning model (also used as agent 2 in Mode `H` debate).
+  - `nomic-embed-text:latest` (`136,727,040` parameters, `768-d`) — optional local text embedder (Mode `G`).
 
 ### Standard Operational Commands
 
+**macOS / Linux / Git Bash (`bash`):**
+
 ```bash
-# Setup environment
+# Setup environment (uv or pip fallback)
 ./1_Source/scripts/setup.sh
 source .venv/bin/activate
 
@@ -321,7 +328,7 @@ ollama pull qwen2.5:3b
 .venv/bin/python -m 1_Source.application.cli check-ollama
 .venv/bin/python -m 1_Source.application.cli list-models
 
-# Run full offline + live Ollama test suite (37 tests)
+# Run full offline + live Ollama test suite (38 tests)
 .venv/bin/pytest 1_Source/tests/ -v
 
 # Run a single experiment (use --temporal-root / --build-root to avoid writing into 4_Build/ reference outputs)
@@ -337,6 +344,19 @@ ollama pull qwen2.5:3b
 
 # Independently verify saved runs without re-running LLMs
 .venv/bin/python -c 'from importlib import import_module; v = import_module("1_Source.evaluation.independent_verifier"); print("OAEI:", len([r for r in v.verify_directory("4_Build/oaei_benchmarks/metrics") if r["verified"]]), "/ 20"); print("Mini:", len([r for r in v.verify_directory("4_Build/mini_benchmark/metrics") if r["verified"]]), "/ 8")'
+```
+
+**Windows 11 (`PowerShell`):**
+
+```powershell
+.\1_Source\scripts\setup.ps1
+.\.venv\Scripts\Activate.ps1
+ollama pull qwen2.5:3b
+.\.venv\Scripts\python.exe -m 1_Source.application.cli check-ollama
+.\.venv\Scripts\python.exe -m 1_Source.application.cli list-models
+.\.venv\Scripts\python.exe -m pytest 1_Source/tests/ -v
+.\.venv\Scripts\python.exe -m 1_Source.application.cli run --config 1_Source/experiments/configs/deterministic_bio_mini/01_mode_B_local_kroma_v2_qwen25_3b.yaml
+.\1_Source\scripts\launch_gui.ps1
 ```
 
 ---
@@ -406,9 +426,9 @@ ollama pull qwen2.5:3b
 
 ## 11. Testing, Independent Verification & Quality Assurance
 
-### 11.1 Automated Pytest Suite (`1_Source/tests/` — `11` modules, `37` tests)
+### 11.1 Automated Pytest Suite (`1_Source/tests/` — `11` modules, `38` tests)
 
-Latest recorded full-suite verification: **`37 passed in 6.32s` (`0` warnings)** via `PYTHONDONTWRITEBYTECODE=1 .venv/bin/pytest -p no:cacheprovider 1_Source/tests/ -v`.
+Latest recorded full-suite verification on **Windows 11 (`win32`, Python `3.13.16`)**: **`38 passed in 175.86s`** (`0` failures, `0` skips, `0` warnings, including live Ollama integration) via `.\.venv\Scripts\python.exe -m pytest 1_Source/tests/ -v`. Prior macOS reference run: **`37 passed in 6.32s`**.
 
 | Test Module | Count | Test Functions Covered |
 | :--- | :---: | :--- |
@@ -416,18 +436,19 @@ Latest recorded full-suite verification: **`37 passed in 6.32s` (`0` warnings)**
 | `test_gui.py` | 2 | `test_gui_minimal_visual_style_and_state`, `test_gui_rejects_above_4b_offline_missing_and_executes_pipeline` (also checks `format_decision_label`, threshold badges, `<details>` full reasons, filter bar, and CSV export) |
 | `test_oaei_converter.py` | 1 | `test_oaei_rdf_conversion_with_blank_node_synonyms` |
 | `test_ollama_adapter.py` | 4 | `test_ollama_backend_registered_without_api_key`, `test_parameter_limit_rejects_above_4b_and_accepts_under_4b`, `test_ollama_provider_retries_transient_timeout_and_parses_tokens`, `test_ollama_connection_error_raises_cleanly` |
-| `test_ollama_integration.py` | 2 | `test_live_ollama_metadata_and_4b_guard`, `test_live_ollama_chat_and_embedding` (marked `@pytest.mark.integration`, runs against local Ollama) |
+| `test_ollama_integration.py` | 2 | `test_live_ollama_metadata_and_4b_guard`, `test_live_ollama_chat_and_embedding` (marked `@pytest.mark.integration`, dynamically tests `qwen3.5:4b` or any installed `>4B` local Ollama model for rejection) |
 | `test_pipeline_and_evaluation.py` | 4 | `test_load_yaml_experiment_config`, `test_end_to_end_pipeline_and_checkpoint_resume`, `test_core_scoring_and_metrics_listener`, `test_experiment_manager_recreates_deleted_parent_dirs` |
 | `test_protocol_integrity.py` | 9 | `test_zero_eval_label_leakage_and_order_independence`, `test_demonstration_provenance_and_stratified_splitting`, `test_refinement_enabled_vs_disabled_integration`, `test_comparability_guard_and_full_reference_candidate_recall`, `test_debate_tie_resolution_and_agent_order_independence`, `test_latency_aggregation_excludes_pruned_and_tracks_debate_calls`, `test_calibration_test_isolation_and_pipeline_calibration`, `test_experiment_id_uniqueness_and_immutability`, `test_custom_temporal_and_build_root_isolation` |
-| `test_py313_compat.py` | 3 | `test_python_313_runtime`, `test_core_and_adaptation_imports`, `test_node2vec_py313_fallback_produces_expected_dimensions` |
+| `test_py313_compat.py` | 4 | `test_python_313_runtime`, `test_core_and_adaptation_imports`, `test_node2vec_py313_fallback_produces_expected_dimensions`, `test_cross_platform_peak_memory_mb` |
 | `test_refinement.py` | 2 | `test_offline_refine_collapses_bisimilar_graph`, `test_online_refine_merges_and_flags_conflicts` |
 | `test_response_parser.py` | 4 | `test_parse_valid_json_and_fences_and_prose`, `test_parse_invalid_or_ambiguous_never_becomes_positive`, `test_confidence_gate_respects_threshold_8_5`, `test_xml_tag_compatibility_mode` |
 | `test_retrieval.py` | 2 | `test_two_hop_neighborhood_sampling`, `test_knowledge_retrieval_vs_disabled_mode` |
 
-### 11.2 Independent Verifier & Live GUI Smoke Check
+### 11.2 Independent Verifier, Windows 11 CLI Reproduction & Live GUI Check
 
-- **`independent_verifier.py`:** Confirmed **`20/20` OAEI runs**, **`8/8` mini benchmark runs**, and the latest GUI live demo run (`20261129T163625Z_B_gui_live_demo_deterministic_bio_mini_qwen2.5_3b_ac628534`) all pass `verified: True` (zero split overlap, zero ground-truth leakage keys in prediction JSONL, exact P/R/F1/Raw F1/CandRec@K/token recomputation match).
-- **Live HTTP GUI Check:** `./1_Source/scripts/launch_gui.sh --host 127.0.0.1 --port 8766 --no-browser` verified `200 OK` on `GET /` (`20,489 B`), `ollama_healthy=True`, `7` discovered datasets, and valid `30`-row CSV export (`MATCH=5`, `UNCERTAIN — REQUIRES REVIEW=18`, `PRUNED (NOT EVALUATED)=7`).
+- **`independent_verifier.py` (macOS Reference Suite):** Confirmed **`20/20` OAEI runs**, **`8/8` mini benchmark runs**, and the latest GUI live demo run (`20261129T163625Z_B_gui_live_demo_deterministic_bio_mini_qwen2.5_3b_ac628534`) all pass `verified: True` (zero split overlap, zero ground-truth leakage keys in prediction JSONL, exact P/R/F1/Raw F1/CandRec@K/token recomputation match).
+- **Windows 11 CLI Reproduction (`2026-11-30`):** Executed `01_mode_B_local_kroma_v2_qwen25_3b.yaml` (`experiment_id`: `20261130T144537Z_B_local_kroma_v2_deterministic_bio_mini_qwen2.5_3b_ca2bcca5`): `CandRec@5=1.000`, `Raw F1=0.666667`, `AP=0.87487`, calibrated `F1=0.000` at `τ=8.5`, verified via `independent_verifier.verify_directory('4_Build/mini_benchmark/metrics')` (`verified: True`).
+- **Live HTTP GUI Check:** Verified `200 OK` on `GET /`, `ollama_healthy=True`, discovered datasets, cross-platform `/api/open-output` (`open` / `os.startfile` / `xdg-open`), and valid `30`-row CSV export (`MATCH=5`, `UNCERTAIN — REQUIRES REVIEW=18`, `PRUNED (NOT EVALUATED)=7`). Launch via `./1_Source/scripts/launch_gui.sh` or `.\1_Source\scripts\launch_gui.ps1`.
 
 ---
 
@@ -443,10 +464,10 @@ Latest recorded full-suite verification: **`37 passed in 6.32s` (`0` warnings)**
 
 ---
 
-## 13. Current Project State & Minor Operational Notes (`2026-11-30`)
+## 13. Current Project State & Operational Notes (`2026-11-30`)
 
-The repository is clean, modular, documented, and ready for academic submission, inspection, and live demonstration. Three minor operational items remain noteworthy:
+The repository is clean, modular, cross-platform across **macOS, Linux, and Windows 11**, documented, and ready for academic submission, inspection, and live demonstration:
 
-1. **On-Disk Embedding Cache Recreation:** `3_Temporal/cache/embeddings/` is not currently populated on disk; the first CLI or GUI execution rebuilds it automatically via `CachedEmbeddingModel` (one-time encoding cost).
-2. **Documentation Test-Count Sync:** [`REPRODUCTION.md`](REPRODUCTION.md) (line 54) and [`5_Documentation/DOCUMENTATION.md`](5_Documentation/DOCUMENTATION.md) (line 58) mention `36` automated tests, whereas [`1_Source/tests/`](1_Source/tests/) currently contains **`37`** passing tests (including `test_experiment_manager_recreates_deleted_parent_dirs`).
-3. **Optional Browser Click-Through Verification:** Live HTTP endpoints and CSV exports of [`1_Source/gui/app.py`](1_Source/gui/app.py) were verified (`HTTP 200`, `37` tests passing), and an interactive browser walkthrough after restarting `./1_Source/scripts/launch_gui.sh` can confirm `<details class="reason-details">` expansion and category filter rendering visually.
+1. **Cross-Platform Extension & Verification:** Adapted `evaluator.py` (guarded `resource` + Win32 `GetProcessMemoryInfo`), `experiment_manager.py`/`local_pipeline.py` (`delay=True` log handler + `close()` cleanup), `gui/app.py` (cross-platform `/api/open-output`), `test_ollama_integration.py` (dynamic `>4B` detection), UTF-8 test I/O, and added `setup.ps1`, `launch_gui.ps1`, and `pyproject.toml`. Verified all **`38` pytest checks** (`38 passed in 175.86s`) and `deterministic_bio_mini` CLI reproduction (`verified: True`) on Windows 11 alongside prior macOS verification.
+2. **Documentation Test-Count & Script Sync (Resolved):** [`README.md`](README.md), [`REPRODUCTION.md`](REPRODUCTION.md), [`5_Documentation/DOCUMENTATION.md`](5_Documentation/DOCUMENTATION.md), [`DOCUMENTED_DEVELOPMENT.md`](DOCUMENTED_DEVELOPMENT.md), and [`SUMMARIZED_DEVELOPMENT.md`](SUMMARIZED_DEVELOPMENT.md) are all synchronized to **`38` automated tests**, `4` platform scripts (`setup.sh`, `launch_gui.sh`, `setup.ps1`, `launch_gui.ps1`), and cross-platform instructions.
+3. **Interactive Browser Walkthrough:** Launch `./1_Source/scripts/launch_gui.sh` (macOS/Linux/Git Bash) or `.\1_Source\scripts\launch_gui.ps1` (Windows PowerShell) and open `http://127.0.0.1:8765/` to inspect `<details class="reason-details">` expansion and category filter rendering in a browser.

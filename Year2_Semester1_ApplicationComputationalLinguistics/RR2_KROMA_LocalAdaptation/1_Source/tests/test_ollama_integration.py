@@ -21,19 +21,41 @@ def test_live_ollama_metadata_and_4b_guard():
     if not _ollama_available():
         pytest.skip("Local Ollama server not running on http://localhost:11434")
 
+    models = ollama_mod.list_verified_local_models("http://localhost:11434")
+    by_name = {m["name"]: m for m in models}
+    if "qwen2.5:3b" not in by_name:
+        pytest.skip("Model 'qwen2.5:3b' is not installed locally (run `ollama pull qwen2.5:3b`).")
+
     meta_3b = ollama_mod.fetch_ollama_model_metadata("qwen2.5:3b")
     assert meta_3b.parameter_count is not None and meta_3b.parameter_count <= 4_000_000_000
 
-    meta_45b = ollama_mod.fetch_ollama_model_metadata("qwen3.5:4b")
-    assert meta_45b.parameter_count > 4_000_000_000
+    over_name = "qwen3.5:4b" if "qwen3.5:4b" in by_name else next(
+        (
+            m["name"]
+            for m in models
+            if m.get("parameter_count") is not None and int(m["parameter_count"]) > 4_000_000_000
+        ),
+        None,
+    )
+    if over_name is None:
+        pytest.skip("No >4B local Ollama model installed to verify >4B parameter rejection.")
+
+    meta_over = ollama_mod.fetch_ollama_model_metadata(over_name)
+    assert meta_over.parameter_count is not None and meta_over.parameter_count > 4_000_000_000
     with pytest.raises(ollama_mod.ModelParameterLimitError):
-        ollama_mod.verify_model_parameter_limit(meta_45b, 4_000_000_000)
+        ollama_mod.verify_model_parameter_limit(meta_over, 4_000_000_000)
 
 
 @pytest.mark.integration
 def test_live_ollama_chat_and_embedding():
     if not _ollama_available():
         pytest.skip("Local Ollama server not running on http://localhost:11434")
+
+    installed = {m["name"] for m in ollama_mod.list_verified_local_models("http://localhost:11434")}
+    if "qwen2.5:3b" not in installed:
+        pytest.skip("Model 'qwen2.5:3b' is not installed locally (run `ollama pull qwen2.5:3b`).")
+    if "nomic-embed-text:latest" not in installed:
+        pytest.skip("Model 'nomic-embed-text:latest' is not installed locally (run `ollama pull nomic-embed-text:latest`).")
 
     model = create_inference_model(
         "ollama",

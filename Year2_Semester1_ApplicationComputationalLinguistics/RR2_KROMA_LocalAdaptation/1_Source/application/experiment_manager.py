@@ -156,10 +156,23 @@ class ExperimentManager:
         logger.propagate = False
         if not logger.handlers:
             self.log_path.parent.mkdir(parents=True, exist_ok=True)
-            fh = logging.FileHandler(self.log_path, encoding="utf-8")
+            fh = logging.FileHandler(self.log_path, encoding="utf-8", delay=True)
             fh.setFormatter(logging.Formatter("%(asctime)s [%(levelname)s] %(message)s"))
             logger.addHandler(fh)
         return logger
+
+    def close(self) -> None:
+        """Flush and close file handlers so Windows does not hold open file locks."""
+        for handler in list(self.logger.handlers):
+            try:
+                handler.flush()
+            except Exception:
+                pass
+            try:
+                handler.close()
+            except Exception:
+                pass
+            self.logger.removeHandler(handler)
 
     def save_config_snapshot(
         self,
@@ -190,6 +203,7 @@ class ExperimentManager:
         self.split_manifest_path.write_text(json.dumps(manifest_dict, indent=2), encoding="utf-8")
 
     def log_event(self, event: str, **fields: Any) -> None:
+        self.log_path.parent.mkdir(parents=True, exist_ok=True)
         record = {
             "timestamp": datetime.now(timezone.utc).isoformat(),
             "experiment_id": self.experiment_id,

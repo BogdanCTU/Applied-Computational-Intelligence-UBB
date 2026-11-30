@@ -4,11 +4,15 @@ from __future__ import annotations
 
 import hashlib
 import json
-import resource
 import sys
 import tracemalloc
 from dataclasses import asdict, dataclass, field
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
+
+try:
+    import resource
+except ImportError:
+    resource = None  # Windows does not provide POSIX `resource`.
 
 from ..core.scoring import calculate_metrics
 
@@ -119,13 +123,48 @@ def compute_candidate_generation_metrics(
     )
 
 
+def _get_windows_peak_rss_mb() -> float:
+    """Query PeakWorkingSetSize via Win32 GetProcessMemoryInfo in MB."""
+    import ctypes
+    from ctypes import wintypes
+
+    class _ProcessMemoryCounters(ctypes.Structure):
+        _fields_ = [
+            ("cb", wintypes.DWORD),
+            ("PageFaultCount", wintypes.DWORD),
+            ("PeakWorkingSetSize", ctypes.c_size_t),
+            ("WorkingSetSize", ctypes.c_size_t),
+            ("QuotaPeakPagedPoolUsage", ctypes.c_size_t),
+            ("QuotaPagedPoolUsage", ctypes.c_size_t),
+            ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t),
+            ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
+            ("PagefileUsage", ctypes.c_size_t),
+            ("PeakPagefileUsage", ctypes.c_size_t),
+        ]
+
+    counters = _ProcessMemoryCounters()
+    counters.cb = ctypes.sizeof(counters)
+    handle = ctypes.windll.kernel32.GetCurrentProcess()
+    if ctypes.windll.psapi.GetProcessMemoryInfo(handle, ctypes.byref(counters), counters.cb):
+        return counters.PeakWorkingSetSize / (1024.0 * 1024.0)
+    return 0.0
+
+
 def get_peak_memory_mb() -> float:
-    """Return peak process RSS in MB (macOS reports ru_maxrss in bytes, Linux in KB)."""
-    rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-    if sys.platform == "darwin":
-        rss_mb = rss / (1024.0 * 1024.0)
+    """Return peak process RSS in MB across macOS, Linux, and Windows."""
+    if resource is not None:
+        rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+        if sys.platform == "darwin":
+            rss_mb = rss / (1024.0 * 1024.0)
+        else:
+            rss_mb = rss / 1024.0
+    elif sys.platform == "win32":
+        try:
+            rss_mb = _get_windows_peak_rss_mb()
+        except Exception:
+            rss_mb = 0.0
     else:
-        rss_mb = rss / 1024.0
+        rss_mb = 0.0
     if tracemalloc.is_tracing():
         _, peak_py = tracemalloc.get_traced_memory()
         rss_mb = max(rss_mb, peak_py / (1024.0 * 1024.0))
