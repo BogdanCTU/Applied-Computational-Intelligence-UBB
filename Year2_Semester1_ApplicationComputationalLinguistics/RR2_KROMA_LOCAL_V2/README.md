@@ -66,9 +66,11 @@ The audited workspace contains the demonstration dataset (`demo_small`, 12 pairs
 
 ## 5. Quick start
 
-Install Ollama and `uv` for your platform, start the Ollama daemon, and pull `qwen2.5:3b`. Run the following from the project directory. Provisioning can regenerate datasets and provenance, so run it in a fresh research checkout. The reproduction guide includes platform-specific installation and setup recovery. [Reproduction guide](REPRODUCTION.md)
+Install and start Ollama, then run `ollama pull qwen2.5:3b` if that model is missing. Run the following from the project directory. Provisioning can regenerate datasets and provenance, so use a fresh research checkout when generating those resources. [Reproduction guide](REPRODUCTION.md)
 
 **macOS and Linux**
+
+Install `uv` to use the Bash setup script.
 
 ```bash
 bash 1_SourceCode/scripts/setup_env.sh
@@ -79,18 +81,17 @@ kroma run --dataset demo_small --model qwen2.5:3b --offline --size full --no-res
 kroma-gui --host 127.0.0.1 --port 8765
 ```
 
-**Windows 11 PowerShell**
+**Windows 11 PowerShell with Python and pip**
+
+Use your existing Python 3.13 `.venv`. If it is empty, install the runtime dependencies using the pip-only steps in the reproduction guide. The module commands work without activation or a `kroma-gui.exe` launcher. [Windows setup without uv](REPRODUCTION.md#32-windows-11-with-venv-and-pip)
 
 ```powershell
-.\1_SourceCode\scripts\setup_env.ps1
-.\.venv\Scripts\Activate.ps1
-kroma check-ollama
-python 1_SourceCode/scripts/provision_resources.py --tracks demo_small
-kroma run --dataset demo_small --model qwen2.5:3b --offline --size full --no-resume
-kroma-gui --host 127.0.0.1 --port 8765
+$env:PYTHONPATH = (Resolve-Path .\1_SourceCode).Path
+.\.venv\Scripts\python.exe -m kroma.cli check-ollama --ollama-url http://127.0.0.1:11434
+.\.venv\Scripts\python.exe -m gui.server --host 127.0.0.1 --port 8765 --ollama-url http://127.0.0.1:11434
 ```
 
-Use these run commands with an empty matching checkpoint. Repeating an identical run with `--no-resume` can mix old and new predictions in the export. The GUI opens at [http://127.0.0.1:8765/](http://127.0.0.1:8765/). It offers model and dataset selection, matching controls, live progress, detailed decisions, evaluation metrics, and CSV export. [Run isolation and checkpoint behavior](REPRODUCTION.md#7-run-the-demonstration)
+The GUI opens at [http://127.0.0.1:8765/](http://127.0.0.1:8765/). It offers model and dataset selection, matching controls, live progress, detailed decisions, evaluation metrics, and CSV export. If the demo CSVs or SciBERT resources are missing, provision them before scoring. Start each independent CLI or GUI experiment with an empty matching checkpoint. [Provisioning](REPRODUCTION.md#5-provision-models-datasets-and-knowledge) · [Run isolation](REPRODUCTION.md#7-run-the-demonstration)
 
 ## 6. Validation status
 

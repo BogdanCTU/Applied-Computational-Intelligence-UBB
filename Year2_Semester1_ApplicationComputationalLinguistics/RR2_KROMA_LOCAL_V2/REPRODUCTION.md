@@ -4,7 +4,7 @@
 
 Run these commands from the `RR2_KROMA_LOCAL_V2` project directory of a fresh research checkout. The latest audit on 1 December 2026 exercised the CLI and GUI argument parsers, resource inventory, and **25 passing tests on Windows 11 with CPython 3.13.16**. Live Ollama on that host was unreachable. macOS and Linux have Bash wrappers and documented platform commands. The audit did not execute those platforms. Earlier macOS development results are historical records. [Validation and experimental evidence](DEVELOPMENT_DOC.md#8-tests-and-correctness-verification)
 
-You need Git, CPython 3.13, `uv`, Ollama, disk space for Python packages and model files, a browser for the GUI, and internet access during initial installation and provisioning. CPU execution is supported. GPU selection and performance depend on the PyTorch build, hardware, and Ollama installation. Fresh checkouts omit ignored resources, including local model caches, build outputs, and the original source reference.
+You need CPython 3.13, Ollama, disk space for Python packages and model files, a browser for the GUI, and internet access during initial installation and provisioning. Git is useful for retrieving the upstream reference for the compatibility test. Windows can use the standard Python `venv` and `pip` workflow. The supplied setup scripts use `uv`. CPU execution is supported. GPU selection and performance depend on the PyTorch build, hardware, and Ollama installation. Fresh checkouts omit ignored resources, including local model caches, build outputs, and the original source reference.
 
 ## 2. Install platform prerequisites
 
@@ -34,20 +34,19 @@ On a host with the installer-managed systemd service, check it with `systemctl s
 
 ### 2.3 Windows 11 PowerShell
 
-Install `uv` with WinGet. Run the official Windows installer, launch Ollama from the Start menu, and open a fresh PowerShell window so it picks up the new commands. If running headless with no background Ollama application, run `ollama serve` in a separate PowerShell window. [Ollama for Windows](https://docs.ollama.com/windows) · [Installing uv](https://docs.astral.sh/uv/getting-started/installation/)
+Use your installed CPython 3.13. Install Ollama with the official Windows installer, launch it from the Start menu, and open a fresh PowerShell window so it picks up the command. If running headless with no background Ollama application, run `ollama serve` in a separate PowerShell window. [Ollama for Windows](https://docs.ollama.com/windows)
 
 ```powershell
-winget install --id astral-sh.uv -e
-uv --version
+python --version
 Get-Command ollama
 ollama --version
 ```
 
 ## 3. Install the Python environment
 
-The project requires Python `>=3.13,<3.14` and declares `setuptools>=68,<81`. The shipped setup scripts run `uv venv --python 3.13` and install the project editable with `.[dev]`. Verify the venv interpreter directly. Windows launchers and pyenv shims may resolve a different interpreter or omit an installed Python from `py -0p`. [Packaging constraints](pyproject.toml) · [Bash setup](1_SourceCode/scripts/setup_env.sh) · [PowerShell setup](1_SourceCode/scripts/setup_env.ps1)
+The project requires Python `>=3.13,<3.14` and declares `setuptools>=68,<81`. The shipped setup scripts run `uv venv --python 3.13` and install the project editable with `.[dev]`. Windows users can use the pip workflow below directly. [Packaging constraints](pyproject.toml) · [Bash setup](1_SourceCode/scripts/setup_env.sh) · [PowerShell setup](1_SourceCode/scripts/setup_env.ps1)
 
-**macOS and Linux**
+### 3.1 macOS and Linux using the Bash wrapper
 
 ```bash
 uv python install 3.13
@@ -57,17 +56,7 @@ source .venv/bin/activate
 python -c "import sys; print(sys.executable); assert sys.version_info[:2] == (3, 13)"
 ```
 
-**Windows**
-
-```powershell
-uv python install 3.13
-.\1_SourceCode\scripts\setup_env.ps1
-.\.venv\Scripts\Activate.ps1
-.\.venv\Scripts\python.exe --version
-python -c "import sys; print(sys.executable); assert sys.version_info[:2] == (3, 13)"
-```
-
-If PowerShell policy prevents script execution, use the direct calls `uv venv --python 3.13 .venv` and `uv pip install --python .venv/Scripts/python.exe -e ".[dev]"`, then invoke `& .\.venv\Scripts\python.exe` and the installed executables by path. If your Python 3.13 installation is outside the launcher registry, pass its absolute interpreter path to `uv venv --python`. Use `Get-Command kroma, kroma-gui` or `command -v kroma kroma-gui` to confirm that the entry points came from the venv. The copies under `6_Scripts/` embed a machine-specific interpreter path. The audited Windows venv lacked the two console executables, so its CLI and GUI checks used the source module entry points with `1_SourceCode` on `PYTHONPATH`.
+If the console executables are missing after setup, use the module entry points with the source directory on `PYTHONPATH`.
 
 ```bash
 export PYTHONPATH="$PWD/1_SourceCode"
@@ -75,17 +64,26 @@ export PYTHONPATH="$PWD/1_SourceCode"
 .venv/bin/python -m gui.server --help
 ```
 
+### 3.2 Windows 11 with venv and pip
+
+The PowerShell setup script requires `uv`. Skip it for this workflow. If `.venv\Scripts\python.exe` already exists, reuse it. If you have not created a venv, confirm that `python --version` shows 3.13 and run `python -m venv .venv`. Use PowerShell from the project directory:
+
 ```powershell
+$kromaPython = (Resolve-Path .\.venv\Scripts\python.exe).Path
 $env:PYTHONPATH = (Resolve-Path .\1_SourceCode).Path
-.\.venv\Scripts\python.exe -m kroma.cli --help
-.\.venv\Scripts\python.exe -m gui.server --help
+& $kromaPython -c "import sys; print(sys.executable); assert sys.version_info[:2] == (3, 13)"
+& $kromaPython -m gui.server --help
 ```
 
-### 3.1 Node2Vec and NumPy compatibility
+If help prints, continue to Ollama setup. If imports fail because dependencies are missing, use the PowerShell installer in [section 3.3](#33-node2vec-and-numpy-compatibility), then retry. If the venv has no pip, bootstrap it with `& $kromaPython -m ensurepip --upgrade`. Calling the venv Python directly avoids running an activation script. Set `$kromaPython` and `PYTHONPATH` again in any fresh PowerShell window. [Python ensurepip](https://docs.python.org/3.13/library/ensurepip.html)
+
+The source workflow does not need the `kroma` and `kroma-gui` console executables. In shared command examples, Windows users can replace `kroma` with `& $kromaPython -m kroma.cli` and `kroma-gui` with `& $kromaPython -m gui.server`. If you want the executable launchers after the dependencies are present, run `& $kromaPython -m pip install --no-deps -e .` from the project root and activate the venv, or call the resulting executables by full path. The copies under `6_Scripts/` have a machine-specific interpreter path. [pip install](https://pip.pypa.io/en/stable/cli/pip_install/)
+
+### 3.3 Node2Vec and NumPy compatibility
 
 The audited Windows environment ran the tests with Node2Vec `0.5.0`, NumPy `2.5.5`, Gensim `4.4.0`, SciPy `1.18.1`, NetworkX `3.7`, and setuptools `80.10.2`. Node2Vec `0.5.0` declares `numpy>=1.24,<2`. The maintained NumPy 1.26 series supports Python through 3.12, and NumPy 2.1 added Python 3.13 support. The audited combination runs the suite but fails package metadata validation on the Node2Vec NumPy requirement. The repository has no resolved dependency lock. [Requirements](requirements.txt) · [NumPy 1.26.4](https://numpy.org/doc/stable/release/1.26.4-notes.html) · [NumPy 2.1](https://numpy.org/devdocs/release/2.1.0-notes.html) · [Node2Vec release](https://pypi.org/project/node2vec/0.5.0/)
 
-If the resolver cannot install the project on Python 3.13, the following commands construct an explicit, isolated compatibility environment without editing the project's dependencies. They install the remaining declared requirements, the runtime dependencies needed by Node2Vec, and then Node2Vec and KROMA without dependency resolution. This selects the same major dependency series as the observed runtime. Package availability and binary compatibility still depend on the platform. Record the resolved versions and the expected metadata conflict in experimental reports.
+If the resolver cannot install the project on Python 3.13, the following commands construct an explicit compatibility environment without editing the project's dependencies. They install the remaining declared requirements, add Node2Vec's runtime dependencies, and install Node2Vec with `--no-deps`. The Bash workflow also installs KROMA as an editable package. The pip-only Windows workflow runs KROMA from source. This selects the same major dependency series as the observed runtime. Package availability and binary compatibility still depend on the platform. Record the resolved versions and the expected metadata conflict in experimental reports.
 
 **macOS and Linux**
 
@@ -101,25 +99,23 @@ rm "$requirements_copy"
 uv pip check --python .venv/bin/python
 ```
 
-**Windows**
+**Windows with pip**
 
 ```powershell
 $requirementsCopy = (New-TemporaryFile).FullName
 try {
     Get-Content requirements.txt | Where-Object { $_ -notmatch '^node2vec' } |
         Set-Content -Encoding ascii -LiteralPath $requirementsCopy
-    uv pip install --python .venv/Scripts/python.exe -r $requirementsCopy `
+    & $kromaPython -m pip install -r $requirementsCopy `
         "numpy>=2.1,<3" "gensim>=4.4,<5" "joblib>=1.4,<2" "tqdm>=4.66.1,<5"
     if ($LASTEXITCODE -ne 0) { throw "Dependency installation failed." }
-    uv pip install --python .venv/Scripts/python.exe --no-deps "node2vec==0.5.0"
+    & $kromaPython -m pip install --no-deps "node2vec==0.5.0"
     if ($LASTEXITCODE -ne 0) { throw "Node2Vec installation failed." }
-    uv pip install --python .venv/Scripts/python.exe --no-deps -e .
-    if ($LASTEXITCODE -ne 0) { throw "Project installation failed." }
 } finally {
     Remove-Item -LiteralPath $requirementsCopy
 }
-.\.venv\Scripts\python.exe -c "import node2vec, numpy, gensim; print(numpy.__version__, gensim.__version__)"
-uv pip check --python .venv/Scripts/python.exe
+& $kromaPython -m gui.server --help
+& $kromaPython -m pip check
 ```
 
 ## 4. Install, start, and verify Ollama
@@ -140,8 +136,7 @@ kroma check-ollama --ollama-url http://127.0.0.1:11434
 ```powershell
 Invoke-RestMethod -Uri http://127.0.0.1:11434/api/tags -TimeoutSec 5
 ollama pull qwen2.5:3b
-ollama pull deepseek-r1:1.5b
-kroma check-ollama --ollama-url http://127.0.0.1:11434
+& $kromaPython -m kroma.cli check-ollama --ollama-url http://127.0.0.1:11434
 ```
 
 Verify `health.ok` and confirm that each intended model appears under `eligible_models` with its exact `parameter_count`. The application uses `POST /api/show` for model details. It rejects models explicitly marked embedding-only, unverifiable parameter counts, and counts above `4,000,000,000`. Healthy discovery can succeed with zero eligible models. Preserve the output and record the actual Ollama version and model tag or digest with each experiment. [Eligibility implementation](1_SourceCode/kroma/model_providers/ollama_provider.py)
@@ -222,10 +217,10 @@ kroma run --dataset demo_small --model qwen2.5:3b --ollama-url http://127.0.0.1:
 $env:KROMA_OFFLINE = '1'
 $env:HF_HUB_OFFLINE = '1'
 $env:TRANSFORMERS_OFFLINE = '1'
-kroma run --dataset demo_small --model qwen2.5:3b --ollama-url http://127.0.0.1:11434 --size full --offline --no-resume
+& $kromaPython -m kroma.cli run --dataset demo_small --model qwen2.5:3b --ollama-url http://127.0.0.1:11434 --size full --offline --no-resume
 ```
 
-Expect 12 scored pairs, with six positive and six negative ground-truth labels. With the verified model running locally, the CLI prints the actual metrics and a summary path. No fixed F1 is expected. If launchers are missing, replace `kroma` with the equivalent source module command from section 3.
+Expect 12 scored pairs, with six positive and six negative ground-truth labels. With the verified model running locally, the CLI prints the actual metrics and a summary path. No fixed F1 is expected.
 
 ## 8. Run benchmarks, ablations, and debate
 
@@ -272,14 +267,22 @@ kroma run --dataset demo_small --model deepseek-r1:1.5b --size full --offline --
 kroma run --method_config kroma_scibert_demo_small_debate_2A_3R --llm ollama/debate --debate --size full --max-pairs 4 --offline --no-resume
 ```
 
-The debate JSONL config supplies both agents and three rounds. Keep both models eligible, and capture max tokens, timeout and observed call counts. `--reasoning` selects the reasoning prompt template. A token limit can still leave incomplete answer tags, especially for reasoning-heavy output.
+Pull the alternate model with `ollama pull deepseek-r1:1.5b` if it is missing. The debate JSONL config supplies both agents and three rounds. Keep both models eligible, and capture max tokens, timeout and observed call counts. `--reasoning` selects the reasoning prompt template. A token limit can still leave incomplete answer tags, especially for reasoning-heavy output.
 
 ## 9. Launch the GUI and verify live behavior
 
-Start from an isolated root with an empty matching checkpoint. Set the offline environment flags from section 7 if the machine remains online. Start the server with the same Ollama URL used for CLI checks:
+Start from an isolated root with an empty matching checkpoint. Set the offline environment flags from section 7 if the machine remains online. Start the server with the same Ollama URL used for CLI checks.
 
-```text
+**macOS and Linux**
+
+```bash
 kroma-gui --host 127.0.0.1 --port 8765 --ollama-url http://127.0.0.1:11434
+```
+
+**Windows**
+
+```powershell
+& $kromaPython -m gui.server --host 127.0.0.1 --port 8765 --ollama-url http://127.0.0.1:11434
 ```
 
 Open [http://127.0.0.1:8765/](http://127.0.0.1:8765/). Check model eligibility and dataset availability, choose `demo_small` and `qwen2.5:3b`, confirm the threshold of `8.5`, leave retrieval and refinement enabled, and start a run. Follow progress, inspect decisions and raw text, and export CSV from the finished job. The GUI worker uses the same `MatchingRun` pipeline as the CLI. Keep this server open while inspecting or exporting the in-memory job. The browser opens automatically unless you pass `--no-browser`.
@@ -310,8 +313,9 @@ Compare pair count and metrics with the summary and verify that each pair identi
 
 | Symptom | Check or recovery |
 |---|---|
-| Python is missing or resolves to 3.12/3.14 | Verify the venv executable directly. Select a 3.13 interpreter with `uv python install 3.13` or pass its path to `uv venv --python`. |
-| Resolver reports no suitable NumPy or Node2Vec wheel | Check Python architecture, the Node2Vec NumPy cap, and section 3.1. Record the metadata exception and run the test suite after any resolver workaround. |
+| Python is missing or resolves to 3.12/3.14 | Verify the venv executable directly. Use your installed 3.13 interpreter to create the venv, or select 3.13 through the optional `uv` path. |
+| `kroma-gui` is not recognized in PowerShell | Use the Windows source module workflow from section 3.2, which calls the venv interpreter by path. |
+| Resolver reports no suitable NumPy or Node2Vec wheel | Check Python architecture, the Node2Vec NumPy cap, and section 3.3. Record the metadata exception and run the test suite after any resolver workaround. |
 | Ollama CLI exists but `/api/tags` times out or refuses the connection | Start the application or daemon. Compare IPv4 `127.0.0.1` with `localhost`. Point the CLI and GUI at the listening loopback URL. On Windows, `Get-NetTCPConnection -LocalPort 11434 -State Listen` checks the listener when permitted. |
 | Windows reports a forbidden socket bind, formerly recorded as a localhost blocker | Check for a second Ollama process or an OS-managed reservation. `netsh interface ipv4 show excludedportrange protocol=tcp` lists reservations. If an alternate loopback port is permitted, start a separate daemon with `$env:OLLAMA_HOST = '127.0.0.1:11435'; ollama serve` and use that URL consistently. The current audit observed a timeout. It did not establish the bind failure's cause. |
 | Service works but the model is missing from the eligible list | Pull the exact tag while online. Check the per-model rejection reason and recorded `/api/show` metadata. |
