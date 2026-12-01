@@ -81,8 +81,27 @@ uv pip install --python .venv/bin/python -e ".[dev]"
 ## GUI Launch
 
 ```bash
-.venv/bin/kroma-gui
-# or via script: ./1_SourceCode/scripts/run_gui.sh  (Windows: .\1_SourceCode\scripts\run_gui.ps1)
+bash 1_SourceCode/scripts/setup_env.sh
+source .venv/bin/activate
+kroma check-ollama
+python 1_SourceCode/scripts/provision_resources.py --tracks demo_small
+kroma run --dataset demo_small --model qwen2.5:3b --offline --size full --no-resume
+kroma-gui --host 127.0.0.1 --port 8765
 ```
 
-Open `http://127.0.0.1:8765/` in a browser. All GUI jobs invoke the real `MatchingRun` pipeline in a background worker and export CSV/JSON artifacts to `5_Build/`.
+**Windows 11 PowerShell**
+
+```powershell
+.\1_SourceCode\scripts\setup_env.ps1
+.\.venv\Scripts\Activate.ps1
+kroma check-ollama
+python 1_SourceCode/scripts/provision_resources.py --tracks demo_small
+kroma run --dataset demo_small --model qwen2.5:3b --offline --size full --no-resume
+kroma-gui --host 127.0.0.1 --port 8765
+```
+
+Use these run commands with an empty matching checkpoint. Repeating an identical run with `--no-resume` can mix old and new predictions in the export. The GUI opens at [http://127.0.0.1:8765/](http://127.0.0.1:8765/). It offers model and dataset selection, matching controls, live progress, detailed decisions, evaluation metrics, and CSV export. [Run isolation and checkpoint behavior](REPRODUCTION.md#7-run-the-demonstration)
+
+## 6. Validation status
+
+On 1 December 2026 the suite passed **25 tests on Windows 11 with Python 3.13.16**. It uses test doubles for SciBERT and Ollama in the matching integration tests. Live Ollama was unreachable on the audited Windows host, so current CLI and GUI model execution remains unverified. The ConceptNet and DBpedia snapshots are empty, and the historical performance tables have no corresponding run files under `5_Build/`. The guide records those tables as historical development evidence. [Reproduction guide](REPRODUCTION.md) · [Technical reference and results](DEVELOPMENT_DOC.md)
