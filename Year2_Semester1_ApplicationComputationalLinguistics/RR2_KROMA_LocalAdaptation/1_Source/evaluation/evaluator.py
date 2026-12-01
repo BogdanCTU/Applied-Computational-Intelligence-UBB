@@ -29,6 +29,8 @@ class CandidateStageMetrics:
     candidate_generation_recall: float
     candidate_generation_recall_in_split: float
     top_k: int
+    benchmark_sample_positives: Optional[int] = None
+    filter_candidates_by_topk: bool = False
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
@@ -91,6 +93,8 @@ def compute_candidate_generation_metrics(
     top_k: int,
     *,
     evaluated_split_positives: Optional[Set[Tuple[str, str]]] = None,
+    benchmark_sample_positives: Optional[int] = None,
+    filter_candidates_by_topk: bool = False,
     full_ontology_candidate_pool_size: int = 0,
     total_evaluated_pairs: Optional[int] = None,
 ) -> CandidateStageMetrics:
@@ -120,6 +124,8 @@ def compute_candidate_generation_metrics(
         candidate_generation_recall=round(recall_full, 6),
         candidate_generation_recall_in_split=round(recall_split, 6),
         top_k=top_k,
+        benchmark_sample_positives=benchmark_sample_positives,
+        filter_candidates_by_topk=filter_candidates_by_topk,
     )
 
 

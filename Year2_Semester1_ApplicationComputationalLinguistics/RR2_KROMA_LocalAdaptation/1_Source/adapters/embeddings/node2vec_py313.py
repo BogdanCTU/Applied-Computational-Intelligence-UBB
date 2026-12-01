@@ -1,18 +1,19 @@
 """Python 3.13-compatible Node2Vec implementation (Grover & Leskovec, 2016).
 
-Used as a faithful fallback when upstream `node2vec` / `gensim` cannot be
-installed on Python 3.13 (due to `gensim`'s `numpy<2.0` constraint).
-Implements second-order biased random walks (return parameter `p`, in-out
-parameter `q`) and Skip-Gram with negative sampling in PyTorch, exposing a
-`.wv[str(node)]` and `.vector_size` interface compatible with `gensim`.
+Used as a faithful Python 3.13 replacement when upstream `node2vec` / `gensim`
+cannot be installed due to `gensim`'s `numpy<2.0` constraint. Implements
+second-order biased random walks (return parameter `p`, in-out parameter `q`)
+and Skip-Gram with negative sampling in PyTorch, exposing a `.wv[str(node)]`
+and `.vector_size` interface compatible with `gensim`.
 """
 
 from __future__ import annotations
 
-import math
+import bisect
+import itertools
 import random
 from collections import Counter
-from typing import Dict, List, Sequence, Tuple
+from typing import Dict, List, Tuple
 
 import networkx as nx
 import numpy as np
@@ -43,14 +44,17 @@ class _Node2VecModel:
         self.vector_size = vector_size
 
 
-def _sample_from_probs(probs: List[float], rng: random.Random) -> int:
-    r = rng.random()
-    cum = 0.0
-    for idx, p in enumerate(probs):
-        cum += p
-        if r <= cum:
-            return idx
-    return len(probs) - 1
+def _sample_cdf(cdf: List[float], rng: random.Random) -> int:
+    idx = bisect.bisect_left(cdf, rng.random())
+    return idx if idx < len(cdf) else len(cdf) - 1
+
+
+def _build_cdf(weights: List[float]) -> List[float]:
+    total = sum(weights)
+    if total <= 0:
+        n = len(weights)
+        return list(itertools.accumulate([1.0 / n] * n))
+    return list(itertools.accumulate(w / total for w in weights))
 
 
 class _SkipGramNS(nn.Module):
@@ -110,55 +114,65 @@ class Node2Vec:
         self._neighbor_sets: Dict[object, set] = {
             n: set(nbrs) for n, nbrs in self._neighbors.items()
         }
+        self._first_cdfs: Dict[object, List[float]] = {}
+        for n, nbrs in self._neighbors.items():
+            if nbrs:
+                weights = [self._edge_weight(n, dst) for dst in nbrs]
+                self._first_cdfs[n] = _build_cdf(weights)
+        self._second_cdf_cache: Dict[Tuple[object, object], List[float]] = {}
         self.walks = self._generate_walks()
 
     def _edge_weight(self, u: object, v: object) -> float:
         data = self.graph.get_edge_data(u, v) or {}
         return float(data.get("weight", 1.0))
 
-    def _next_step_probs(self, prev_node: object, curr_node: object) -> Tuple[List[object], List[float]]:
+    def _next_step_cdf(self, prev_node: object, curr_node: object) -> Tuple[List[object], List[float]]:
         nbrs = self._neighbors.get(curr_node, [])
         if not nbrs:
             return [], []
+        key = (prev_node, curr_node)
+        cached = self._second_cdf_cache.get(key)
+        if cached is not None:
+            return nbrs, cached
+
         prev_nbrs = self._neighbor_sets.get(prev_node, set())
+        inv_p = 1.0 / max(self.p, 1e-9)
+        inv_q = 1.0 / max(self.q, 1e-9)
         weights: List[float] = []
         for dst in nbrs:
             w = self._edge_weight(curr_node, dst)
             if dst == prev_node:
-                weights.append(w / max(self.p, 1e-9))
+                weights.append(w * inv_p)
             elif dst in prev_nbrs:
                 weights.append(w)
             else:
-                weights.append(w / max(self.q, 1e-9))
-        total = sum(weights)
-        if total <= 0:
-            probs = [1.0 / len(nbrs)] * len(nbrs)
-        else:
-            probs = [w / total for w in weights]
-        return nbrs, probs
+                weights.append(w * inv_q)
+        cdf = _build_cdf(weights)
+        self._second_cdf_cache[key] = cdf
+        return nbrs, cdf
 
     def _walk_from(self, start: object) -> List[str]:
+        if not self._neighbors.get(start):
+            return [str(start)]
         walk = [start]
         while len(walk) < self.walk_length:
             curr = walk[-1]
-            nbrs = self._neighbors.get(curr, [])
+            nbrs = self._neighbors.get(curr)
             if not nbrs:
                 break
             if len(walk) == 1:
-                weights = [self._edge_weight(curr, dst) for dst in nbrs]
-                tot = sum(weights)
-                probs = [w / tot for w in weights] if tot > 0 else [1.0 / len(nbrs)] * len(nbrs)
-                walk.append(nbrs[_sample_from_probs(probs, self._rng)])
+                walk.append(nbrs[_sample_cdf(self._first_cdfs[curr], self._rng)])
             else:
-                prev = walk[-2]
-                cands, probs = self._next_step_probs(prev, curr)
+                cands, cdf = self._next_step_cdf(walk[-2], curr)
                 if not cands:
                     break
-                walk.append(cands[_sample_from_probs(probs, self._rng)])
+                walk.append(cands[_sample_cdf(cdf, self._rng)])
         return [str(n) for n in walk]
 
     def _generate_walks(self) -> List[List[str]]:
         nodes = sorted(self.graph.nodes(), key=lambda x: str(x))
+        if not nodes:
+            return []
         walks: List[List[str]] = []
         for _ in range(self.num_walks):
             shuffled = list(nodes)
@@ -191,8 +205,12 @@ class Node2Vec:
         pairs_center: List[int] = []
         pairs_context: List[int] = []
         for walk in self.walks:
+            if len(walk) < 2:
+                continue
             ids = [stoi[tok] for tok in walk if tok in stoi]
             n = len(ids)
+            if n < 2:
+                continue
             for i, c_id in enumerate(ids):
                 left = max(0, i - window)
                 right = min(n, i + window + 1)
@@ -209,10 +227,11 @@ class Node2Vec:
             contexts_t = torch.tensor(pairs_context, dtype=torch.long)
             optimizer = torch.optim.Adam(model.parameters(), lr=lr)
             total_pairs = centers_t.size(0)
+            eff_batch = max(batch_size, min(4096, total_pairs // 16 or batch_size))
             for _ in range(max(1, epochs)):
                 perm = torch.randperm(total_pairs)
-                for start in range(0, total_pairs, batch_size):
-                    idx = perm[start : start + batch_size]
+                for start in range(0, total_pairs, eff_batch):
+                    idx = perm[start : start + eff_batch]
                     c_batch = centers_t[idx]
                     ctx_batch = contexts_t[idx]
                     negs = torch.multinomial(

@@ -1,0 +1,41 @@
+source,source_label,source_uri,target,target_label,target_uri,Relation
+MA_0000742,lymph node follicle,http://mouse.owl#MA_0000742,NCI_C49586,Lymph_Node_Lymphoid_Follicle,http://human.owl#NCI_C49586,1
+MA_0000742,lymph node follicle,http://mouse.owl#MA_0000742,NCI_C12745,Lymph_Node,http://human.owl#NCI_C12745,0
+MA_0000366,liver parenchyma,http://mouse.owl#MA_0000366,NCI_C32735,Hepatic_Tissue,http://human.owl#NCI_C32735,1
+MA_0000366,liver parenchyma,http://mouse.owl#MA_0000366,NCI_C12432,Spleen,http://human.owl#NCI_C12432,0
+MA_0001840,bronchus smooth muscle,http://mouse.owl#MA_0001840,NCI_C49213,Bronchus_Smooth_Muscle_Tissue,http://human.owl#NCI_C49213,1
+MA_0001840,bronchus smooth muscle,http://mouse.owl#MA_0001840,NCI_C33149,Muscularis_Mucosa,http://human.owl#NCI_C33149,0
+MA_0000357,hepatic duct,http://mouse.owl#MA_0000357,NCI_C32730,Hepatic_Duct,http://human.owl#NCI_C32730,1
+MA_0000357,hepatic duct,http://mouse.owl#MA_0000357,NCI_C12298,Retroperitoneum,http://human.owl#NCI_C12298,0
+MA_0002539,sweat,http://mouse.owl#MA_0002539,NCI_C13280,Sweat,http://human.owl#NCI_C13280,1
+MA_0002539,sweat,http://mouse.owl#MA_0002539,NCI_C32705,Hair,http://human.owl#NCI_C32705,0
+MA_0001951,femoral artery,http://mouse.owl#MA_0001951,NCI_C12715,Femoral_Artery,http://human.owl#NCI_C12715,1
+MA_0001951,femoral artery,http://mouse.owl#MA_0001951,NCI_C32354,Common_Femoral_Artery,http://human.owl#NCI_C32354,0
+MA_0002482,orbit,http://mouse.owl#MA_0002482,NCI_C12347,Orbit,http://human.owl#NCI_C12347,1
+MA_0002482,orbit,http://mouse.owl#MA_0002482,NCI_C12737,Iris,http://human.owl#NCI_C12737,0
+MA_0001466,frontal bone,http://mouse.owl#MA_0001466,NCI_C32635,Frontal_Bone,http://human.owl#NCI_C32635,1
+MA_0001466,frontal bone,http://mouse.owl#MA_0001466,NCI_C33117,Middle_Fossa,http://human.owl#NCI_C33117,0
+MA_0001199,tectorial membrane,http://mouse.owl#MA_0001199,NCI_C33740,Tectorial_Membrane,http://human.owl#NCI_C33740,1
+MA_0001199,tectorial membrane,http://mouse.owl#MA_0001199,NCI_C13179,Basilar_Membrane,http://human.owl#NCI_C13179,0
+MA_0001302,lens anterior epithelium,http://mouse.owl#MA_0001302,NCI_C32108,Anterior_Surface_of_the_Lens,http://human.owl#NCI_C32108,1
+MA_0001302,lens anterior epithelium,http://mouse.owl#MA_0001302,NCI_C13177,Pigment_Epithelium,http://human.owl#NCI_C13177,0
+MA_0002573,axillary artery,http://mouse.owl#MA_0002573,NCI_C32169,Axillary_Artery,http://human.owl#NCI_C32169,1
+MA_0002573,axillary artery,http://mouse.owl#MA_0002573,NCI_C52940,Infraorbital_Artery,http://human.owl#NCI_C52940,0
+MA_0000014,integumental system,http://mouse.owl#MA_0000014,NCI_C12907,Integumentary_System,http://human.owl#NCI_C12907,1
+MA_0000014,integumental system,http://mouse.owl#MA_0000014,NCI_C33154,Myofilament,http://human.owl#NCI_C33154,0
+MA_0001387,proximal phalanx of foot,http://mouse.owl#MA_0001387,NCI_C52785,Proximal_Phalanx_of_Foot,http://human.owl#NCI_C52785,1
+MA_0001387,proximal phalanx of foot,http://mouse.owl#MA_0001387,NCI_C32048,Acromion,http://human.owl#NCI_C32048,0
+MA_0000429,right lung cranial lobe,http://mouse.owl#MA_0000429,NCI_C33023,Upper_Lobe_of_the_Right_Lung,http://human.owl#NCI_C33023,1
+MA_0000429,right lung cranial lobe,http://mouse.owl#MA_0000429,NCI_C33123,Middle_Mediastinum,http://human.owl#NCI_C33123,0
+MA_0000942,auditory cortex,http://mouse.owl#MA_0000942,NCI_C52712,Auditory_Cortex,http://human.owl#NCI_C52712,1
+MA_0000942,auditory cortex,http://mouse.owl#MA_0000942,NCI_C33237,Outer_Plexiform_Layer,http://human.owl#NCI_C33237,0
+MA_0002524,bulbourethral gland secretion,http://mouse.owl#MA_0002524,NCI_C52554,Bulbourethral_Gland_Secretion,http://human.owl#NCI_C52554,1
+MA_0002524,bulbourethral gland secretion,http://mouse.owl#MA_0002524,NCI_C32661,Gastric_Secretion,http://human.owl#NCI_C32661,0
+MA_0002272,buccinator,http://mouse.owl#MA_0002272,NCI_C53150,Buccinator,http://human.owl#NCI_C53150,1
+MA_0002272,buccinator,http://mouse.owl#MA_0002272,NCI_C52893,Cleidocephalic,http://human.owl#NCI_C52893,0
+MA_0002407,nerve plexus,http://mouse.owl#MA_0002407,NCI_C12929,Nerve_Plexus,http://human.owl#NCI_C12929,1
+MA_0002407,nerve plexus,http://mouse.owl#MA_0002407,NCI_C12466,Nerve,http://human.owl#NCI_C12466,0
+MA_0001579,lip skin,http://mouse.owl#MA_0001579,NCI_C12291,Skin_of_the_Lip,http://human.owl#NCI_C12291,1
+MA_0001579,lip skin,http://mouse.owl#MA_0001579,NCI_C32576,Eyelash,http://human.owl#NCI_C32576,0
+MA_0001639,right hepatic duct,http://mouse.owl#MA_0001639,NCI_C33476,Right_Hepatic_Duct,http://human.owl#NCI_C33476,1
+MA_0001639,right hepatic duct,http://mouse.owl#MA_0001639,NCI_C12298,Retroperitoneum,http://human.owl#NCI_C12298,0

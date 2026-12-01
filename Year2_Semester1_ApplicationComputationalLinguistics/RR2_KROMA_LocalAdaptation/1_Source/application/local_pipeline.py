@@ -1,4 +1,4 @@
-"""Full 14-step local LLM ontology matching pipeline (leakage-free protocol)."""
+"""End-to-end KROMA ontology matching pipeline with local Ollama execution (<=4B) and zero leakage."""
 
 from __future__ import annotations
 
@@ -14,17 +14,37 @@ from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
 import numpy as np
 
-from ..core.embeddings import compute_combined_embeddings
+from ..core.embeddings import (
+    build_graph,
+    combine_embeddings,
+    get_structural_embeddings,
+    train_node2vec,
+)
 from ..core.loader import CsvAlignmentLoader
 from ..core.providers import create_embedding_model, create_inference_model
-from ..core.refinement import compute_node_ranks, merge_graphs, offline_refine, online_refine
+from ..core.query_engine import RetrievalStatusTracker, configure_retrieval_caches
+from ..core.refinement import (
+    compute_node_ranks,
+    merge_graphs,
+    offline_refine_with_partition,
+    online_refine,
+    propagate_ranks_through_partition,
+)
 from ..core.runtime import MetricsListener, timed
 from ..core.vector_store import VectorStore
 
 from ..adapters import embeddings as _emb_reg  # noqa: F401
 from ..adapters import ollama as _ollama_reg  # noqa: F401
-from ..adapters.embeddings.cache import CachedEmbeddingModel
-from ..adapters.ollama.metadata import fetch_ollama_model_metadata, verify_model_parameter_limit
+from ..adapters.embeddings.cache import (
+    CachedEmbeddingModel,
+    CachedStructuralEmbeddings,
+    compute_graph_cache_key,
+)
+from ..adapters.ollama.metadata import (
+    fetch_ollama_model_metadata,
+    fetch_ollama_version,
+    verify_model_parameter_limit,
+)
 from ..agents.matcher import MatchDecision, evaluate_pair_debate, evaluate_pair_single
 from ..agents.retrieval import (
     ConceptContext,
@@ -46,6 +66,7 @@ from .data_splits import (
     PairRecord,
     create_stratified_partitions,
     load_external_demonstrations,
+    select_independent_demonstrations,
     validate_partition_isolation,
 )
 from .experiment_manager import (
@@ -54,6 +75,16 @@ from .experiment_manager import (
     compute_prompt_sha256,
     compute_source_tree_sha256,
 )
+
+EVAL_SIZE_FRACTIONS: Dict[str, float] = {
+    "xsmall": 0.2,
+    "small": 0.4,
+    "medium": 0.6,
+    "large": 0.8,
+    "full": 1.0,
+}
+
+UPSTREAM_REFERENCE_SHA256 = "72e155d923e5f5b868330ef13c93379cc6877d2b5aeae2d1b6e6566a9a0e890d"
 
 
 def _load_taxonomy_edges(
@@ -150,8 +181,39 @@ def _refined_equivalence_context(
     return "\n".join(hints)
 
 
+def _load_demonstration_pool_pairs(csv_path: str | Path) -> Tuple[List[LabeledPair], Dict[str, str], Dict[str, str]]:
+    """Load `demonstration_pool.csv` as `LabeledPair` records plus label maps."""
+    path = Path(csv_path)
+    if not path.exists():
+        raise FileNotFoundError(f"External demonstrations CSV not found: {csv_path}")
+    pairs: List[LabeledPair] = []
+    src_lbls: Dict[str, str] = {}
+    tgt_lbls: Dict[str, str] = {}
+    with path.open("r", encoding="utf-8") as handle:
+        for row in csv.DictReader(handle):
+            sc = row.get("source", "").strip()
+            tc = row.get("target", "").strip()
+            su = row.get("source_uri", sc).strip()
+            tu = row.get("target_uri", tc).strip()
+            sl = row.get("source_label", sc).strip()
+            tl = row.get("target_label", tc).strip()
+            rel = int(str(row.get("Relation", row.get("relation", "0"))).strip() == "1")
+            if not sc or not tc:
+                continue
+            src_lbls[sc] = sl or sc
+            tgt_lbls[tc] = tl or tc
+            pairs.append(
+                LabeledPair(
+                    pair=PairRecord(source=sc, source_uri=su, target=tc, target_uri=tu),
+                    relation=rel,
+                    provenance=str(path),
+                )
+            )
+    return pairs, src_lbls, tgt_lbls
+
+
 class LocalKromaPipeline:
-    """Executes and tracks the leakage-free 14-step KROMA pipeline."""
+    """Executes and tracks the restored local KROMA ontology matching pipeline."""
 
     def __init__(
         self,
@@ -184,12 +246,30 @@ class LocalKromaPipeline:
         if self._progress is not None:
             self._progress(stage, current, total)
 
+    def _validate_protocol_guardrails(self) -> None:
+        if self.config.eval_size not in EVAL_SIZE_FRACTIONS:
+            raise ValueError(
+                f"Unsupported eval_size '{self.config.eval_size}'. Valid: {sorted(EVAL_SIZE_FRACTIONS)}"
+            )
+        if self.config.dataset.benchmark_protocol == "kroma_original" and not self.config.allow_non_primary_threshold:
+            if self.config.calibration_protocol != "fixed_reference":
+                raise ValueError(
+                    "Primary restored KROMA protocol forbids adaptive calibration "
+                    f"(got calibration_protocol='{self.config.calibration_protocol}')."
+                )
+            if abs(float(self.config.confidence_threshold) - 8.5) > 1e-9:
+                raise ValueError(
+                    "Primary restored KROMA protocol enforces fixed confidence_threshold=8.5 "
+                    f"(got {self.config.confidence_threshold}). Set allow_non_primary_threshold=True for diagnostic runs."
+                )
+
     def _build_llm(self, llm_cfg: LLMConfig) -> Tuple[Any, Dict[str, Any]]:
         meta_dict: Dict[str, Any] = {
             "provider": llm_cfg.provider,
             "model": llm_cfg.model,
             "endpoint": llm_cfg.endpoint,
         }
+        ollama_version: Optional[str] = None
         if llm_cfg.provider == "ollama":
             meta = fetch_ollama_model_metadata(
                 llm_cfg.model,
@@ -198,8 +278,11 @@ class LocalKromaPipeline:
             )
             if llm_cfg.max_parameters is not None:
                 verify_model_parameter_limit(meta, max_parameters=llm_cfg.max_parameters, require_known=True)
+            ollama_version = fetch_ollama_version(llm_cfg.endpoint, timeout=5)
             meta_dict = meta.to_dict()
+            meta_dict["ollama_version"] = ollama_version
 
+        use_format_json = False if self.config.schema_mode == "xml_tags" else bool(llm_cfg.format_json)
         model = create_inference_model(
             llm_cfg.provider,
             llm_cfg.model,
@@ -210,14 +293,14 @@ class LocalKromaPipeline:
             timeout=llm_cfg.timeout,
             max_retries=llm_cfg.max_retries,
             extra_options={
-                "format_json": llm_cfg.format_json,
+                "format_json": use_format_json,
                 "think": llm_cfg.think,
                 "seed": llm_cfg.seed,
                 "verify_max_parameters": llm_cfg.max_parameters,
             },
         )
         if llm_cfg.provider == "ollama" and hasattr(model.provider, "format_json"):
-            model.provider.format_json = llm_cfg.format_json
+            model.provider.format_json = use_format_json
             model.provider.think = llm_cfg.think
             model.provider.seed = llm_cfg.seed
             model.provider.max_output_tokens = llm_cfg.max_output_tokens
@@ -233,10 +316,13 @@ class LocalKromaPipeline:
             emb_cfg.model,
             host_url=emb_cfg.endpoint,
         )
+        cache_ver = "kroma_restored_v1" if self.config.dataset.benchmark_protocol == "kroma_original" else "legacy"
         return CachedEmbeddingModel(
             raw_embedder,
             model_name=f"{emb_cfg.provider}__{emb_cfg.model}",
             cache_dir=emb_cfg.cache_dir,
+            cache_version=cache_ver,
+            metadata={"text_input_mode": emb_cfg.text_input_mode},
         )
 
     def execute(self) -> Dict[str, Any]:
@@ -252,6 +338,7 @@ class LocalKromaPipeline:
 
     def _execute_impl(self) -> Dict[str, Any]:
         started_wall = time.perf_counter()
+        self._validate_protocol_guardrails()
 
         # 1. Verify and instantiate LLM(s) and embedder
         model_metadata_list: List[Dict[str, Any]] = []
@@ -277,7 +364,7 @@ class LocalKromaPipeline:
         self.manager.save_model_metadata(model_metadata_list)
         embedder = self._build_embedder()
 
-        # 2. Load alignment CSV and optional ontology DAG taxonomies
+        # 2. Load alignment CSV, optional full reference CSV, and ontology DAG taxonomies
         self._emit_progress("loading_dataset", 0, 0)
         ds = self.config.dataset
         align_path = Path(ds.alignment_csv)
@@ -309,7 +396,7 @@ class LocalKromaPipeline:
             if t_uri:
                 tgt_uris.setdefault(t_code, t_uri)
 
-        # 3. Construct full reference set & deterministic train/cal/test partitions
+        # 3. Construct reference sets & deterministic partitions (zero test-label leakage)
         all_labeled_pairs: List[LabeledPair] = [
             LabeledPair(
                 pair=PairRecord(source=s[0], source_uri=s[1], target=t[0], target_uri=t[1]),
@@ -318,9 +405,16 @@ class LocalKromaPipeline:
             )
             for s, t, lbl in raw_alignments
         ]
-        full_reference_positives: Set[Tuple[str, str]] = {
+        benchmark_sample_positives: Set[Tuple[str, str]] = {
             lp.pair_id for lp in all_labeled_pairs if lp.relation == 1
         }
+        full_reference_positives: Set[Tuple[str, str]] = set(benchmark_sample_positives)
+        if ds.reference_alignments_csv and Path(ds.reference_alignments_csv).exists():
+            ref_loader = CsvAlignmentLoader([ds.reference_alignments_csv], dataset="generic")
+            _, _, ref_rows = ref_loader.load()
+            full_reference_positives = {
+                (s[0], t[0]) for s, t, lbl in ref_rows if str(lbl).strip() == "1"
+            }
 
         # Apply optional deterministic sample_sz cap before partitioning if configured < full set
         pos_pool = sorted([lp for lp in all_labeled_pairs if lp.relation == 1], key=lambda x: x.pair_id)
@@ -331,6 +425,11 @@ class LocalKromaPipeline:
         if len(neg_pool) > ds.sample_sz:
             neg_pool = rng_sample.sample(neg_pool, ds.sample_sz)
         working_pool = pos_pool + neg_pool
+
+        frac = EVAL_SIZE_FRACTIONS[self.config.eval_size]
+        if frac < 1.0 and len(working_pool) > 1:
+            limit = max(1, int(len(working_pool) * frac))
+            working_pool = rng_sample.sample(sorted(working_pool, key=lambda x: x.pair_id), limit)
 
         train_split, cal_split, test_split, split_manifest = create_stratified_partitions(
             working_pool,
@@ -359,26 +458,52 @@ class LocalKromaPipeline:
         }
         for node in all_graph_nodes:
             compressed_graph.setdefault(node, set())
-        rank_attr_map = compute_node_ranks(compressed_graph)
+        raw_ranks = compute_node_ranks(compressed_graph)
+        rank_attr_map = dict(raw_ranks)
         equiv_classes: Dict[str, str] = {n: n for n in all_graph_nodes}
         pre_refinement_state = _graph_summary(compressed_graph, equiv_classes)
         refinement_invocations = {"offline": 0, "online": 0}
         refinement_affected_pairs = 0
 
         if self.config.enable_refinement:
-            timed(self.listener, "offline_refinement")(offline_refine)(
-                adj={k: list(v) for k, v in compressed_graph.items()},
-                rank_attr=rank_attr_map,
+            refined_init, rep_map_init = timed(self.listener, "offline_refinement")(offline_refine_with_partition)(
+                {k: list(v) for k, v in compressed_graph.items()},
+                rank_attr_map,
             )
+            collapsed_ranks = compute_node_ranks({k: set(v) for k, v in refined_init.items()})
+            rank_attr_map = propagate_ranks_through_partition(collapsed_ranks, rep_map_init, rank_attr_map)
             refinement_invocations["offline"] += 1
 
-        # 5. Load dictionaries and enrich 2-hop + external context (label-free!)
+        # 5. Load dictionaries and enrich context via restored KROMA query_engine (label-free!)
         t_ret_start = time.perf_counter()
         dictionaries: Dict[str, Dict[str, Dict[str, List[str]]]] = {}
         if self.config.enable_knowledge_retrieval:
             for dict_key, dict_path in ds.dictionaries.items():
                 if Path(dict_path).exists():
                     dictionaries[dict_key] = load_extended_dictionary(dict_path)
+                    # Register all dictionary keys onto contexts cleanly; populate labels from dict
+                    for c_code, rec in dictionaries[dict_key].items():
+                        lbls = rec.get("labels") or []
+                        if lbls:
+                            if dict_key in ("src", "bio_src", "mouse", "ncit", "envo", "mi2", "yago", "nell"):
+                                src_labels.setdefault(c_code, lbls[0])
+                            if dict_key in ("tgt", "bio_tgt", "human", "doid", "sweet", "matonto", "wikidata", "dbpedia"):
+                                tgt_labels.setdefault(c_code, lbls[0])
+                        src_tax_adj.setdefault(c_code, set()) if dict_key in ("src", "bio_src", "mouse", "ncit", "envo", "mi2", "yago", "nell") else None
+                        tgt_tax_adj.setdefault(c_code, set()) if dict_key in ("tgt", "bio_tgt", "human", "doid", "sweet", "matonto", "wikidata", "dbpedia") else None
+
+        if self.config.enable_knowledge_retrieval and self.config.enable_external_retrieval:
+            configure_retrieval_caches(
+                self.config.retrieval_cache_dir,
+                embedder=embedder,
+                reset_circuits=True,
+            )
+
+        retrieval_tracker = RetrievalStatusTracker(
+            requested_options=list(ds.query_options),
+            enabled=self.config.enable_knowledge_retrieval,
+            external_enabled=self.config.enable_external_retrieval,
+        )
 
         src_parents_map, src_children_map = build_bidirectional_adjacency(
             (p, c) for p, cs in src_tax_adj.items() for c in cs
@@ -389,75 +514,157 @@ class LocalKromaPipeline:
 
         src_ids = sorted(src_tax_adj.keys())
         tgt_ids = sorted(tgt_tax_adj.keys())
+        eval_src_nodes = {p.source for p in cal_unlabeled} | {p.source for p in test_unlabeled}
+        eval_tgt_nodes = {p.target for p in cal_unlabeled} | {p.target for p in test_unlabeled}
+        lazy_non_eval = self.config.embeddings.text_input_mode == "upstream_label"
+
+        def _lightweight_context(
+            cid: str, uri: str, code_to_label: Dict[str, str], dict_opts: List[str]
+        ) -> ConceptContext:
+            lbl = code_to_label.get(cid, "")
+            if not lbl:
+                for opt in dict_opts:
+                    rec = (dictionaries.get(opt) or {}).get(cid)
+                    if rec and rec.get("labels"):
+                        lbl = str(rec["labels"][0]).strip()
+                        break
+            return ConceptContext(code=cid, uri=uri, labels=[lbl or cid])
 
         src_contexts: Dict[str, ConceptContext] = {
-            cid: enrich_concept_context(
-                code=cid,
-                uri=src_uris.get(cid, ""),
-                parents_map=src_parents_map,
-                children_map=src_children_map,
-                dictionary=dictionaries,
-                query_options=ds.query_options,
-                code_to_label=src_labels,
-                enable_knowledge_retrieval=self.config.enable_knowledge_retrieval,
+            cid: (
+                enrich_concept_context(
+                    code=cid,
+                    uri=src_uris.get(cid, ""),
+                    parents_map=src_parents_map,
+                    children_map=src_children_map,
+                    dictionary=dictionaries,
+                    query_options=ds.query_options,
+                    code_to_label=src_labels,
+                    enable_knowledge_retrieval=self.config.enable_knowledge_retrieval,
+                    allow_external=self.config.enable_external_retrieval,
+                    tracker=retrieval_tracker,
+                )
+                if (not lazy_non_eval or cid in eval_src_nodes)
+                else _lightweight_context(cid, src_uris.get(cid, ""), src_labels, ds.query_options)
             )
             for cid in src_ids
         }
         tgt_contexts: Dict[str, ConceptContext] = {
-            cid: enrich_concept_context(
-                code=cid,
-                uri=tgt_uris.get(cid, ""),
-                parents_map=tgt_parents_map,
-                children_map=tgt_children_map,
-                dictionary=dictionaries,
-                query_options=ds.query_options,
-                code_to_label=tgt_labels,
-                enable_knowledge_retrieval=self.config.enable_knowledge_retrieval,
+            cid: (
+                enrich_concept_context(
+                    code=cid,
+                    uri=tgt_uris.get(cid, ""),
+                    parents_map=tgt_parents_map,
+                    children_map=tgt_children_map,
+                    dictionary=dictionaries,
+                    query_options=ds.query_options,
+                    code_to_label=tgt_labels,
+                    enable_knowledge_retrieval=self.config.enable_knowledge_retrieval,
+                    allow_external=self.config.enable_external_retrieval,
+                    tracker=retrieval_tracker,
+                )
+                if (not lazy_non_eval or cid in eval_tgt_nodes)
+                else _lightweight_context(cid, tgt_uris.get(cid, ""), tgt_labels, ds.query_options)
             )
             for cid in tgt_ids
         }
         self.listener.add_timing("retrieval", time.perf_counter() - t_ret_start)
 
-        # Build static demonstrations strictly from designated train/external source (NEVER eval/cal)
+        # Build static demonstrations strictly from independent train/external pool (NEVER eval/cal)
         static_demonstrations: List[Tuple[str, str, int, Optional[float]]] = []
         demo_provenance = "zero_shot"
         demo_pair_ids: Set[Tuple[str, str]] = set()
-        if self.config.demonstrations_csv:
-            static_demonstrations, demo_pair_ids = load_external_demonstrations(
-                self.config.demonstrations_csv,
+        demo_audit: Dict[str, Any] = {
+            "requested_count": self.config.n_shot_demo,
+            "actual_count": 0,
+            "positive_count": 0,
+            "negative_count": 0,
+            "entity_overlap_sources": 0,
+            "entity_overlap_targets": 0,
+            "pair_overlap_count": 0,
+            "demo_pair_ids": [],
+        }
+        forbidden_srcs = {p.source for p in cal_unlabeled} | {p.source for p in test_unlabeled}
+        forbidden_tgts = {p.target for p in cal_unlabeled} | {p.target for p in test_unlabeled}
+        src_ctx_lbls = {k: (v.labels[0] if v.labels else k) for k, v in src_contexts.items()}
+        tgt_ctx_lbls = {k: (v.labels[0] if v.labels else k) for k, v in tgt_contexts.items()}
+
+        if self.config.demonstrations_csv and self.config.n_shot_demo > 0:
+            demo_pool_pairs, d_src_lbls, d_tgt_lbls = _load_demonstration_pool_pairs(self.config.demonstrations_csv)
+            # Enforce overlap check strictly via load_external_demonstrations semantics
+            for lp in demo_pool_pairs:
+                if lp.pair_id in (cal_ids | test_ids):
+                    raise DataLeakageError(
+                        f"External demonstration pair {lp.pair_id} overlaps calibration/test evaluation data."
+                    )
+            merged_src_lbls = {**d_src_lbls, **src_ctx_lbls}
+            merged_tgt_lbls = {**d_tgt_lbls, **tgt_ctx_lbls}
+            static_demonstrations, demo_pair_ids, demo_audit = select_independent_demonstrations(
+                demo_pool_pairs,
                 forbidden_pair_ids=cal_ids | test_ids,
+                forbidden_source_ids=forbidden_srcs,
+                forbidden_target_ids=forbidden_tgts,
+                n_shot=self.config.n_shot_demo,
+                seed=self.config.seed,
+                code_to_label_src=merged_src_lbls,
+                code_to_label_tgt=merged_tgt_lbls,
             )
-            static_demonstrations = static_demonstrations[: self.config.n_shot_demo]
-            demo_provenance = f"external_csv:{self.config.demonstrations_csv}"
+            demo_provenance = f"external_pool:{self.config.demonstrations_csv}"
+        elif self.config.demonstrations_csv:
+            # Even when n_shot_demo == 0, still validate no overlap if explicitly provided
+            load_external_demonstrations(self.config.demonstrations_csv, forbidden_pair_ids=cal_ids | test_ids)
         elif train_split and self.config.n_shot_demo > 0:
-            tr_pos = [lp for lp in train_split if lp.relation == 1]
-            tr_neg = [lp for lp in train_split if lp.relation == 0]
-            chosen: List[LabeledPair] = []
-            for idx in range(self.config.n_shot_demo):
-                if idx % 2 == 0 and tr_pos:
-                    chosen.append(tr_pos.pop(0))
-                elif tr_neg:
-                    chosen.append(tr_neg.pop(0))
-                elif tr_pos:
-                    chosen.append(tr_pos.pop(0))
-            for lp in chosen:
-                s_lbl = src_contexts[lp.pair.source].labels[0] if lp.pair.source in src_contexts else lp.pair.source
-                t_lbl = tgt_contexts[lp.pair.target].labels[0] if lp.pair.target in tgt_contexts else lp.pair.target
-                static_demonstrations.append((s_lbl, t_lbl, lp.relation, None))
-                demo_pair_ids.add(lp.pair_id)
+            static_demonstrations, demo_pair_ids, demo_audit = select_independent_demonstrations(
+                train_split,
+                forbidden_pair_ids=cal_ids | test_ids,
+                forbidden_source_ids=forbidden_srcs,
+                forbidden_target_ids=forbidden_tgts,
+                n_shot=self.config.n_shot_demo,
+                seed=self.config.seed,
+                code_to_label_src=src_ctx_lbls,
+                code_to_label_tgt=tgt_ctx_lbls,
+            )
             demo_provenance = f"stratified_train_split:{split_manifest.split_id}"
 
         validate_partition_isolation(demo_pair_ids, cal_ids, test_ids)
 
+        retrieval_summary = retrieval_tracker.to_dict()
         provenance = {
+            "upstream_reference_sha256": UPSTREAM_REFERENCE_SHA256,
             "source_tree_sha256": compute_source_tree_sha256(),
             "prompt_sha256": compute_prompt_sha256(self.config.prompt_variant, self.config.schema_mode),
+            "benchmark_protocol": ds.benchmark_protocol,
+            "eval_size": self.config.eval_size,
             "demo_provenance": demo_provenance,
             "demo_count": len(static_demonstrations),
+            "demo_audit": demo_audit,
+            "retrieval_completeness": retrieval_summary,
             "split_id": split_manifest.split_id,
             "split_manifest_sha256": split_manifest.manifest_sha256,
             "calibration_protocol": self.config.calibration_protocol,
+            "decoding_params": {
+                "temperature": self.config.llm.temperature,
+                "seed": self.config.llm.seed,
+                "num_ctx": self.config.llm.num_ctx,
+                "max_output_tokens": self.config.llm.max_output_tokens,
+                "format_json": False if self.config.schema_mode == "xml_tags" else self.config.llm.format_json,
+                "think": self.config.llm.think,
+                "reasoning": self.config.reasoning,
+            },
+            "node2vec_params": {
+                "dimensions": self.config.embeddings.node2vec_dimensions,
+                "walk_length": self.config.embeddings.node2vec_walk_length,
+                "num_walks": self.config.embeddings.node2vec_num_walks,
+                "p": self.config.embeddings.node2vec_p,
+                "q": self.config.embeddings.node2vec_q,
+                "window": self.config.embeddings.node2vec_window,
+                "min_count": self.config.embeddings.node2vec_min_count,
+                "epochs": self.config.embeddings.node2vec_epochs,
+                "text_input_mode": self.config.embeddings.text_input_mode,
+                "combine_method": self.config.embeddings.combine_method,
+            },
             "refinement_enabled": self.config.enable_refinement,
+            "defer_rank_inversion": self.config.defer_rank_inversion,
             "offline_refine_every": self.config.offline_refine_every,
             "debate_tie_policy": self.config.debate_tie_policy,
             "seed": self.config.seed,
@@ -467,19 +674,25 @@ class LocalKromaPipeline:
             "alignment_csv": str(align_path),
             "alignment_sha256": _file_sha256(align_path),
             "total_raw_alignments": len(raw_alignments),
+            "benchmark_sample_positives": len(benchmark_sample_positives),
             "full_reference_positives": len(full_reference_positives),
             "source_nodes": len(src_tax_adj),
             "target_nodes": len(tgt_tax_adj),
         }
         self.manager.save_config_snapshot(self.config.to_dict(), fingerprint, provenance=provenance)
-        self.manager.log_event("pipeline_started", **fingerprint, demo_provenance=demo_provenance)
+        self.manager.log_event(
+            "pipeline_started",
+            **fingerprint,
+            demo_provenance=demo_provenance,
+            retrieval_coverage=retrieval_summary["coverage_status"],
+        )
 
         # 6. Textual embeddings + Node2Vec structural embeddings -> joint vectors
         self._emit_progress("generating_embeddings", 0, len(src_ids) + len(tgt_ids))
         t_emb_start = time.perf_counter()
         emb_cfg = self.config.embeddings
-        src_texts = [src_contexts[cid].ground_set_text() for cid in src_ids]
-        tgt_texts = [tgt_contexts[cid].ground_set_text() for cid in tgt_ids]
+        src_texts = [src_contexts[cid].ground_set_text(emb_cfg.text_input_mode) for cid in src_ids]
+        tgt_texts = [tgt_contexts[cid].ground_set_text(emb_cfg.text_input_mode) for cid in tgt_ids]
         src_text_embs = np.asarray(embedder.encode(src_texts), dtype=np.float32)
         tgt_text_embs = np.asarray(embedder.encode(tgt_texts), dtype=np.float32)
 
@@ -489,40 +702,73 @@ class LocalKromaPipeline:
             "num_walks": emb_cfg.node2vec_num_walks,
             "p": emb_cfg.node2vec_p,
             "q": emb_cfg.node2vec_q,
+            "window": emb_cfg.node2vec_window,
+            "min_count": emb_cfg.node2vec_min_count,
+            "epochs": emb_cfg.node2vec_epochs,
             "workers": emb_cfg.node2vec_workers,
             "seed": self.config.seed,
         }
-        src_joint = compute_combined_embeddings(
-            adj_dict=compressed_graph,
-            node_keys=src_ids,
-            text_embs=src_text_embs,
-            n2v_kwargs=n2v_kwargs,
-            combine_method=emb_cfg.combine_method,
-            alpha=emb_cfg.alpha,
+
+        # Compute Node2Vec once on merged compressed_graph (with optional disk cache)
+        struct_cache = (
+            CachedStructuralEmbeddings(emb_cfg.struct_cache_dir)
+            if emb_cfg.struct_cache_dir
+            else None
         )
-        tgt_joint = compute_combined_embeddings(
-            adj_dict=compressed_graph,
-            node_keys=tgt_ids,
-            text_embs=tgt_text_embs,
-            n2v_kwargs=n2v_kwargs,
-            combine_method=emb_cfg.combine_method,
-            alpha=emb_cfg.alpha,
+        struct_key = compute_graph_cache_key(compressed_graph, n2v_kwargs) if struct_cache else None
+        all_keys = src_ids + tgt_ids
+        cached_all = (
+            struct_cache.load(struct_key, all_keys, emb_cfg.node2vec_dimensions)
+            if struct_cache and struct_key
+            else None
         )
+        if cached_all is not None:
+            src_struct = cached_all[: len(src_ids)]
+            tgt_struct = cached_all[len(src_ids) :]
+        else:
+            merged_nx = build_graph(compressed_graph)
+            n2v_model = train_node2vec(merged_nx, **n2v_kwargs)
+            src_struct = get_structural_embeddings(n2v_model, src_ids)
+            tgt_struct = get_structural_embeddings(n2v_model, tgt_ids)
+            if struct_cache and struct_key:
+                node_vecs: Dict[str, np.ndarray] = {}
+                for nk in sorted(set(str(x) for x in merged_nx.nodes()) | set(str(x) for x in all_keys)):
+                    try:
+                        node_vecs[nk] = np.asarray(n2v_model.wv[nk], dtype=np.float32)
+                    except KeyError:
+                        pass
+                struct_cache.save(struct_key, node_vecs, emb_cfg.node2vec_dimensions)
+
+        src_joint = combine_embeddings(src_text_embs, src_struct, method=emb_cfg.combine_method, alpha=emb_cfg.alpha)
+        tgt_joint = combine_embeddings(tgt_text_embs, tgt_struct, method=emb_cfg.combine_method, alpha=emb_cfg.alpha)
 
         src_vec_map = {cid: src_joint[i] for i, cid in enumerate(src_ids)}
         tgt_vec_map = {cid: tgt_joint[i] for i, cid in enumerate(tgt_ids)}
 
-        src_store = VectorStore()
-        tgt_store = VectorStore()
-        src_store.add(src_ids, src_joint)
-        tgt_store.add(tgt_ids, tgt_joint)
+        # Upstream KROMA builds RAG stores from non-eval pool (pool_src, pool_tgt)
+        eval_src_codes = {p.source for p in test_unlabeled} | {p.source for p in cal_unlabeled}
+        eval_tgt_codes = {p.target for p in test_unlabeled} | {p.target for p in cal_unlabeled}
+        if ds.benchmark_protocol == "kroma_original":
+            rag_src_ids = [k for k in src_ids if k not in eval_src_codes] or src_ids
+            rag_tgt_ids = [k for k in tgt_ids if k not in eval_tgt_codes] or tgt_ids
+        else:
+            rag_src_ids = src_ids
+            rag_tgt_ids = tgt_ids
+
+        rag_src_store = VectorStore()
+        rag_tgt_store = VectorStore()
+        rag_src_store.add(rag_src_ids, [src_vec_map[k] for k in rag_src_ids])
+        rag_tgt_store.add(rag_tgt_ids, [tgt_vec_map[k] for k in rag_tgt_ids])
+
+        diag_tgt_store = VectorStore()
+        diag_tgt_store.add(tgt_ids, tgt_joint)
         self.listener.add_timing("embedding", time.perf_counter() - t_emb_start)
 
-        # 7. Candidate generation & full-reference Candidate Recall@K
+        # 7. Diagnostic Candidate Recall@K + optional legacy candidate filtering
         t_cand_start = time.perf_counter()
         top_targets_by_src: Dict[str, Set[str]] = {}
         for s_cid in src_ids:
-            hits = tgt_store.query(src_vec_map[s_cid], top_k=ds.top_k)
+            hits = diag_tgt_store.query(src_vec_map[s_cid], top_k=ds.top_k)
             top_targets_by_src[s_cid] = {tid for tid, _ in hits}
         full_pool_size = sum(len(v) for v in top_targets_by_src.values())
 
@@ -537,6 +783,8 @@ class LocalKromaPipeline:
             candidate_pairs=surviving_test_tuples,
             top_k=ds.top_k,
             evaluated_split_positives=eval_split_positives,
+            benchmark_sample_positives=len(benchmark_sample_positives),
+            filter_candidates_by_topk=ds.filter_candidates_by_topk,
             full_ontology_candidate_pool_size=full_pool_size,
             total_evaluated_pairs=len(test_unlabeled),
         )
@@ -555,19 +803,25 @@ class LocalKromaPipeline:
 
             src_rag_hits = [
                 src_contexts[cid].labels[0]
-                for cid, _ in src_store.query(src_vec_map[s_code], top_k=self.config.rag_top_k + 1)
+                for cid, _ in rag_src_store.query(src_vec_map[s_code], top_k=self.config.rag_top_k + 1)
                 if cid != s_code
             ][: self.config.rag_top_k]
             tgt_rag_hits = [
                 tgt_contexts[cid].labels[0]
-                for cid, _ in tgt_store.query(tgt_vec_map[t_code], top_k=self.config.rag_top_k + 1)
+                for cid, _ in rag_tgt_store.query(tgt_vec_map[t_code], top_k=self.config.rag_top_k + 1)
                 if cid != t_code
             ][: self.config.rag_top_k]
 
-            rag_parts = [
-                f"Retrieved similar source concepts: {', '.join(src_rag_hits) or 'none'}.",
-                f"Retrieved similar target concepts: {', '.join(tgt_rag_hits) or 'none'}.",
-            ]
+            if self.config.prompt_variant == "kroma_original":
+                rag_parts = [
+                    f"For the source concept “{s_ctx.labels[0]}”, the most similar context labels are: {', '.join(src_rag_hits) or 'none'}. "
+                    f"For the target concept “{t_ctx.labels[0]}”, the most similar context labels are: {', '.join(tgt_rag_hits) or 'none'}."
+                ]
+            else:
+                rag_parts = [
+                    f"Retrieved similar source concepts: {', '.join(src_rag_hits) or 'none'}.",
+                    f"Retrieved similar target concepts: {', '.join(tgt_rag_hits) or 'none'}.",
+                ]
             if self.config.enable_refinement:
                 ref_ctx = _refined_equivalence_context(s_code, t_code, equiv_classes, src_contexts, tgt_contexts)
                 if ref_ctx:
@@ -588,6 +842,7 @@ class LocalKromaPipeline:
                     history_dropout=self.config.debate_dropout,
                     seed=self.config.seed,
                     tie_policy=self.config.debate_tie_policy,
+                    reasoning=self.config.reasoning,
                 )
             else:
                 dec = evaluate_pair_single(
@@ -599,10 +854,11 @@ class LocalKromaPipeline:
                     prompt_variant=self.config.prompt_variant,
                     schema_mode=self.config.schema_mode,
                     confidence_threshold=active_threshold,
+                    reasoning=self.config.reasoning,
                 )
             return dec, sim
 
-        # 8. Optional held-out calibration (strictly on disjoint cal_split before test matching)
+        # 8. Optional held-out calibration (legacy diagnostic mode ONLY)
         active_threshold = float(self.config.confidence_threshold)
         calibration_report: Optional[CalibrationResult] = None
         if self.config.calibration_protocol == "held_out_calibration_split" and cal_unlabeled:
@@ -635,8 +891,19 @@ class LocalKromaPipeline:
             active_threshold = calibration_report.selected_threshold
             self.manager.log_event("calibration_complete", **calibration_report.to_dict())
 
-        # 9. Prediction generation over strictly unlabeled test pairs (with checkpoint resume)
+        # 9. Prediction generation over strictly unlabeled test pairs (with checkpoint + refinement resume)
         seen_map, _ = self.manager.load_checkpoint()
+        saved_ref_state = self.manager.load_refinement_state()
+        if saved_ref_state:
+            equiv_classes.update(saved_ref_state.get("equiv_classes", {}))
+            rank_attr_map.update({k: int(v) for k, v in saved_ref_state.get("rank_attr_map", {}).items()})
+            for s_edge, t_edge in saved_ref_state.get("delta_edges", []):
+                compressed_graph.setdefault(s_edge, set()).add(t_edge)
+                compressed_graph.setdefault(t_edge, set())
+            refinement_invocations = dict(saved_ref_state.get("refinement_invocations", refinement_invocations))
+            refinement_affected_pairs = int(saved_ref_state.get("refinement_affected_pairs", refinement_affected_pairs))
+        recorded_delta_edges: List[List[str]] = list((saved_ref_state or {}).get("delta_edges", []))
+
         rows: List[Dict[str, Any]] = []
         to_evaluate: List[PairRecord] = []
 
@@ -677,6 +944,19 @@ class LocalKromaPipeline:
 
             to_evaluate.append(pair)
 
+        def _persist_refinement_snapshot() -> None:
+            self.manager.save_refinement_state(
+                {
+                    "equiv_classes": equiv_classes,
+                    "rank_attr_map": rank_attr_map,
+                    "delta_edges": recorded_delta_edges,
+                    "refinement_invocations": refinement_invocations,
+                    "refinement_affected_pairs": refinement_affected_pairs,
+                }
+            )
+
+        graph_dirty = False
+
         def _process_decision(
             pair_idx: int,
             pair: PairRecord,
@@ -684,7 +964,7 @@ class LocalKromaPipeline:
             sim: float,
             allow_offline: bool = True,
         ) -> None:
-            nonlocal rank_attr_map, equiv_classes, refinement_affected_pairs
+            nonlocal rank_attr_map, equiv_classes, refinement_affected_pairs, graph_dirty
             s_code, t_code = pair.source, pair.target
             pred_val = int(dec.prediction)
             status_val = dec.status
@@ -692,38 +972,58 @@ class LocalKromaPipeline:
             ref_affected = False
             ref_action: Optional[str] = None
 
-            if self.config.enable_refinement and (accepted_val or status_val == "rejected"):
+            should_online_refine = (
+                (accepted_val and pred_val == 1)
+                or (status_val == "rejected" and equiv_classes.get(s_code) == equiv_classes.get(t_code))
+            )
+            if self.config.enable_refinement and should_online_refine:
                 refine_pred = 1 if (accepted_val and pred_val == 1) else 0
+                prev_s_block = equiv_classes.get(s_code, s_code)
+                prev_t_block = equiv_classes.get(t_code, t_code)
                 equiv_classes, expert_qs = timed(self.listener, "online_refinement")(online_refine)(
                     compressed_graph,
                     rank_attr_map,
                     equiv_classes,
                     [(s_code, t_code)],
                     refine_pred,
+                    defer_rank_inversion=self.config.defer_rank_inversion,
                 )
+                if refine_pred == 1:
+                    recorded_delta_edges.append([s_code, t_code])
+                    graph_dirty = True
                 refinement_invocations["online"] += 1
                 if expert_qs:
-                    # Algorithm 2 Case 3: bisimilarity rank/block conflict defers pair to expert review
                     ref_affected = True
                     ref_action = "deferred_bisim_conflict"
                     refinement_affected_pairs += 1
-                    pred_val = 0
-                    accepted_val = False
-                    status_val = "uncertain"
                     for eq_src, eq_tgt in expert_qs:
                         self.manager.record_expert_review(
                             s_code, t_code, "rank_conflict_online_refine", f"{eq_src}->{eq_tgt}"
                         )
+                elif (
+                    equiv_classes.get(s_code) != prev_s_block
+                    or equiv_classes.get(t_code) != prev_t_block
+                ):
+                    ref_affected = True
+                    ref_action = "merged_equivalence_block" if refine_pred == 1 else "split_equivalence_block"
 
-            if self.config.enable_refinement and allow_offline and pair_idx % max(1, self.config.offline_refine_every) == 0:
+            if (
+                self.config.enable_refinement
+                and allow_offline
+                and graph_dirty
+                and pair_idx % max(1, self.config.offline_refine_every) == 0
+            ):
                 snapshot = {n: set(ch) for n, ch in compressed_graph.items()}
                 snap_ranks = compute_node_ranks(snapshot)
-                refined = timed(self.listener, "offline_refinement")(offline_refine)(
+                refined_snap, rep_snap = timed(self.listener, "offline_refinement")(offline_refine_with_partition)(
                     {k: list(v) for k, v in snapshot.items()},
                     snap_ranks,
                 )
-                rank_attr_map = compute_node_ranks({k: set(v) for k, v in refined.items()})
+                collapsed_ranks = compute_node_ranks({k: set(v) for k, v in refined_snap.items()})
+                rank_attr_map = propagate_ranks_through_partition(collapsed_ranks, rep_snap, snap_ranks)
                 refinement_invocations["offline"] += 1
+                graph_dirty = False
+                _persist_refinement_snapshot()
 
             row: Dict[str, Any] = {
                 "source": s_code,
@@ -761,30 +1061,68 @@ class LocalKromaPipeline:
                     dec.parse_error or f"low_confidence:{dec.confidence}",
                 )
 
-        if self.config.max_concurrency <= 1 or len(to_evaluate) <= 1:
-            for pair_idx, pair in enumerate(to_evaluate, 1):
-                self._emit_progress("matching", pair_idx, len(to_evaluate))
-                dec, sim = _evaluate_unlabeled_pair(pair, active_threshold)
-                self.listener.add_api(dec.api_metrics)
-                _process_decision(pair_idx, pair, dec, sim, allow_offline=True)
-        else:
-            with ThreadPoolExecutor(max_workers=self.config.max_concurrency) as pool:
-                futures = [
-                    (pair, pool.submit(_evaluate_unlabeled_pair, pair, active_threshold))
-                    for pair in to_evaluate
-                ]
-                for pair_idx, (pair, fut) in enumerate(futures, 1):
-                    dec, sim = fut.result()
+        try:
+            if self.config.max_concurrency <= 1 or len(to_evaluate) <= 1:
+                for pair_idx, pair in enumerate(to_evaluate, 1):
+                    self._emit_progress("matching", pair_idx, len(to_evaluate))
+                    dec, sim = _evaluate_unlabeled_pair(pair, active_threshold)
                     self.listener.add_api(dec.api_metrics)
-                    _process_decision(pair_idx, pair, dec, sim, allow_offline=False)
+                    _process_decision(pair_idx, pair, dec, sim, allow_offline=True)
+            else:
+                with ThreadPoolExecutor(max_workers=self.config.max_concurrency) as pool:
+                    futures = [
+                        (pair, pool.submit(_evaluate_unlabeled_pair, pair, active_threshold))
+                        for pair in to_evaluate
+                    ]
+                    for pair_idx, (pair, fut) in enumerate(futures, 1):
+                        dec, sim = fut.result()
+                        self.listener.add_api(dec.api_metrics)
+                        _process_decision(pair_idx, pair, dec, sim, allow_offline=False)
+        finally:
+            if self.config.enable_refinement:
+                _persist_refinement_snapshot()
 
-        # 10. Final offline refinement pass (label-free)
+        # 10. Final offline refinement pass (label-free) & final alignment persistence
+        final_collapsed_graph: Dict[str, List[str]] = {}
         if self.config.enable_refinement:
-            timed(self.listener, "offline_refinement")(offline_refine)(
-                adj={k: list(v) for k, v in compressed_graph.items()},
-                rank_attr=rank_attr_map,
+            final_collapsed_graph, final_rep_map = timed(self.listener, "offline_refinement")(
+                offline_refine_with_partition
+            )(
+                {k: list(v) for k, v in compressed_graph.items()},
+                rank_attr_map,
             )
+            final_collapsed_ranks = compute_node_ranks({k: set(v) for k, v in final_collapsed_graph.items()})
+            rank_attr_map = propagate_ranks_through_partition(final_collapsed_ranks, final_rep_map, rank_attr_map)
             refinement_invocations["offline"] += 1
+            _persist_refinement_snapshot()
+
+        accepted_correspondences = [
+            {
+                "source": r["source"],
+                "source_uri": r["source_uri"],
+                "source_label": r["source_label"],
+                "target": r["target"],
+                "target_uri": r["target_uri"],
+                "target_label": r["target_label"],
+                "confidence": r["confidence"],
+                "similarity": r["similarity"],
+                "refinement_action": r.get("refinement_action"),
+            }
+            for r in rows
+            if int(r["pred_relation"]) == 1 and r.get("status") == "accepted"
+        ]
+        self.manager.save_final_alignment(
+            {
+                "experiment_id": self.manager.experiment_id,
+                "dataset": ds.name,
+                "accepted_count": len(accepted_correspondences),
+                "deferred_bisim_conflicts": sum(
+                    1 for r in rows if r.get("refinement_action") == "deferred_bisim_conflict"
+                ),
+                "correspondences": accepted_correspondences,
+                "collapsed_graph_nodes": len(final_collapsed_graph) if self.config.enable_refinement else len(compressed_graph),
+            }
+        )
 
         post_refinement_state = _graph_summary(compressed_graph, equiv_classes)
         total_time = time.perf_counter() - started_wall
@@ -818,6 +1156,8 @@ class LocalKromaPipeline:
         ).to_dict()
 
         report["demo_provenance"] = demo_provenance
+        report["demo_audit"] = demo_audit
+        report["retrieval_completeness"] = retrieval_summary
         report["split_manifest"] = split_manifest.to_dict()
         if calibration_report is not None:
             report["calibration_result"] = calibration_report.to_dict()
@@ -825,6 +1165,9 @@ class LocalKromaPipeline:
             "enabled": self.config.enable_refinement,
             "invocations": refinement_invocations,
             "affected_pairs": refinement_affected_pairs,
+            "deferred_conflicts": sum(
+                1 for r in rows if r.get("refinement_action") == "deferred_bisim_conflict"
+            ),
             "pre_refinement_state": pre_refinement_state,
             "post_refinement_state": post_refinement_state,
         }

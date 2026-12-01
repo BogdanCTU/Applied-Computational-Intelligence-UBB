@@ -36,8 +36,9 @@ class EmbeddingProvider(ABC):
 class HuggingFaceEmbeddingProvider(EmbeddingProvider):
     """HuggingFace encoder extracting normalized CLS token representations."""
 
-    def __init__(self, model_name: str = "allenai/scibert_scivocab_uncased") -> None:
+    def __init__(self, model_name: str = "allenai/scibert_scivocab_uncased", batch_size: int = 64) -> None:
         self.device = "cuda" if torch.cuda.is_available() else "cpu"
+        self.batch_size = max(1, int(batch_size))
         self.tokenizer = AutoTokenizer.from_pretrained(model_name)
         self.model = AutoModel.from_pretrained(model_name).to(self.device)
         self.model.eval()
@@ -45,16 +46,21 @@ class HuggingFaceEmbeddingProvider(EmbeddingProvider):
     def embed(self, texts: List[str]) -> List[List[float]]:
         if not texts:
             return []
-        enc = self.tokenizer(
-            texts,
-            padding=True,
-            truncation=True,
-            return_tensors="pt",
-        ).to(self.device)
-        with torch.no_grad():
-            last_hidden = self.model(**enc).last_hidden_state
-        embeddings = last_hidden[:, 0, :].cpu().numpy()
-        return embeddings.tolist()
+        all_embeddings: List[List[float]] = []
+        for start in range(0, len(texts), self.batch_size):
+            batch = texts[start : start + self.batch_size]
+            enc = self.tokenizer(
+                batch,
+                padding=True,
+                truncation=True,
+                max_length=512,
+                return_tensors="pt",
+            ).to(self.device)
+            with torch.no_grad():
+                last_hidden = self.model(**enc).last_hidden_state
+            batch_embs = last_hidden[:, 0, :].cpu().numpy()
+            all_embeddings.extend(batch_embs.tolist())
+        return all_embeddings
 
 
 CHAT_BACKENDS: Dict[str, Type[ChatProvider]] = {}

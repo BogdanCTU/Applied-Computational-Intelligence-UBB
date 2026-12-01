@@ -224,9 +224,10 @@ def evaluate_pair_single(
     target: ConceptContext,
     demonstrations: Optional[List[Tuple[str, str, int, Optional[float]]]] = None,
     rag_context: str = "",
-    prompt_variant: str = "standard",
-    schema_mode: str = "json",
+    prompt_variant: str = "kroma_original",
+    schema_mode: str = "xml_tags",
     confidence_threshold: float = 8.5,
+    reasoning: bool = False,
 ) -> MatchDecision:
     """Run single-agent local inference on one candidate concept pair."""
     sys_prompt, usr_prompt = build_local_matching_prompt(
@@ -236,6 +237,7 @@ def evaluate_pair_single(
         rag_context=rag_context,
         prompt_variant=prompt_variant,
         schema_mode=schema_mode,
+        reasoning=reasoning,
     )
     started = time.perf_counter()
     raw_text, in_tok, out_tok = model.generate(
@@ -279,12 +281,13 @@ def evaluate_pair_debate(
     target: ConceptContext,
     demonstrations: Optional[List[Tuple[str, str, int, Optional[float]]]] = None,
     rag_context: str = "",
-    prompt_variant: str = "standard",
-    schema_mode: str = "json",
+    prompt_variant: str = "kroma_original",
+    schema_mode: str = "xml_tags",
     confidence_threshold: float = 8.5,
     history_dropout: float = 0.5,
     seed: int = 42,
     tie_policy: str = "abstain",
+    reasoning: bool = False,
 ) -> MatchDecision:
     """Run multi-agent debate across verified <=4B local models with order-independent voting."""
     all_votes: List[Dict[str, Any]] = []
@@ -305,6 +308,7 @@ def evaluate_pair_debate(
                 rag_context=rag_context,
                 prompt_variant=prompt_variant,
                 schema_mode=schema_mode,
+                reasoning=reasoning,
             )
         else:
             # Canonical sort by agent name + pair/round-deterministic RNG for order independence
@@ -321,6 +325,7 @@ def evaluate_pair_debate(
                 prior_opinions=kept,
                 is_final_round=(round_idx == n_rounds - 1),
                 schema_mode=schema_mode,
+                prompt_variant=prompt_variant,
             )
 
         for agent_name, model in agents:

@@ -1,0 +1,41 @@
+source,source_label,source_uri,target,target_label,target_uri,Relation
+C34970,Q Fever,http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C34970,DOID_11100,Q fever,http://purl.obolibrary.org/obo/DOID_11100,1
+C34970,Q Fever,http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C34970,DOID_1439,pyuria,http://purl.obolibrary.org/obo/DOID_1439,0
+C131187,Pycnodysostosis,http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C131187,DOID_0080038,pycnodysostosis,http://purl.obolibrary.org/obo/DOID_0080038,1
+C131187,Pycnodysostosis,http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C131187,DOID_14669,acrodysostosis,http://purl.obolibrary.org/obo/DOID_14669,0
+C7278,Ovarian Papillary Cystadenoma,http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C7278,DOID_6405,ovarian papillary cystadenoma,http://purl.obolibrary.org/obo/DOID_6405,1
+C7278,Ovarian Papillary Cystadenoma,http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C7278,DOID_3604,ovarian mucinous cystadenocarcinoma,http://purl.obolibrary.org/obo/DOID_3604,0
+C27008,Chronic Cystitis,http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C27008,DOID_1680,chronic cystitis,http://purl.obolibrary.org/obo/DOID_1680,1
+C27008,Chronic Cystitis,http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C27008,DOID_1678,chronic interstitial cystitis,http://purl.obolibrary.org/obo/DOID_1678,0
+C3199,Chronic Obstructive Pulmonary Disease,http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C3199,DOID_3083,chronic obstructive pulmonary disease,http://purl.obolibrary.org/obo/DOID_3083,1
+C3199,Chronic Obstructive Pulmonary Disease,http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C3199,DOID_2320,obstructive lung disease,http://purl.obolibrary.org/obo/DOID_2320,0
+C7124,Extrahepatic Bile Duct Papillary Neoplasm,http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C7124,DOID_7752,extrahepatic biliary papillomatosis,http://purl.obolibrary.org/obo/DOID_7752,1
+C7124,Extrahepatic Bile Duct Papillary Neoplasm,http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C7124,DOID_7503,extrahepatic bile duct papillary adenoma,http://purl.obolibrary.org/obo/DOID_7503,0
+C6050,Tracheal Sarcoma,http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C6050,DOID_12002,trachea sarcoma,http://purl.obolibrary.org/obo/DOID_12002,1
+C6050,Tracheal Sarcoma,http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C6050,DOID_12001,tracheal lymphoma,http://purl.obolibrary.org/obo/DOID_12001,0
+C5335,Small Intestinal Sarcoma,http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C5335,DOID_5272,small intestinal sarcoma,http://purl.obolibrary.org/obo/DOID_5272,1
+C5335,Small Intestinal Sarcoma,http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C5335,DOID_4058,gallbladder sarcoma,http://purl.obolibrary.org/obo/DOID_4058,0
+C5286,Anterior Cranial Fossa Meningioma,http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C5286,DOID_4436,anterior cranial fossa meningioma,http://purl.obolibrary.org/obo/DOID_4436,1
+C5286,Anterior Cranial Fossa Meningioma,http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C5286,DOID_4211,posterior cranial fossa meningioma,http://purl.obolibrary.org/obo/DOID_4211,0
+C34850,Night Blindness,http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C34850,DOID_8499,night blindness,http://purl.obolibrary.org/obo/DOID_8499,1
+C34850,Night Blindness,http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C34850,DOID_11491,acquired night blindness,http://purl.obolibrary.org/obo/DOID_11491,0
+C7943,Adult Alveolar Soft Part Sarcoma,http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C7943,DOID_4239,alveolar soft part sarcoma,http://purl.obolibrary.org/obo/DOID_4239,1
+C7943,Adult Alveolar Soft Part Sarcoma,http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C7943,DOID_8282,adult epithelioid sarcoma,http://purl.obolibrary.org/obo/DOID_8282,0
+C27044,Eosinophilic Endomyocardial Disease,http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C27044,DOID_396,Loeffler endocarditis,http://purl.obolibrary.org/obo/DOID_396,1
+C27044,Eosinophilic Endomyocardial Disease,http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C27044,DOID_9499,disseminated eosinophilic collagen disease,http://purl.obolibrary.org/obo/DOID_9499,0
+C6557,Schwannomatosis,http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C6557,DOID_3204,neurilemmomatosis,http://purl.obolibrary.org/obo/DOID_3204,1
+C6557,Schwannomatosis,http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C6557,DOID_5138,leiomyomatosis,http://purl.obolibrary.org/obo/DOID_5138,0
+C130998,Osteoporosis Pseudoglioma Syndrome,http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C130998,DOID_0060849,osteoporosis-pseudoglioma syndrome,http://purl.obolibrary.org/obo/DOID_0060849,1
+C130998,Osteoporosis Pseudoglioma Syndrome,http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C130998,DOID_13482,Proteus syndrome,http://purl.obolibrary.org/obo/DOID_13482,0
+C36097,Cervical Carcinosarcoma,http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C36097,DOID_4112,cervical carcinosarcoma,http://purl.obolibrary.org/obo/DOID_4112,1
+C36097,Cervical Carcinosarcoma,http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C36097,DOID_4111,cervical adenosarcoma,http://purl.obolibrary.org/obo/DOID_4111,0
+C2944,Cholesteatoma,http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C2944,DOID_869,cholesteatoma,http://purl.obolibrary.org/obo/DOID_869,1
+C2944,Cholesteatoma,http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C2944,DOID_479,angiokeratoma,http://purl.obolibrary.org/obo/DOID_479,0
+C123174,Radiation Cystitis,http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C123174,DOID_7127,radiation cystitis,http://purl.obolibrary.org/obo/DOID_7127,1
+C123174,Radiation Cystitis,http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C123174,DOID_2392,glandular cystitis,http://purl.obolibrary.org/obo/DOID_2392,0
+C3564,Malignant Conjunctival Neoplasm,http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C3564,DOID_5467,conjunctival cancer,http://purl.obolibrary.org/obo/DOID_5467,1
+C3564,Malignant Conjunctival Neoplasm,http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C3564,DOID_1751,malignant conjunctival melanoma,http://purl.obolibrary.org/obo/DOID_1751,0
+C122662,Glycogen Storage Disease Type IX,http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C122662,DOID_0050594,glycogen storage disease IX,http://purl.obolibrary.org/obo/DOID_0050594,1
+C122662,Glycogen Storage Disease Type IX,http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C122662,DOID_2750,glycogen storage disease IV,http://purl.obolibrary.org/obo/DOID_2750,0
+C34999,Juvenile Osteochondrosis of Spine,http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C34999,DOID_13300,Scheuermann's disease,http://purl.obolibrary.org/obo/DOID_13300,1
+C34999,Juvenile Osteochondrosis of Spine,http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C34999,DOID_0060467,humeroradial synostosis,http://purl.obolibrary.org/obo/DOID_0060467,0

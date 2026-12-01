@@ -1,0 +1,100 @@
+{
+  "track_name": "yago_wikidata",
+  "oaei_track": "OAEI CommonKG (YAGO-Wikidata)",
+  "benchmark_protocol": "kroma_original_1000",
+  "generated_at_utc": "2026-12-01T11:23:10.235204+00:00",
+  "source_urls": {
+    "source": "http://oaei.webdatacommons.org/tdrs/testdata/persistent/commonkg/yago-wikidata-v1-small/suite/yago-wikidata/component/source/",
+    "target": "http://oaei.webdatacommons.org/tdrs/testdata/persistent/commonkg/yago-wikidata-v1-small/suite/yago-wikidata/component/target/",
+    "reference": "http://oaei.webdatacommons.org/tdrs/testdata/persistent/commonkg/yago-wikidata-v1-small/suite/yago-wikidata/component/reference/"
+  },
+  "reference_format": "rdf",
+  "scoping_mode": "full_ontology",
+  "seed": 42,
+  "full_ontology_stats": {
+    "source_classes": 304,
+    "target_classes": 304,
+    "source_subclass_edges": 0,
+    "target_subclass_edges": 0,
+    "source_triples": 17094,
+    "target_triples": 18320
+  },
+  "reference_alignment_stats": {
+    "raw_cells": 304,
+    "unique_equivalence_pairs": 304,
+    "duplicate_cells_removed": 0,
+    "non_equivalence_cells_skipped": 0
+  },
+  "benchmark_pairs_stats": {
+    "total_pairs": 1000,
+    "positives": 40,
+    "negatives": 960,
+    "unique_pairs": 1000,
+    "matched_sources_sampled": 40,
+    "unmatched_sources_sampled": 0,
+    "unmatched_source_shortfall": 20,
+    "candidates_per_source": 25
+  },
+  "demonstration_pool_stats": {
+    "total_pairs": 40,
+    "positives": 20,
+    "negatives": 20,
+    "pair_overlap_with_benchmark": 0,
+    "entity_disjoint_positives": true
+  },
+  "raw_files": [
+    {
+      "path": "2_Dataset/OAEI/raw/yago_wikidata/yago.nt",
+      "size_bytes": 2316922,
+      "sha256": "866accea6cd0bba0beb603357f1ae854be0f398598002659c80c06de9e06763b"
+    },
+    {
+      "path": "2_Dataset/OAEI/raw/yago_wikidata/wikidata.nt",
+      "size_bytes": 2669958,
+      "sha256": "958942334126acd9071e0b83002c0cc9d43d90fcf9e76df873a9406f7518b1ca"
+    },
+    {
+      "path": "2_Dataset/OAEI/raw/yago_wikidata/reference.rdf",
+      "size_bytes": 78545,
+      "sha256": "b3cbdd664bc55bd059dc09582c2d4fca4c9a92f8fca1d4efcf591d8a64d3a193"
+    }
+  ],
+  "processed_files": [
+    {
+      "path": "2_Dataset\\OAEI_KROMA\\yago_wikidata\\reference_alignments.csv",
+      "size_bytes": 29410,
+      "sha256": "7f95289196bea476c899a77c0f788ee9ef93ce196fbdd705e612444672720d89"
+    },
+    {
+      "path": "2_Dataset\\OAEI_KROMA\\yago_wikidata\\benchmark_pairs_1000.csv",
+      "size_bytes": 90934,
+      "sha256": "c7b13bafd557141d3a95e87fc25dd0c3e61f6d34979e1f9bcf6968eb70dbecbc"
+    },
+    {
+      "path": "2_Dataset\\OAEI_KROMA\\yago_wikidata\\demonstration_pool.csv",
+      "size_bytes": 5456,
+      "sha256": "b123f3dcfbfa44d49da263cd34ec24b8b1f33117fa8fc3fedb7d1ee341dfa72f"
+    },
+    {
+      "path": "2_Dataset\\OAEI_KROMA\\yago_wikidata\\source_ontology.csv",
+      "size_bytes": 45,
+      "sha256": "9962169879084e8daba533a266ffd746550a245fd207d75bdf0904bbb4fa3db3"
+    },
+    {
+      "path": "2_Dataset\\OAEI_KROMA\\yago_wikidata\\target_ontology.csv",
+      "size_bytes": 45,
+      "sha256": "9962169879084e8daba533a266ffd746550a245fd207d75bdf0904bbb4fa3db3"
+    },
+    {
+      "path": "2_Dataset\\dictionaries_kroma\\yago_wikidata\\source_dict.jsonl",
+      "size_bytes": 49906,
+      "sha256": "b586c328b78271535d22e60d8a781a05d3f7a074173c578ddcee05551e240031"
+    },
+    {
+      "path": "2_Dataset\\dictionaries_kroma\\yago_wikidata\\target_dict.jsonl",
+      "size_bytes": 53724,
+      "sha256": "3e381b2f55ef46ef6afc6c63f3162f6c2ddc543eff4512cffe6e89fd5e2eceb9"
+    }
+  ],
+  "notes": "Full OAEI CommonKG yago-wikidata-v1-small exported with Paper Sec 6.1 1000-pair sampling. Only 0 unmatched source classes exist in full ontology; supplemented with 20 additional matched sources to reach 1000 pairs."
+}

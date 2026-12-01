@@ -1,4 +1,4 @@
-"""Two-hop neighborhood sampling and dictionary knowledge enrichment for ontology concepts."""
+"""Neighborhood sampling and upstream-compatible knowledge retrieval for ontology concepts."""
 
 from __future__ import annotations
 
@@ -7,6 +7,8 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
+
+from ..core.query_engine import RetrievalStatusTracker, query as kroma_query
 
 
 @dataclass
@@ -25,8 +27,10 @@ class ConceptContext:
     definitions: List[str] = field(default_factory=list)
     retrieved_sources: List[str] = field(default_factory=list)
 
-    def ground_set_text(self) -> str:
-        """Flatten labels, synonyms, and definitions for text embedding."""
+    def ground_set_text(self, mode: str = "upstream_label") -> str:
+        """Return text representation for embedding (`upstream_label` or `ground_set`)."""
+        if mode == "upstream_label":
+            return self.labels[0] if self.labels else self.code
         parts = []
         if self.labels:
             parts.append(self.labels[0])
@@ -35,7 +39,9 @@ class ConceptContext:
         return " | ".join(p for p in parts if p) or self.code
 
 
-def load_extended_dictionary(filepath: str | Path, key_field: str = "concept_code") -> Dict[str, Dict[str, List[str]]]:
+def load_extended_dictionary(
+    filepath: str | Path, key_field: str = "concept_code"
+) -> Dict[str, Dict[str, List[str]]]:
     """Load a JSONL dictionary cache preserving labels, parents, children, synonyms, definitions."""
     path = Path(filepath)
     if not path.exists():
@@ -121,8 +127,10 @@ def enrich_concept_context(
     code_to_label: Optional[Dict[str, str]] = None,
     enable_knowledge_retrieval: bool = True,
     max_per_bucket: int = 5,
+    allow_external: bool = True,
+    tracker: Optional[RetrievalStatusTracker] = None,
 ) -> ConceptContext:
-    """Assemble 2-hop structural neighborhood + dictionary/SPARQL/ConceptNet ground set."""
+    """Assemble structural neighborhood + upstream KROMA query_engine retrieval."""
     code_to_label = code_to_label or {}
     nbrs = sample_two_hop_neighborhood(parents_map, children_map, code, max_per_bucket=max_per_bucket)
 
@@ -136,6 +144,8 @@ def enrich_concept_context(
         base_label = code
 
     if not enable_knowledge_retrieval:
+        if tracker is not None:
+            tracker.enabled = False
         return ConceptContext(
             code=code,
             uri=uri,
@@ -150,31 +160,39 @@ def enrich_concept_context(
             retrieved_sources=["ontology_only"],
         )
 
-    # Query local dictionary caches across all configured buckets
-    q_parents: List[str] = []
-    q_children: List[str] = []
-    q_synonyms: List[str] = []
-    q_labels: List[str] = []
+    # Restore upstream KROMA query() over registered Dictionary, Ontology, SPARQL, and ConceptNet strategies
+    # Fixes upstream builder.py bug by passing both `parent` and `child` maps cleanly.
+    pcmap = {
+        "parent": {k: set(resolve_names(sorted(v))) for k, v in parents_map.items()},
+        "child": {k: set(resolve_names(sorted(v))) for k, v in children_map.items()},
+    }
+    q_parents, q_children, q_synonyms, q_labels = kroma_query(
+        concept_code=code,
+        pcmap=pcmap,
+        dictionary=dictionary,
+        options=query_options,
+        concept_label=base_label,
+        allow_external=allow_external,
+        tracker=tracker,
+    )
+
     definitions: List[str] = []
-    sources_used: List[str] = ["ontology_2hop"]
+    sources_used: List[str] = []
     for opt in query_options:
         dict_bucket = dictionary.get(opt, {})
         if isinstance(dict_bucket, dict) and code in dict_bucket:
-            rec = dict_bucket[code]
-            q_parents.extend(rec.get("parents", []))
-            q_children.extend(rec.get("children", []))
-            q_synonyms.extend(rec.get("synonyms", []))
-            q_labels.extend(rec.get("labels", []))
-            defs = rec.get("definitions", [])
+            defs = dict_bucket[code].get("definitions", [])
             if defs:
                 definitions.extend(defs)
             if opt not in sources_used:
                 sources_used.append(opt)
+    if "ontology" in query_options and "ontology" not in sources_used:
+        sources_used.append("ontology")
 
     labels = _dedup_preserve(q_labels + [base_label], limit=5)
-    parents = _dedup_preserve(resolve_names(nbrs["parents"]) + q_parents, limit=max_per_bucket)
-    children = _dedup_preserve(resolve_names(nbrs["children"]) + q_children, limit=max_per_bucket)
-    synonyms = _dedup_preserve(q_synonyms, limit=max_per_bucket)
+    parents = _dedup_preserve(resolve_names(nbrs["parents"]) + q_parents, limit=max(max_per_bucket, 8))
+    children = _dedup_preserve(resolve_names(nbrs["children"]) + q_children, limit=max(max_per_bucket, 8))
+    synonyms = _dedup_preserve(q_synonyms, limit=max(max_per_bucket, 8))
 
     return ConceptContext(
         code=code,
@@ -187,5 +205,5 @@ def enrich_concept_context(
         siblings=resolve_names(nbrs["siblings"]),
         synonyms=synonyms,
         definitions=_dedup_preserve(definitions, limit=3),
-        retrieved_sources=sources_used,
+        retrieved_sources=sources_used or ["query_engine"],
     )

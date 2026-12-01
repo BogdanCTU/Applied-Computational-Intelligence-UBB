@@ -261,32 +261,32 @@ def test_debate_tie_resolution_and_agent_order_independence():
     # Unanimous YES, unanimous NO, majority YES, majority NO
     d_unan_yes = matcher_mod.evaluate_pair_debate(
         [("A", _FixedAgentLLM("YES", 9)), ("B", _FixedAgentLLM("YES", 9)), ("C", _FixedAgentLLM("YES", 9))],
-        n_rounds=1, source=src, target=tgt, confidence_threshold=8.5
+        n_rounds=1, source=src, target=tgt, confidence_threshold=8.5, schema_mode="json"
     )
     assert (d_unan_yes.prediction, d_unan_yes.status) == (1, "accepted")
 
     d_unan_no = matcher_mod.evaluate_pair_debate(
         [("A", _FixedAgentLLM("NO", 9)), ("B", _FixedAgentLLM("NO", 9))],
-        n_rounds=1, source=src, target=tgt, confidence_threshold=8.5
+        n_rounds=1, source=src, target=tgt, confidence_threshold=8.5, schema_mode="json"
     )
     assert (d_unan_no.prediction, d_unan_no.status) == (0, "rejected")
 
     d_maj_yes = matcher_mod.evaluate_pair_debate(
         [("A", _FixedAgentLLM("YES", 9)), ("B", _FixedAgentLLM("YES", 9)), ("C", _FixedAgentLLM("NO", 9))],
-        n_rounds=1, source=src, target=tgt, confidence_threshold=8.5
+        n_rounds=1, source=src, target=tgt, confidence_threshold=8.5, schema_mode="json"
     )
     assert (d_maj_yes.prediction, d_maj_yes.status) == (1, "accepted")
 
     d_maj_no = matcher_mod.evaluate_pair_debate(
         [("A", _FixedAgentLLM("NO", 9)), ("B", _FixedAgentLLM("NO", 9)), ("C", _FixedAgentLLM("YES", 9))],
-        n_rounds=1, source=src, target=tgt, confidence_threshold=8.5
+        n_rounds=1, source=src, target=tgt, confidence_threshold=8.5, schema_mode="json"
     )
     assert (d_maj_no.prediction, d_maj_no.status) == (0, "rejected")
 
     # 2-agent tie & 4-agent tie with conservative abstain policy
     agents_2 = [("AgentA", _FixedAgentLLM("YES", 9)), ("AgentB", _FixedAgentLLM("NO", 9))]
-    tie_ab = matcher_mod.evaluate_pair_debate(agents_2, n_rounds=2, source=src, target=tgt, tie_policy="abstain")
-    tie_ba = matcher_mod.evaluate_pair_debate(list(reversed(agents_2)), n_rounds=2, source=src, target=tgt, tie_policy="abstain")
+    tie_ab = matcher_mod.evaluate_pair_debate(agents_2, n_rounds=2, source=src, target=tgt, tie_policy="abstain", schema_mode="json")
+    tie_ba = matcher_mod.evaluate_pair_debate(list(reversed(agents_2)), n_rounds=2, source=src, target=tgt, tie_policy="abstain", schema_mode="json")
     assert tie_ab.prediction == 0 and tie_ab.status == "uncertain"
     assert tie_ab.debate_details["tie_occurred"] is True
     assert tie_ab.debate_details["tie_resolution"] == "abstain"
@@ -299,15 +299,15 @@ def test_debate_tie_resolution_and_agent_order_independence():
         ("A1", _FixedAgentLLM("YES", 9)), ("A2", _FixedAgentLLM("YES", 9)),
         ("B1", _FixedAgentLLM("NO", 9)), ("B2", _FixedAgentLLM("NO", 9)),
     ]
-    tie_4 = matcher_mod.evaluate_pair_debate(agents_4, n_rounds=1, source=src, target=tgt, tie_policy="abstain")
+    tie_4 = matcher_mod.evaluate_pair_debate(agents_4, n_rounds=1, source=src, target=tgt, tie_policy="abstain", schema_mode="json")
     assert tie_4.debate_details["tie_occurred"] is True and tie_4.status == "uncertain"
 
     # Reject and confidence_weighted tie policies
-    tie_rej = matcher_mod.evaluate_pair_debate(agents_2, n_rounds=1, source=src, target=tgt, tie_policy="reject", confidence_threshold=8.5)
+    tie_rej = matcher_mod.evaluate_pair_debate(agents_2, n_rounds=1, source=src, target=tgt, tie_policy="reject", confidence_threshold=8.5, schema_mode="json")
     assert tie_rej.status == "rejected" and tie_rej.debate_details["tie_resolution"] == "reject"
 
     agents_cw = [("A", _FixedAgentLLM("YES", 9.5)), ("B", _FixedAgentLLM("NO", 6.0))]
-    tie_cw = matcher_mod.evaluate_pair_debate(agents_cw, n_rounds=1, source=src, target=tgt, tie_policy="confidence_weighted", confidence_threshold=8.5)
+    tie_cw = matcher_mod.evaluate_pair_debate(agents_cw, n_rounds=1, source=src, target=tgt, tie_policy="confidence_weighted", confidence_threshold=8.5, schema_mode="json")
     assert tie_cw.prediction == 1 and tie_cw.debate_details["tie_resolution"] == "confidence_weighted_yes"
 
 

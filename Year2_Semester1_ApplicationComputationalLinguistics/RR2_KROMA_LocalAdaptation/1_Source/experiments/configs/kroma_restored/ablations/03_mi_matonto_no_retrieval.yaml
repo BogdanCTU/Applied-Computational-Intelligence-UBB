@@ -1,0 +1,76 @@
+mode: KROMA_restored_NKR
+reproduction_classification: kroma_restored_local_llm
+enable_knowledge_retrieval: false
+enable_refinement: true
+enable_external_retrieval: true
+retrieval_cache_dir: 3_Temporal/kroma_restored/cache/retrieval
+defer_rank_inversion: true
+enable_active_learning: true
+prompt_variant: kroma_original
+schema_mode: xml_tags
+reasoning: false
+confidence_threshold: 8.5
+allow_non_primary_threshold: false
+calibration_protocol: fixed_reference
+debate_tie_policy: abstain
+debate_rounds: 3
+offline_refine_every: 5
+n_shot_demo: 5
+demonstrations_csv: 2_Dataset/OAEI_KROMA/mi_matonto/demonstration_pool.csv
+train_ratio: 0.0
+calibration_ratio: 0.0
+test_ratio: 1.0
+eval_size: full
+rag_top_k: 3
+seed: 42
+temporal_root: 3_Temporal/kroma_restored/ablations
+build_root: 4_Build/kroma_restored/ablations
+dataset:
+  name: mi_matonto
+  dataset_type: generic
+  benchmark_protocol: kroma_original
+  alignment_csv: 2_Dataset/OAEI_KROMA/mi_matonto/benchmark_pairs_1000.csv
+  reference_alignments_csv: 2_Dataset/OAEI_KROMA/mi_matonto/reference_alignments.csv
+  source_ontology_csv: 2_Dataset/OAEI_KROMA/mi_matonto/source_ontology.csv
+  target_ontology_csv: 2_Dataset/OAEI_KROMA/mi_matonto/target_ontology.csv
+  dictionaries:
+    mi2: 2_Dataset/dictionaries_kroma/mi_matonto/source_dict.jsonl
+    matonto: 2_Dataset/dictionaries_kroma/mi_matonto/target_dict.jsonl
+  query_options:
+  - mi2
+  - matonto
+  - ontology
+  - conceptnet
+  sample_sz: 1000
+  top_k: 25
+  filter_candidates_by_topk: false
+llm:
+  provider: ollama
+  endpoint: http://localhost:11434
+  model: qwen2.5:3b
+  temperature: 0.3
+  num_ctx: 8192
+  timeout: 180
+  max_retries: 3
+  max_output_tokens: 512
+  max_parameters: 4000000000
+  format_json: false
+  think: false
+  seed: 42
+embeddings:
+  provider: huggingface
+  model: allenai/scibert_scivocab_uncased
+  cache_dir: 3_Temporal/kroma_restored/cache/embeddings
+  struct_cache_dir: 3_Temporal/kroma_restored/cache/node2vec
+  combine_method: concat
+  alpha: 0.5
+  text_input_mode: upstream_label
+  node2vec_dimensions: 128
+  node2vec_walk_length: 30
+  node2vec_num_walks: 200
+  node2vec_p: 1.0
+  node2vec_q: 1.0
+  node2vec_window: 10
+  node2vec_min_count: 1
+  node2vec_epochs: 3
+  node2vec_workers: 1

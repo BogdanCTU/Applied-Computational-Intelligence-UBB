@@ -1,4 +1,4 @@
-"""Minimal local web GUI for the local LLM ontology matching pipeline (Python 3.13 stdlib)."""
+"""Minimal local web GUI for the restored local LLM KROMA ontology matching pipeline."""
 
 from __future__ import annotations
 
@@ -50,7 +50,7 @@ _HTML_PAGE = """<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Local LLM Ontology Matching — Live Demo</title>
+  <title>Local LLM Ontology Matching (Restored KROMA) — Live Demo</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -114,8 +114,8 @@ _HTML_PAGE = """<!DOCTYPE html>
   </style>
 </head>
 <body>
-  <h1>Local LLM Ontology Matching — Live Interface</h1>
-  <p class="subtitle">Python 3.13 + Local Ollama (&le; 4,000,000,000 parameters strictly enforced)</p>
+  <h1>Local LLM Ontology Matching (Restored KROMA) — Live Interface</h1>
+  <p class="subtitle">Python 3.13 + Local Ollama (&le; 4,000,000,000 parameters strictly enforced) | Original KROMA Methodology (&tau; = 8.5, 5-shot independent demos, no top-K pruning)</p>
 
   <div class="panel">
     <h2>A. Local Ollama Model Configuration</h2>
@@ -152,24 +152,24 @@ _HTML_PAGE = """<!DOCTYPE html>
   </div>
 
   <div class="panel">
-    <h2>C. Matching Configuration</h2>
+    <h2>C. Matching Configuration (Restored KROMA Defaults)</h2>
     <div class="row">
       <label for="enable-retrieval">Knowledge Retrieval:</label>
       <input type="checkbox" id="enable-retrieval" checked>
-      <span>Include 2-hop ontology neighborhood, dictionary synonyms/definitions, and top-k RAG context</span>
+      <span>Restore KROMA query_engine retrieval (dictionaries, ontology maps, cached SPARQL/ConceptNet) + RAG top-3 neighbors</span>
     </div>
     <div class="row">
       <label for="enable-refinement">Ontology Refinement:</label>
       <input type="checkbox" id="enable-refinement" checked>
-      <span>Run offline &amp; online equivalence-block refinement</span>
+      <span>Run offline &amp; online bisimilarity refinement (deferring rank inversions to expert review)</span>
     </div>
     <div class="row">
       <label for="confidence-threshold">Confidence Threshold (0–10):</label>
-      <input type="number" id="confidence-threshold" min="0" max="10" step="0.5" value="8.0">
-      <span id="threshold-active-badge" class="mono badge">Active threshold: &tau; = 8.0</span>
+      <input type="number" id="confidence-threshold" min="0" max="10" step="0.5" value="8.5">
+      <span id="threshold-active-badge" class="mono badge">Active threshold: &tau; = 8.5</span>
     </div>
     <div class="row">
-      <label>Calibration Protocol:</label>
+      <label>Protocol &amp; Calibration:</label>
       <span id="calibration-note" class="mono" style="flex:1; min-width:300px;">—</span>
     </div>
   </div>
@@ -202,6 +202,12 @@ _HTML_PAGE = """<!DOCTYPE html>
             <th>Candidate Recall@K</th><td id="res-candrec"></td>
           </tr>
           <tr>
+            <th>Retrieval &amp; Few-Shot Demos</th><td id="res-retrieval" colspan="3" class="mono"></td>
+          </tr>
+          <tr>
+            <th>Refinement &amp; Expert Reviews</th><td id="res-refinement" colspan="3" class="mono"></td>
+          </tr>
+          <tr>
             <th>Pair Pipeline Counts</th><td id="res-pipeline" colspan="3" class="mono"></td>
           </tr>
           <tr>
@@ -212,7 +218,7 @@ _HTML_PAGE = """<!DOCTYPE html>
             <th>Average Precision (AP)</th><td id="res-ap"></td>
           </tr>
           <tr>
-            <th>Predictions Artifact</th><td colspan="3" id="res-path" class="mono"></td>
+            <th>Predictions &amp; Alignment Artifacts</th><td colspan="3" id="res-path" class="mono"></td>
           </tr>
         </tbody>
       </table>
@@ -263,8 +269,10 @@ function formatDecision(r) {
 
 function updateThresholdDisplay() {
   const raw = document.getElementById('confidence-threshold').value;
-  const val = Number.isFinite(parseFloat(raw)) ? parseFloat(raw) : 8.0;
-  document.getElementById('threshold-active-badge').textContent = `Active threshold: \u03c4 = ${val}`;
+  const val = Number.isFinite(parseFloat(raw)) ? parseFloat(raw) : 8.5;
+  const isPrimary = Math.abs(val - 8.5) < 1e-9;
+  document.getElementById('threshold-active-badge').textContent =
+    isPrimary ? `Active threshold: \u03c4 = ${val} (primary KROMA)` : `Active threshold: \u03c4 = ${val} (non-primary diagnostic)`;
   updateDatasetCalibrationText();
 }
 
@@ -272,14 +280,11 @@ function updateDatasetCalibrationText() {
   const sel = document.getElementById('dataset-select');
   const d = (stateData.datasets || []).find(x => x.name === sel.value);
   if (!d) return;
-  const th = document.getElementById('confidence-threshold').value || '8.0';
-  if (d.name === 'deterministic_bio_mini') {
-    document.getElementById('calibration-note').textContent =
-      `fixed_reference — 0 calibration pairs; fixed threshold \u03c4=${th} applied across 30 test pairs after top-k=5 candidate retrieval (only retrieved candidates are evaluated by the LLM; non-candidates are excluded as candidate-pruned).`;
-  } else {
-    document.getElementById('calibration-note').textContent =
-      `held_out_calibration_split — 20% (50 pairs) reserved for threshold calibration; 80% (200 pairs) blind test split filtered by top-k=25 candidate retrieval before LLM evaluation (non-candidates are excluded as candidate-pruned).`;
-  }
+  const th = document.getElementById('confidence-threshold').value || '8.5';
+  const isPrimary = Math.abs(parseFloat(th) - 8.5) < 1e-9;
+  const modeNote = isPrimary ? 'primary restored KROMA' : 'NON-PRIMARY diagnostic threshold';
+  document.getElementById('calibration-note').textContent =
+    `fixed_reference — 0 calibration pairs; fixed threshold \u03c4=${th} (${modeNote}) across all ${d.pair_count} benchmark pairs with 5-shot independent demos and no top-k pruning.`;
 }
 
 function updateModelInfo() {
@@ -311,13 +316,13 @@ function updateDatasetInfo() {
   const d = (stateData.datasets || []).find(x => x.name === sel.value);
   if (!d) {
     document.getElementById('dataset-ontologies').textContent = 'None';
-    document.getElementById('dataset-info').textContent = 'No datasets found in 2_Dataset/OAEI/';
+    document.getElementById('dataset-info').textContent = 'No datasets found.';
     return;
   }
   document.getElementById('dataset-ontologies').textContent = `${d.source_label}  -->  ${d.target_label}`;
   document.getElementById('dataset-info').textContent = `${d.oaei_track} | ${d.pair_count} benchmark pairs | ${d.summary}`;
   const thInput = document.getElementById('confidence-threshold');
-  thInput.value = d.name === 'deterministic_bio_mini' ? '8.0' : '8.5';
+  thInput.value = '8.5';
   updateThresholdDisplay();
 }
 
@@ -469,19 +474,30 @@ function renderResult(res, rows) {
   const cov = cs.candidate_positives_covered !== undefined ? `${cs.candidate_positives_covered}/${cs.total_ground_truth_positives} positives, top_k=${cs.top_k}` : '';
   document.getElementById('res-candrec').textContent = cov ? `${cr} (${cov})` : cr;
 
+  const rc = res.retrieval_completeness || {};
+  const da = res.demo_audit || {};
+  document.getElementById('res-retrieval').textContent =
+    `Retrieval coverage: ${rc.coverage_status || 'unknown'} (available: ${(rc.available_sources || []).join(', ') || 'none'}; unavailable: ${(rc.unavailable_sources || []).join(', ') || 'none'}) | Few-shot demos: ${da.actual_count || 0} (${res.demo_provenance || 'none'})`;
+
+  const rf = res.refinement_summary || {};
+  const inv = rf.invocations || {};
+  document.getElementById('res-refinement').textContent =
+    `Enabled: ${rf.enabled} | Offline passes: ${inv.offline || 0} | Online updates: ${inv.online || 0} | Affected pairs: ${rf.affected_pairs || 0} | Deferred conflicts: ${rf.deferred_conflicts || 0}`;
+
   const calN = (res.split_manifest && res.split_manifest.calibration_count) || 0;
   const evalN = Number(res.evaluated_pair_count || 0);
   const prunedN = Number(res.pruned_pair_count || 0);
   const testN = evalN + prunedN;
   document.getElementById('res-pipeline').textContent =
-    `Calibration split: ${calN} | Test split: ${testN}  ->  Retrieved Candidates (LLM Evaluated): ${evalN} | Excluded by Candidate Pruning: ${prunedN}`;
+    `Calibration split: ${calN} | Test split: ${testN} | LLM Evaluated: ${evalN} (${res.llm_calls || 0} calls) | Candidate-Pruned: ${prunedN}`;
 
   document.getElementById('res-decisions').textContent =
-    `Accepted (MATCH): ${res.accepted_matches || 0} | Rejected (NO MATCH): ${res.rejected_matches || 0} | Uncertain (REQUIRES REVIEW): ${res.uncertain_matches || 0}`;
+    `Accepted (MATCH): ${res.accepted_matches || 0} | Rejected (NO MATCH): ${res.rejected_matches || 0} | Uncertain (REQUIRES REVIEW): ${res.uncertain_matches || 0} | Invalid: ${res.invalid_responses || 0}`;
 
-  document.getElementById('res-prf').textContent = `P=${Number(res.precision).toFixed(3)}, R=${Number(res.recall).toFixed(3)}, F1=${Number(res.f1).toFixed(3)}`;
+  const rawF1 = res.raw_f1 !== undefined ? Number(res.raw_f1).toFixed(3) : '—';
+  document.getElementById('res-prf').textContent = `P=${Number(res.precision).toFixed(3)}, R=${Number(res.recall).toFixed(3)}, F1=${Number(res.f1).toFixed(3)} (Raw F1=${rawF1})`;
   document.getElementById('res-ap').textContent = Number(res.average_precision || 0).toFixed(3);
-  document.getElementById('res-path').textContent = res.artifacts ? res.artifacts.predictions : '';
+  document.getElementById('res-path').textContent = res.artifacts ? `${res.artifacts.predictions} | ${res.artifacts.final_alignment || ''}` : '';
   document.getElementById('export-btn').onclick = () => {
     window.location.href = `/api/export/${encodeURIComponent(res.experiment_id)}.csv`;
   };
@@ -521,7 +537,7 @@ document.getElementById('run-btn').addEventListener('click', async () => {
     dataset: document.getElementById('dataset-select').value,
     enable_knowledge_retrieval: document.getElementById('enable-retrieval').checked,
     enable_refinement: document.getElementById('enable-refinement').checked,
-    confidence_threshold: parseFloat(document.getElementById('confidence-threshold').value || '8.0'),
+    confidence_threshold: parseFloat(document.getElementById('confidence-threshold').value || '8.5'),
   };
   const resp = await fetch('/api/run', {
     method: 'POST',
@@ -545,16 +561,9 @@ loadState();
 """
 
 
-def discover_datasets(
-    dataset_root: str | Path = "2_Dataset/OAEI",
-    dict_root: str | Path = "2_Dataset/dictionaries",
-) -> List[Dict[str, Any]]:
-    """Inspect validated local OAEI / mini benchmark datasets without running inference."""
-    droot = Path(dataset_root)
-    dict_base = Path(dict_root)
+def _scan_dataset_root(droot: Path, dict_base: Path) -> List[Dict[str, Any]]:
     if not droot.exists():
         return []
-
     found: List[Dict[str, Any]] = []
     for entry in sorted(droot.iterdir(), key=lambda p: p.name):
         if not entry.is_dir() or entry.name == "raw":
@@ -567,6 +576,11 @@ def discover_datasets(
             bench = m.get("benchmark_pairs_stats", {})
             src_dict = dict_base / entry.name / "source_dict.jsonl"
             tgt_dict = dict_base / entry.name / "target_dict.jsonl"
+            bench_csv = entry / "benchmark_pairs_1000.csv"
+            if not bench_csv.exists():
+                bench_csv = entry / "benchmark_pairs.csv"
+            demo_csv = entry / "demonstration_pool.csv"
+            ref_csv = entry / "reference_alignments.csv"
             found.append(
                 {
                     "name": entry.name,
@@ -574,9 +588,11 @@ def discover_datasets(
                     "source_label": f"source ({scoped.get('source_classes_exported', full.get('source_classes', 0))} classes)",
                     "target_label": f"target ({scoped.get('target_classes_exported', full.get('target_classes', 0))} classes)",
                     "pair_count": bench.get("total_pairs", 0),
-                    "summary": f"{bench.get('positives', 0)} positives / {bench.get('negatives', 0)} hard negatives ({m.get('scoping_mode', 'full')})",
+                    "summary": f"{bench.get('positives', 0)} positives / {bench.get('negatives', 0)} negatives ({m.get('scoping_mode', 'full_ontology')})",
                     "dataset_type": "generic",
-                    "alignment_csv": str(entry / "benchmark_pairs.csv"),
+                    "alignment_csv": str(bench_csv),
+                    "reference_alignments_csv": str(ref_csv) if ref_csv.exists() else None,
+                    "demonstrations_csv": str(demo_csv) if demo_csv.exists() else None,
                     "source_ontology_csv": str(entry / "source_ontology.csv"),
                     "target_ontology_csv": str(entry / "target_ontology.csv"),
                     "dictionaries": {"src": str(src_dict), "tgt": str(tgt_dict)},
@@ -594,13 +610,15 @@ def discover_datasets(
             found.append(
                 {
                     "name": entry.name,
-                    "oaei_track": "Diagnostic Biomedical Mini",
+                    "oaei_track": "Diagnostic Biomedical Mini (Smoke Fixture)",
                     "source_label": "source_ontology.csv (21 biomedical classes)",
                     "target_label": "target_ontology.csv (21 biomedical classes)",
                     "pair_count": len(rows),
-                    "summary": f"{pos} positives / {neg} negatives (deterministic mini fixture)",
+                    "summary": f"{pos} positives / {neg} negatives (smoke fixture)",
                     "dataset_type": "bio-mini",
                     "alignment_csv": str(small_csv),
+                    "reference_alignments_csv": None,
+                    "demonstrations_csv": None,
                     "source_ontology_csv": str(entry / "source_ontology.csv"),
                     "target_ontology_csv": str(entry / "target_ontology.csv"),
                     "dictionaries": {
@@ -613,6 +631,26 @@ def discover_datasets(
     return found
 
 
+def discover_datasets(
+    dataset_root: str | Path = "2_Dataset/OAEI_KROMA",
+    dict_root: str | Path = "2_Dataset/dictionaries_kroma",
+) -> List[Dict[str, Any]]:
+    """Inspect restored KROMA OAEI datasets (and mini smoke fixture) without running inference."""
+    droot = Path(dataset_root)
+    dict_base = Path(dict_root)
+    found = _scan_dataset_root(droot, dict_base)
+    names = {d["name"] for d in found}
+
+    # Include deterministic_bio_mini smoke fixture if not already inside dataset_root
+    if "deterministic_bio_mini" not in names:
+        mini_items = _scan_dataset_root(Path("2_Dataset/OAEI"), Path("2_Dataset/dictionaries"))
+        for item in mini_items:
+            if item["name"] == "deterministic_bio_mini":
+                found.append(item)
+                break
+    return found
+
+
 class GuiController:
     """Thread-safe controller delegating matching execution to LocalKromaPipeline."""
 
@@ -621,11 +659,11 @@ class GuiController:
         *,
         endpoint: str = DEFAULT_OLLAMA_ENDPOINT,
         max_parameters: int = DEFAULT_MAX_PARAMETERS,
-        dataset_root: str | Path = "2_Dataset/OAEI",
-        dict_root: str | Path = "2_Dataset/dictionaries",
-        temporal_root: str | Path = "3_Temporal/gui_demo",
-        build_root: str | Path = "4_Build/gui_demo",
-        cache_dir: str | Path = "3_Temporal/cache/embeddings",
+        dataset_root: str | Path = "2_Dataset/OAEI_KROMA",
+        dict_root: str | Path = "2_Dataset/dictionaries_kroma",
+        temporal_root: str | Path = "3_Temporal/kroma_restored/gui_demo",
+        build_root: str | Path = "4_Build/kroma_restored/gui_demo",
+        cache_dir: str | Path = "3_Temporal/kroma_restored/cache/embeddings",
         pipeline_factory: Optional[Callable[..., Any]] = None,
     ) -> None:
         self.endpoint = endpoint
@@ -682,7 +720,7 @@ class GuiController:
         enable_ret = bool(payload.get("enable_knowledge_retrieval", True))
         enable_ref = bool(payload.get("enable_refinement", True))
         try:
-            threshold = float(payload.get("confidence_threshold", 8.0))
+            threshold = float(payload.get("confidence_threshold", 8.5))
         except (TypeError, ValueError):
             return HTTPStatus.BAD_REQUEST, {"error": "Confidence threshold must be numeric (0-10)."}
         if not (0.0 <= threshold <= 10.0):
@@ -708,36 +746,50 @@ class GuiController:
             return HTTPStatus.BAD_REQUEST, {"error": f"Dataset '{dataset_name}' is missing or unavailable."}
 
         is_mini = dataset_name == "deterministic_bio_mini"
+        is_primary_threshold = abs(threshold - 8.5) <= 1e-9
+        has_demo_pool = bool(ds_info.get("demonstrations_csv"))
+
         cfg = ExperimentConfig(
-            mode="B_gui_live_demo",
+            mode="KROMA_restored_gui" if is_primary_threshold else "diagnostic_gui_custom_threshold",
+            reproduction_classification=(
+                "kroma_restored_local_llm" if is_primary_threshold else "diagnostic_custom_threshold"
+            ),
             enable_knowledge_retrieval=enable_ret,
             enable_refinement=enable_ref,
+            enable_external_retrieval=True,
+            prompt_variant="kroma_original",
+            schema_mode="xml_tags",
             confidence_threshold=threshold,
-            calibration_protocol="fixed_reference" if is_mini else "held_out_calibration_split",
-            train_ratio=0.0,
-            calibration_ratio=0.0 if is_mini else 0.2,
-            test_ratio=1.0 if is_mini else 0.8,
-            n_shot_demo=0,
+            allow_non_primary_threshold=(not is_primary_threshold),
+            calibration_protocol="fixed_reference",
+            train_ratio=0.0 if (has_demo_pool or is_mini) else 0.0,
+            calibration_ratio=0.0,
+            test_ratio=1.0,
+            n_shot_demo=5 if has_demo_pool else (0 if is_mini else 5),
+            demonstrations_csv=ds_info.get("demonstrations_csv"),
             temporal_root=str(self.temporal_root),
             build_root=str(self.build_root),
             dataset=DatasetConfig(
                 name=ds_info["name"],
                 dataset_type=ds_info["dataset_type"],
+                benchmark_protocol="kroma_original",
                 alignment_csv=ds_info["alignment_csv"],
+                reference_alignments_csv=ds_info.get("reference_alignments_csv"),
                 source_ontology_csv=ds_info["source_ontology_csv"],
                 target_ontology_csv=ds_info["target_ontology_csv"],
                 dictionaries=ds_info["dictionaries"],
                 query_options=ds_info["query_options"],
                 sample_sz=1000,
                 top_k=5 if is_mini else 25,
-                filter_candidates_by_topk=True,
+                filter_candidates_by_topk=False,
             ),
             llm=LLMConfig(
                 provider="ollama",
                 endpoint=self.endpoint,
                 model=model_name,
-                temperature=0.0,
+                temperature=0.3,
                 max_output_tokens=1024 if "deepseek" in model_name.lower() else 512,
+                format_json=False,
                 think="deepseek" in model_name.lower(),
                 max_parameters=self.max_parameters,
             ),
@@ -745,8 +797,11 @@ class GuiController:
                 provider="huggingface",
                 model="allenai/scibert_scivocab_uncased",
                 cache_dir=self.cache_dir,
-                node2vec_walk_length=20,
-                node2vec_num_walks=40,
+                struct_cache_dir="3_Temporal/kroma_restored/cache/node2vec",
+                text_input_mode="upstream_label",
+                node2vec_dimensions=128,
+                node2vec_walk_length=30,
+                node2vec_num_walks=200,
                 node2vec_workers=1,
             ),
         )

@@ -66,6 +66,19 @@ def check_ollama_health(endpoint: str = DEFAULT_OLLAMA_ENDPOINT, timeout: int = 
         return False
 
 
+def fetch_ollama_version(endpoint: str = DEFAULT_OLLAMA_ENDPOINT, timeout: int = 5) -> Optional[str]:
+    """Return the local Ollama version string via GET /api/version, or None if unavailable."""
+    url = f"{endpoint.rstrip('/')}/api/version"
+    try:
+        resp = requests.get(url, timeout=timeout)
+        if resp.status_code == 200:
+            data = resp.json()
+            return str(data.get("version")) if data.get("version") else None
+    except Exception:
+        pass
+    return None
+
+
 def fetch_ollama_model_metadata(
     model_name: str,
     endpoint: str = DEFAULT_OLLAMA_ENDPOINT,

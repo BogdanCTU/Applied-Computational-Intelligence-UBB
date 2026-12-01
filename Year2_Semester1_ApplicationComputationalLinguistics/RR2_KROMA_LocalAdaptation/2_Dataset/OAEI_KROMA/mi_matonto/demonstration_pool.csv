@@ -1,0 +1,41 @@
+source,source_label,source_uri,target,target_label,target_uri,Relation
+SpecificEnergy,SpecificEnergy,http://codata.jp/OML-MaterialInformation#SpecificEnergy,SpecificEnergy,specific energy,http://ontology.dumontierlab.com/SpecificEnergy,1
+SpecificEnergy,SpecificEnergy,http://codata.jp/OML-MaterialInformation#SpecificEnergy,Nitrogen,Nitrogen,http://ontology.dumontierlab.com/Nitrogen,0
+Pt,Pt,http://codata.jp/OML-MaterialInformation#Pt,PlatinumAtom,Platinum Atom,http://ontology.dumontierlab.com/PlatinumAtom,1
+Pt,Pt,http://codata.jp/OML-MaterialInformation#Pt,Sulfur,Sulfur,http://ontology.dumontierlab.com/Sulfur,0
+In,In,http://codata.jp/OML-MaterialInformation#In,IndiumAtom,Indium Atom,http://ontology.dumontierlab.com/IndiumAtom,1
+In,In,http://codata.jp/OML-MaterialInformation#In,Sulfur,Sulfur,http://ontology.dumontierlab.com/Sulfur,0
+Tm,Tm,http://codata.jp/OML-MaterialInformation#Tm,Thulium,Thulium,http://ontology.dumontierlab.com/Thulium,1
+Tm,Tm,http://codata.jp/OML-MaterialInformation#Tm,CisIsomer,cis isomer,http://ontology.dumontierlab.com/CisIsomer,0
+Radiance,Radiance,http://codata.jp/OML-MaterialInformation#Radiance,Radiance,radiance,http://ontology.dumontierlab.com/Radiance,1
+Radiance,Radiance,http://codata.jp/OML-MaterialInformation#Radiance,RadianceUnit,radiance unit,http://ontology.dumontierlab.com/RadianceUnit,0
+U,U,http://codata.jp/OML-MaterialInformation#U,Uranium,Uranium,http://ontology.dumontierlab.com/Uranium,1
+U,U,http://codata.jp/OML-MaterialInformation#U,Sulfur,Sulfur,http://ontology.dumontierlab.com/Sulfur,0
+Y,Y,http://codata.jp/OML-MaterialInformation#Y,Yttrium,Yttrium,http://ontology.dumontierlab.com/Yttrium,1
+Y,Y,http://codata.jp/OML-MaterialInformation#Y,Sulfur,Sulfur,http://ontology.dumontierlab.com/Sulfur,0
+Rf,Rf,http://codata.jp/OML-MaterialInformation#Rf,Rutherfordium,Rutherfordium,http://ontology.dumontierlab.com/Rutherfordium,1
+Rf,Rf,http://codata.jp/OML-MaterialInformation#Rf,AttoScaledUnit,atto scaled unit,http://ontology.dumontierlab.com/AttoScaledUnit,0
+Np,Np,http://codata.jp/OML-MaterialInformation#Np,Neptunium,Neptunium,http://ontology.dumontierlab.com/Neptunium,1
+Np,Np,http://codata.jp/OML-MaterialInformation#Np,Sulfur,Sulfur,http://ontology.dumontierlab.com/Sulfur,0
+Fe,Fe,http://codata.jp/OML-MaterialInformation#Fe,IronAtom,Iron Atom,http://ontology.dumontierlab.com/IronAtom,1
+Fe,Fe,http://codata.jp/OML-MaterialInformation#Fe,Platinum,Platinum,http://ontology.dumontierlab.com/Platinum,0
+Pm,Pm,http://codata.jp/OML-MaterialInformation#Pm,Promethium,Promethium,http://ontology.dumontierlab.com/Promethium,1
+Pm,Pm,http://codata.jp/OML-MaterialInformation#Pm,SpaceGroupHall,hall,http://matonto.org/ontologies/matonto#SpaceGroupHall,0
+Be,Be,http://codata.jp/OML-MaterialInformation#Be,Beryllium,Beryllium,http://ontology.dumontierlab.com/Beryllium,1
+Be,Be,http://codata.jp/OML-MaterialInformation#Be,Sulfur,Sulfur,http://ontology.dumontierlab.com/Sulfur,0
+PlaneAngle,PlaneAngle,http://codata.jp/OML-MaterialInformation#PlaneAngle,PlaneAngle,plane angle,http://ontology.dumontierlab.com/PlaneAngle,1
+PlaneAngle,PlaneAngle,http://codata.jp/OML-MaterialInformation#PlaneAngle,PlaneAngleUnit,plane angle unit,http://ontology.dumontierlab.com/PlaneAngleUnit,0
+Gd,Gd,http://codata.jp/OML-MaterialInformation#Gd,Gadolinium,Gadolinium,http://ontology.dumontierlab.com/Gadolinium,1
+Gd,Gd,http://codata.jp/OML-MaterialInformation#Gd,Platinum,Platinum,http://ontology.dumontierlab.com/Platinum,0
+Mn,Mn,http://codata.jp/OML-MaterialInformation#Mn,Manganese,Manganese,http://ontology.dumontierlab.com/Manganese,1
+Mn,Mn,http://codata.jp/OML-MaterialInformation#Mn,Iron,Iron,http://ontology.dumontierlab.com/Iron,0
+Sm,Sm,http://codata.jp/OML-MaterialInformation#Sm,Samarium,Samarium,http://ontology.dumontierlab.com/Samarium,1
+Sm,Sm,http://codata.jp/OML-MaterialInformation#Sm,SMILESIso,isomeric smiles,http://ontology.dumontierlab.com/SMILESIso,0
+Ds,Ds,http://codata.jp/OML-MaterialInformation#Ds,Darmstadtium,Darmstadtium,http://ontology.dumontierlab.com/Darmstadtium,1
+Ds,Ds,http://codata.jp/OML-MaterialInformation#Ds,CentiScaledUnit,centi scaled unit,http://ontology.dumontierlab.com/CentiScaledUnit,0
+Hf,Hf,http://codata.jp/OML-MaterialInformation#Hf,Hafnium,Hafnium,http://ontology.dumontierlab.com/Hafnium,1
+Hf,Hf,http://codata.jp/OML-MaterialInformation#Hf,CisIsomer,cis isomer,http://ontology.dumontierlab.com/CisIsomer,0
+Os,Os,http://codata.jp/OML-MaterialInformation#Os,Osmium,Osmium,http://ontology.dumontierlab.com/Osmium,1
+Os,Os,http://codata.jp/OML-MaterialInformation#Os,NanoScaledUnit,nano scaled unit,http://ontology.dumontierlab.com/NanoScaledUnit,0
+Ho,Ho,http://codata.jp/OML-MaterialInformation#Ho,HolmiumAtom,Holmium Atom,http://ontology.dumontierlab.com/HolmiumAtom,1
+Ho,Ho,http://codata.jp/OML-MaterialInformation#Ho,SMILESIso,isomeric smiles,http://ontology.dumontierlab.com/SMILESIso,0

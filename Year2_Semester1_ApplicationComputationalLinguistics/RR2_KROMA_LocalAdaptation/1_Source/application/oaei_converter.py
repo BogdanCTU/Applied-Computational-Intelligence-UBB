@@ -618,3 +618,428 @@ def build_kroma_track_dataset(
     manifest_path = out_dir / "dataset_manifest.json"
     manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     return manifest
+
+
+def _load_pre_exported_ontology(
+    ont_csv: Path,
+    dict_jsonl: Path,
+) -> Tuple[Set[str], List[Tuple[str, str]], Dict[str, str], Dict[str, Dict[str, Any]]]:
+    """Load an already-exported full-ontology CSV + JSONL dictionary keyed by concept_code."""
+    records: Dict[str, Dict[str, Any]] = {}
+    code_to_uri: Dict[str, str] = {}
+    with dict_jsonl.open("r", encoding="utf-8") as h:
+        for line in h:
+            if not line.strip():
+                continue
+            rec = json.loads(line)
+            code = str(rec["concept_code"])
+            uri = str(rec.get("uri", code))
+            records[code] = rec
+            code_to_uri[code] = uri
+
+    edges: List[Tuple[str, str]] = []
+    if ont_csv.exists():
+        with ont_csv.open("r", encoding="utf-8") as h:
+            for row in csv.DictReader(h):
+                p = row["parent_code"].strip()
+                c = row["child_code"].strip()
+                pu = row.get("parent_uri", p).strip()
+                cu = row.get("child_uri", c).strip()
+                code_to_uri.setdefault(p, pu)
+                code_to_uri.setdefault(c, cu)
+                edges.append((p, c))
+    return set(records.keys()), edges, code_to_uri, records
+
+
+def build_kroma_original_1000_benchmark(
+    *,
+    track_name: str,
+    oaei_track: str,
+    source_urls: Dict[str, str],
+    raw_source_owl: Optional[str | Path] = None,
+    raw_target_owl: Optional[str | Path] = None,
+    raw_reference_path: Optional[str | Path] = None,
+    reference_format: str = "rdf",
+    preexported_dir: Optional[str | Path] = None,
+    preexported_dict_dir: Optional[str | Path] = None,
+    n_matched_sources: int = 20,
+    n_unmatched_sources: int = 20,
+    candidates_per_source: int = 25,
+    demo_pool_target_size: int = 40,
+    seed: int = 42,
+    dataset_root: str | Path = "2_Dataset/OAEI_KROMA",
+    dict_root: str | Path = "2_Dataset/dictionaries_kroma",
+    embedding_cache_dir: str | Path = "3_Temporal/kroma_restored/cache/embeddings",
+    embedder: Any = None,
+    notes: str = "",
+) -> Dict[str, Any]:
+    """Build full-ontology KROMA dataset and 1,000-pair benchmark per Paper §6.1.
+
+    Paper §6.1 protocol:
+    - Full ontology graphs (no 2-hop benchmark truncation).
+    - 20 randomly sampled matched source concepts × 25 candidates (1 GT + 24 top cosine-similar unmatched targets).
+    - 20 randomly sampled unmatched source concepts × 25 top cosine-similar targets.
+    - Separates a strictly disjoint `demonstration_pool.csv` from remaining reference pairs.
+    """
+    import numpy as np
+    from ..adapters.embeddings.cache import CachedEmbeddingModel
+    from ..core.providers import create_embedding_model
+
+    out_dir = Path(dataset_root) / track_name
+    out_dict_dir = Path(dict_root) / track_name
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out_dict_dir.mkdir(parents=True, exist_ok=True)
+
+    # 1. Load full source & target ontologies + full reference positives
+    if preexported_dir and preexported_dict_dir:
+        p_dir = Path(preexported_dir)
+        d_dir = Path(preexported_dict_dir)
+        src_codes_set, src_edges, src_code_to_uri, src_records = _load_pre_exported_ontology(
+            p_dir / "source_ontology.csv", d_dir / "source_dict.jsonl"
+        )
+        tgt_codes_set, tgt_edges, tgt_code_to_uri, tgt_records = _load_pre_exported_ontology(
+            p_dir / "target_ontology.csv", d_dir / "target_dict.jsonl"
+        )
+        ref_pairs_codes: List[Tuple[str, str]] = []
+        seen_ref: Set[Tuple[str, str]] = set()
+        with (p_dir / "reference_alignments.csv").open("r", encoding="utf-8") as h:
+            for row in csv.DictReader(h):
+                sc = row["source"].strip()
+                tc = row["target"].strip()
+                su = row.get("source_uri", sc).strip()
+                tu = row.get("target_uri", tc).strip()
+                src_code_to_uri.setdefault(sc, su)
+                tgt_code_to_uri.setdefault(tc, tu)
+                if (sc, tc) not in seen_ref:
+                    seen_ref.add((sc, tc))
+                    ref_pairs_codes.append((sc, tc))
+        ref_stats = {
+            "raw_cells": len(ref_pairs_codes),
+            "unique_equivalence_pairs": len(ref_pairs_codes),
+            "duplicate_cells_removed": 0,
+            "non_equivalence_cells_skipped": 0,
+        }
+        src_labels = {c: (src_records[c].get("labels") or [c])[0] for c in src_codes_set}
+        tgt_labels = {c: (tgt_records[c].get("labels") or [c])[0] for c in tgt_codes_set}
+        full_src_classes = len(src_codes_set)
+        full_tgt_classes = len(tgt_codes_set)
+        src_triples = 0
+        tgt_triples = 0
+        raw_files_meta: List[Dict[str, Any]] = []
+        prior_man = p_dir / "dataset_manifest.json"
+        if prior_man.exists():
+            try:
+                pm = json.loads(prior_man.read_text(encoding="utf-8"))
+                raw_files_meta = pm.get("raw_files", [])
+                src_triples = pm.get("full_ontology_stats", {}).get("source_triples", 0)
+                tgt_triples = pm.get("full_ontology_stats", {}).get("target_triples", 0)
+            except Exception:
+                pass
+    else:
+        assert raw_source_owl and raw_target_owl and raw_reference_path
+        if reference_format == "rdf":
+            ref_uri_pairs, ref_stats = parse_alignment_rdf(raw_reference_path)
+        elif reference_format == "bioml_tsv":
+            all_rows = parse_bioml_tsv(raw_reference_path)
+            ref_uri_pairs = [(s, t) for s, t, r in all_rows if r == 1]
+            ref_stats = {
+                "raw_cells": len(all_rows),
+                "unique_equivalence_pairs": len(ref_uri_pairs),
+                "duplicate_cells_removed": 0,
+                "non_equivalence_cells_skipped": sum(1 for _, _, r in all_rows if r != 1),
+            }
+        else:
+            raise ValueError(f"Unsupported reference_format: {reference_format}")
+
+        src_ont = parse_owl_ontology(raw_source_owl)
+        tgt_ont = parse_owl_ontology(raw_target_owl)
+        ref_src_uris = {s for s, _ in ref_uri_pairs}
+        ref_tgt_uris = {t for _, t in ref_uri_pairs}
+
+        for u in sorted(ref_src_uris - src_ont.class_uris):
+            src_ont.labels.setdefault(u, [uri_to_code(u)])
+            src_ont.synonyms.setdefault(u, [])
+            src_ont.definitions.setdefault(u, [])
+        for u in sorted(ref_tgt_uris - tgt_ont.class_uris):
+            tgt_ont.labels.setdefault(u, [uri_to_code(u)])
+            tgt_ont.synonyms.setdefault(u, [])
+            tgt_ont.definitions.setdefault(u, [])
+
+        all_src_uris = sorted(src_ont.class_uris | ref_src_uris)
+        all_tgt_uris = sorted(tgt_ont.class_uris | ref_tgt_uris)
+        src_uri_to_code = _disambiguate_codes(all_src_uris)
+        tgt_uri_to_code = _disambiguate_codes(all_tgt_uris)
+        src_code_to_uri = {c: u for u, c in src_uri_to_code.items()}
+        tgt_code_to_uri = {c: u for u, c in tgt_uri_to_code.items()}
+
+        src_codes_set = set(src_uri_to_code[u] for u in src_ont.class_uris)
+        tgt_codes_set = set(tgt_uri_to_code[u] for u in tgt_ont.class_uris)
+        src_edges = [(src_uri_to_code[pu], src_uri_to_code[cu]) for pu, cu in src_ont.edges]
+        tgt_edges = [(tgt_uri_to_code[pu], tgt_uri_to_code[cu]) for pu, cu in tgt_ont.edges]
+
+        src_p_map: Dict[str, List[str]] = defaultdict(list)
+        src_c_map: Dict[str, List[str]] = defaultdict(list)
+        for pu, cu in src_ont.edges:
+            src_c_map[pu].append(src_ont.labels[cu][0])
+            src_p_map[cu].append(src_ont.labels[pu][0])
+        tgt_p_map: Dict[str, List[str]] = defaultdict(list)
+        tgt_c_map: Dict[str, List[str]] = defaultdict(list)
+        for pu, cu in tgt_ont.edges:
+            tgt_c_map[pu].append(tgt_ont.labels[cu][0])
+            tgt_p_map[cu].append(tgt_ont.labels[pu][0])
+
+        src_records = {}
+        for u in all_src_uris:
+            c = src_uri_to_code[u]
+            src_records[c] = {
+                "concept_code": c,
+                "uri": u,
+                "labels": src_ont.labels.get(u, [uri_to_code(u)]),
+                "parents": _dedupe_preserve(src_p_map.get(u, [])),
+                "children": _dedupe_preserve(src_c_map.get(u, [])),
+                "synonyms": src_ont.synonyms.get(u, []),
+                "definitions": src_ont.definitions.get(u, []),
+            }
+        tgt_records = {}
+        for u in all_tgt_uris:
+            c = tgt_uri_to_code[u]
+            tgt_records[c] = {
+                "concept_code": c,
+                "uri": u,
+                "labels": tgt_ont.labels.get(u, [uri_to_code(u)]),
+                "parents": _dedupe_preserve(tgt_p_map.get(u, [])),
+                "children": _dedupe_preserve(tgt_c_map.get(u, [])),
+                "synonyms": tgt_ont.synonyms.get(u, []),
+                "definitions": tgt_ont.definitions.get(u, []),
+            }
+        ref_pairs_codes = [(src_uri_to_code[su], tgt_uri_to_code[tu]) for su, tu in sorted(ref_uri_pairs)]
+        src_labels = {c: (src_records[c]["labels"] or [c])[0] for c in src_records}
+        tgt_labels = {c: (tgt_records[c]["labels"] or [c])[0] for c in tgt_records}
+        full_src_classes = len(src_ont.class_uris)
+        full_tgt_classes = len(tgt_ont.class_uris)
+        src_triples = src_ont.triple_count
+        tgt_triples = tgt_ont.triple_count
+        raw_files_meta = [
+            {"path": str(rp), "size_bytes": Path(rp).stat().st_size, "sha256": file_sha256(rp)}
+            for rp in (raw_source_owl, raw_target_owl, raw_reference_path)
+            if rp and Path(rp).exists()
+        ]
+
+    # 2. Compute SciBERT primary-label embeddings for full-ontology cosine candidate ranking
+    if embedder is None:
+        raw_emb = create_embedding_model("huggingface", "allenai/scibert_scivocab_uncased")
+        embedder = CachedEmbeddingModel(
+            raw_emb,
+            model_name="huggingface__allenai/scibert_scivocab_uncased",
+            cache_dir=embedding_cache_dir,
+            metadata={"text_input_mode": "upstream_label"},
+        )
+
+    ordered_src = sorted(src_records.keys())
+    ordered_tgt = sorted(tgt_records.keys())
+    src_vecs = np.asarray(embedder.encode([src_labels[c] for c in ordered_src]), dtype=np.float32)
+    tgt_vecs = np.asarray(embedder.encode([tgt_labels[c] for c in ordered_tgt]), dtype=np.float32)
+    src_norms = np.linalg.norm(src_vecs, axis=1, keepdims=True)
+    tgt_norms = np.linalg.norm(tgt_vecs, axis=1, keepdims=True)
+    src_unit = src_vecs / np.where(src_norms == 0, 1.0, src_norms)
+    tgt_unit = tgt_vecs / np.where(tgt_norms == 0, 1.0, tgt_norms)
+    src_idx_map = {c: i for i, c in enumerate(ordered_src)}
+
+    # 3. Sample 20 matched + 20 unmatched source concepts × 25 candidates (Paper §6.1)
+    rng = random.Random(seed)
+    all_pos_set = set(ref_pairs_codes)
+    ref_by_src: Dict[str, List[str]] = defaultdict(list)
+    for sc, tc in ref_pairs_codes:
+        if sc in src_records and tc in tgt_records:
+            ref_by_src[sc].append(tc)
+
+    matched_src_pool = sorted(ref_by_src.keys())
+    unmatched_src_pool = sorted(c for c in src_codes_set if c not in ref_by_src)
+
+    rng.shuffle(matched_src_pool)
+    rng.shuffle(unmatched_src_pool)
+
+    actual_unmatched = unmatched_src_pool[:n_unmatched_sources]
+    unmatched_shortfall = max(0, n_unmatched_sources - len(actual_unmatched))
+    target_matched_count = min(len(matched_src_pool), n_matched_sources + unmatched_shortfall)
+    actual_matched = matched_src_pool[:target_matched_count]
+
+    bench_rows: List[Tuple[str, str, int]] = []
+    seen_bench: Set[Tuple[str, str]] = set()
+
+    def _top_unmatched_targets(sc: str, count: int, exclude_targets: Set[str]) -> List[str]:
+        s_vec = src_unit[src_idx_map[sc]]
+        sims = tgt_unit @ s_vec
+        ranked_idxs = np.argsort(-sims)
+        picked: List[str] = []
+        for idx in ranked_idxs:
+            tc = ordered_tgt[int(idx)]
+            if tc in exclude_targets or (sc, tc) in all_pos_set or (sc, tc) in seen_bench:
+                continue
+            picked.append(tc)
+            if len(picked) >= count:
+                break
+        return picked
+
+    for sc in actual_matched:
+        gt_targets = sorted(ref_by_src[sc])
+        chosen_gt = gt_targets[0]
+        bench_rows.append((sc, chosen_gt, 1))
+        seen_bench.add((sc, chosen_gt))
+        negs = _top_unmatched_targets(sc, candidates_per_source - 1, exclude_targets={chosen_gt})
+        for nt in negs:
+            bench_rows.append((sc, nt, 0))
+            seen_bench.add((sc, nt))
+
+    for sc in actual_unmatched:
+        negs = _top_unmatched_targets(sc, candidates_per_source, exclude_targets=set())
+        for nt in negs:
+            bench_rows.append((sc, nt, 0))
+            seen_bench.add((sc, nt))
+
+    rng.shuffle(bench_rows)
+
+    # 4. Build strictly disjoint demonstration_pool.csv from non-benchmark pairs
+    bench_src_used = {s for s, _, _ in bench_rows}
+    bench_tgt_used = {t for _, t, _ in bench_rows}
+    remaining_pos_entity_disjoint = [
+        (sc, tc) for sc, tc in ref_pairs_codes if sc not in bench_src_used and tc not in bench_tgt_used
+    ]
+    remaining_pos_pair_disjoint = [
+        (sc, tc) for sc, tc in ref_pairs_codes if (sc, tc) not in seen_bench
+    ]
+    demo_pos_pool = remaining_pos_entity_disjoint or remaining_pos_pair_disjoint
+    rng_demo = random.Random(seed + 101)
+    demo_pos_sorted = sorted(set(demo_pos_pool))
+    rng_demo.shuffle(demo_pos_sorted)
+    n_demo_pos = min(len(demo_pos_sorted), max(5, demo_pool_target_size // 2))
+    demo_rows: List[Tuple[str, str, int]] = []
+    seen_demo: Set[Tuple[str, str]] = set()
+    for sc, tc in demo_pos_sorted[:n_demo_pos]:
+        demo_rows.append((sc, tc, 1))
+        seen_demo.add((sc, tc))
+        # Pick 1 cosine-ranked negative not in benchmark or positives
+        s_vec = src_unit[src_idx_map[sc]]
+        sims = tgt_unit @ s_vec
+        for idx in np.argsort(-sims):
+            nt = ordered_tgt[int(idx)]
+            if (sc, nt) not in all_pos_set and (sc, nt) not in seen_bench and (sc, nt) not in seen_demo:
+                if remaining_pos_entity_disjoint and nt in bench_tgt_used:
+                    continue
+                demo_rows.append((sc, nt, 0))
+                seen_demo.add((sc, nt))
+                break
+
+    # 5. Write full ontologies, reference alignments, 1000-pair benchmark, demo pool, and dicts
+    ref_csv = out_dir / "reference_alignments.csv"
+    with ref_csv.open("w", newline="", encoding="utf-8") as h:
+        w = csv.writer(h)
+        w.writerow(["source", "source_uri", "target", "target_uri", "Relation"])
+        for sc, tc in sorted(ref_pairs_codes):
+            w.writerow([sc, src_code_to_uri.get(sc, sc), tc, tgt_code_to_uri.get(tc, tc), 1])
+
+    bench_csv = out_dir / "benchmark_pairs_1000.csv"
+    with bench_csv.open("w", newline="", encoding="utf-8") as h:
+        w = csv.writer(h)
+        w.writerow(["source", "source_uri", "target", "target_uri", "Relation"])
+        for sc, tc, rel in bench_rows:
+            w.writerow([sc, src_code_to_uri.get(sc, sc), tc, tgt_code_to_uri.get(tc, tc), rel])
+
+    demo_csv = out_dir / "demonstration_pool.csv"
+    with demo_csv.open("w", newline="", encoding="utf-8") as h:
+        w = csv.writer(h)
+        w.writerow(["source", "source_label", "source_uri", "target", "target_label", "target_uri", "Relation"])
+        for sc, tc, rel in demo_rows:
+            w.writerow(
+                [
+                    sc,
+                    src_labels.get(sc, sc),
+                    src_code_to_uri.get(sc, sc),
+                    tc,
+                    tgt_labels.get(tc, tc),
+                    tgt_code_to_uri.get(tc, tc),
+                    rel,
+                ]
+            )
+
+    src_ont_csv = out_dir / "source_ontology.csv"
+    with src_ont_csv.open("w", newline="", encoding="utf-8") as h:
+        w = csv.writer(h)
+        w.writerow(["parent_code", "parent_uri", "child_code", "child_uri"])
+        for pc, cc in sorted(set(src_edges)):
+            w.writerow([pc, src_code_to_uri.get(pc, pc), cc, src_code_to_uri.get(cc, cc)])
+
+    tgt_ont_csv = out_dir / "target_ontology.csv"
+    with tgt_ont_csv.open("w", newline="", encoding="utf-8") as h:
+        w = csv.writer(h)
+        w.writerow(["parent_code", "parent_uri", "child_code", "child_uri"])
+        for pc, cc in sorted(set(tgt_edges)):
+            w.writerow([pc, tgt_code_to_uri.get(pc, pc), cc, tgt_code_to_uri.get(cc, cc)])
+
+    src_dict_path = out_dict_dir / "source_dict.jsonl"
+    with src_dict_path.open("w", encoding="utf-8") as h:
+        for c in ordered_src:
+            h.write(json.dumps(src_records[c], ensure_ascii=False) + "\n")
+
+    tgt_dict_path = out_dict_dir / "target_dict.jsonl"
+    with tgt_dict_path.open("w", encoding="utf-8") as h:
+        for c in ordered_tgt:
+            h.write(json.dumps(tgt_records[c], ensure_ascii=False) + "\n")
+
+    processed_paths = [ref_csv, bench_csv, demo_csv, src_ont_csv, tgt_ont_csv, src_dict_path, tgt_dict_path]
+    processed_meta = [
+        {"path": str(pp), "size_bytes": pp.stat().st_size, "sha256": file_sha256(pp)}
+        for pp in processed_paths
+    ]
+
+    pos_cnt = sum(1 for _, _, r in bench_rows if r == 1)
+    neg_cnt = sum(1 for _, _, r in bench_rows if r == 0)
+    shortfall_note = (
+        f" Only {len(actual_unmatched)} unmatched source classes exist in full ontology; "
+        f"supplemented with {unmatched_shortfall} additional matched sources to reach {len(bench_rows)} pairs."
+        if unmatched_shortfall > 0
+        else ""
+    )
+
+    manifest = {
+        "track_name": track_name,
+        "oaei_track": oaei_track,
+        "benchmark_protocol": "kroma_original_1000",
+        "generated_at_utc": datetime.now(timezone.utc).isoformat(),
+        "source_urls": source_urls,
+        "reference_format": reference_format,
+        "scoping_mode": "full_ontology",
+        "seed": seed,
+        "full_ontology_stats": {
+            "source_classes": full_src_classes,
+            "target_classes": full_tgt_classes,
+            "source_subclass_edges": len(set(src_edges)),
+            "target_subclass_edges": len(set(tgt_edges)),
+            "source_triples": src_triples,
+            "target_triples": tgt_triples,
+        },
+        "reference_alignment_stats": ref_stats,
+        "benchmark_pairs_stats": {
+            "total_pairs": len(bench_rows),
+            "positives": pos_cnt,
+            "negatives": neg_cnt,
+            "unique_pairs": len(seen_bench),
+            "matched_sources_sampled": len(actual_matched),
+            "unmatched_sources_sampled": len(actual_unmatched),
+            "unmatched_source_shortfall": unmatched_shortfall,
+            "candidates_per_source": candidates_per_source,
+        },
+        "demonstration_pool_stats": {
+            "total_pairs": len(demo_rows),
+            "positives": sum(1 for _, _, r in demo_rows if r == 1),
+            "negatives": sum(1 for _, _, r in demo_rows if r == 0),
+            "pair_overlap_with_benchmark": len(seen_demo & seen_bench),
+            "entity_disjoint_positives": len(remaining_pos_entity_disjoint) > 0,
+        },
+        "raw_files": raw_files_meta,
+        "processed_files": processed_meta,
+        "notes": (notes + shortfall_note).strip(),
+    }
+    manifest_path = out_dir / "dataset_manifest.json"
+    manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    return manifest

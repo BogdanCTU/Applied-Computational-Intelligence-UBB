@@ -192,3 +192,62 @@ def test_gui_rejects_above_4b_offline_missing_and_executes_pipeline(tmp_path):
     finally:
         server.shutdown()
         server.server_close()
+
+
+def test_gui_restored_kroma_default_xml_and_fixed_threshold(tmp_path):
+    restored_tests = importlib.import_module("1_Source.tests.test_restored_methodology")
+    ok_meta = meta_mod.OllamaModelMetadata(
+        name="qwen2.5:3b", parameter_count=3_085_938_688, parameter_size_label="3.1B",
+        family="qwen2", quantization="Q4_K_M", context_length=32768, format="gguf",
+        capabilities=("completion",),
+    )
+
+    def _xml_pipeline_factory(cfg, progress_callback=None):
+        pipeline_mod = importlib.import_module("1_Source.application.local_pipeline")
+        return pipeline_mod.LocalKromaPipeline(
+            cfg,
+            llm_model_override=restored_tests._XmlMockLLM(),
+            embed_model_override=proto_tests._DeterministicLexicalEmbedder(),
+            progress_callback=progress_callback,
+        )
+
+    ctrl = gui_app.GuiController(
+        temporal_root=tmp_path / "gui_temp2",
+        build_root=tmp_path / "gui_build2",
+        cache_dir=tmp_path / "emb_cache2",
+        pipeline_factory=_xml_pipeline_factory,
+    )
+    server, _ = gui_app.create_gui_server(host="127.0.0.1", port=0, controller=ctrl)
+    port = server.server_address[1]
+    t = threading.Thread(target=server.serve_forever, daemon=True)
+    t.start()
+    base = f"http://127.0.0.1:{port}"
+    try:
+        with (
+            patch.object(gui_app, "check_ollama_health", return_value=True),
+            patch.object(gui_app, "fetch_ollama_model_metadata", return_value=ok_meta),
+        ):
+            r = requests.post(
+                f"{base}/api/run",
+                json={"model": "qwen2.5:3b", "dataset": "deterministic_bio_mini"},
+                timeout=5,
+            )
+            assert r.status_code == 202
+        deadline = time.time() + 15.0
+        job = {}
+        while time.time() < deadline:
+            job = requests.get(f"{base}/api/status", timeout=5).json()
+            if not job["running"]:
+                break
+            time.sleep(0.1)
+        assert job["status"] == "Completed", job
+        res = job["result"]
+        metrics = json.loads(Path(res["artifacts"]["metrics"]).read_text(encoding="utf-8"))
+        assert metrics["confidence_threshold"] == 8.5
+        assert metrics["provenance"]["benchmark_protocol"] == "kroma_original"
+        preds = [json.loads(ln) for ln in Path(res["artifacts"]["predictions"]).read_text(encoding="utf-8").splitlines() if ln.strip()]
+        labels = {gui_app.format_decision_label(p) for p in preds}
+        assert labels & {"MATCH", "NO MATCH"}
+    finally:
+        server.shutdown()
+        server.server_close()

@@ -121,8 +121,10 @@ class ExperimentManager:
             self.experiment_id = candidate
 
         self.checkpoint_path = self.temporal_root / "checkpoints" / f"{self.experiment_id}.jsonl"
+        self.refinement_state_path = self.temporal_root / "checkpoints" / f"{self.experiment_id}.refinement_state.json"
         self.log_path = self.temporal_root / "logs" / f"{self.experiment_id}.jsonl"
         self.predictions_path = self.build_root / "predictions" / f"{self.experiment_id}.jsonl"
+        self.final_alignment_path = self.build_root / "predictions" / f"{self.experiment_id}_final_alignment.json"
         self.reviews_path = self.build_root / "predictions" / f"{self.experiment_id}_expert_reviews.csv"
         self.metrics_path = self.build_root / "metrics" / f"{self.experiment_id}.json"
         self.snapshot_path = self.build_root / "metrics" / f"{self.experiment_id}.config_snapshot.json"
@@ -143,6 +145,20 @@ class ExperimentManager:
                     f"Completed experiment '{self.experiment_id}' already has metrics at "
                     f"{self.metrics_path}; refusing to modify completed run."
                 )
+            if self.snapshot_path.exists():
+                try:
+                    prev_snap = json.loads(self.snapshot_path.read_text(encoding="utf-8"))
+                    prev_proto = (prev_snap.get("config") or {}).get("dataset", {}).get("benchmark_protocol")
+                    cur_proto = (config_dict.get("dataset") or {}).get("benchmark_protocol")
+                    if prev_proto and cur_proto and prev_proto != cur_proto:
+                        raise ExperimentImmutableError(
+                            f"Checkpoint '{self.experiment_id}' belongs to protocol '{prev_proto}', "
+                            f"cannot resume under '{cur_proto}'."
+                        )
+                except ExperimentImmutableError:
+                    raise
+                except Exception:
+                    pass
 
         self.logger = self._setup_logger()
         self.started_at = datetime.now(timezone.utc).isoformat()
@@ -243,6 +259,22 @@ class ExperimentManager:
             pred.write(line)
             pred.flush()
 
+    def save_refinement_state(self, state: Dict[str, Any]) -> None:
+        self.refinement_state_path.parent.mkdir(parents=True, exist_ok=True)
+        self.refinement_state_path.write_text(json.dumps(state), encoding="utf-8")
+
+    def load_refinement_state(self) -> Optional[Dict[str, Any]]:
+        if not self.refinement_state_path.exists():
+            return None
+        try:
+            return json.loads(self.refinement_state_path.read_text(encoding="utf-8"))
+        except Exception:
+            return None
+
+    def save_final_alignment(self, alignment: Dict[str, Any]) -> None:
+        self.final_alignment_path.parent.mkdir(parents=True, exist_ok=True)
+        self.final_alignment_path.write_text(json.dumps(alignment, indent=2), encoding="utf-8")
+
     def record_expert_review(self, src: str, tgt: str, reason: str, edge: str = "") -> None:
         safe_reason = str(reason).replace('"', "'").replace("\n", " ")
         self.reviews_path.parent.mkdir(parents=True, exist_ok=True)
@@ -261,8 +293,10 @@ class ExperimentManager:
             "provenance": provenance or {},
             "artifacts": {
                 "predictions": str(self.predictions_path),
+                "final_alignment": str(self.final_alignment_path),
                 "metrics": str(self.metrics_path),
                 "checkpoint": str(self.checkpoint_path),
+                "refinement_state": str(self.refinement_state_path),
                 "config_snapshot": str(self.snapshot_path),
                 "model_metadata": str(self.model_meta_path),
                 "split_manifest": str(self.split_manifest_path),

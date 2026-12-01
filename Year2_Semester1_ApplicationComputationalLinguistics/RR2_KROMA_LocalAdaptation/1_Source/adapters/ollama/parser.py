@@ -30,8 +30,14 @@ class ParsedDecision:
 _THINK_RE = re.compile(r"<think>.*?</think>", re.IGNORECASE | re.DOTALL)
 _UNCLOSED_THINK_RE = re.compile(r"<think>.*$", re.IGNORECASE | re.DOTALL)
 _CODE_FENCE_RE = re.compile(r"```(?:json)?\s*(.*?)\s*```", re.IGNORECASE | re.DOTALL)
-_XML_ANSWER_RE = re.compile(r"<(?:answer|ans)>\s*(yes|no)\s*</(?:answer|ans)>", re.IGNORECASE)
-_XML_CONF_RE = re.compile(r"<(?:confidence|conf)>\s*([0-9]+(?:\.[0-9]+)?)\s*</(?:confidence|conf)>", re.IGNORECASE)
+_XML_ANSWER_RE = re.compile(
+    r"<(?:answer|ans|output_tag)>\s*(yes|no)\s*</(?:answer|ans|output_tag)>",
+    re.IGNORECASE,
+)
+_XML_CONF_RE = re.compile(
+    r"<(?:confidence|conf)>\s*([0-9]+(?:\.[0-9]+)?)\s*</(?:confidence|conf)>",
+    re.IGNORECASE,
+)
 
 
 def strip_thinking_blocks(text: str) -> str:

@@ -1,0 +1,100 @@
+{
+  "track_name": "mi_matonto",
+  "oaei_track": "OAEI MSE (MI-MatOnto)",
+  "benchmark_protocol": "kroma_original_1000",
+  "generated_at_utc": "2026-12-01T11:23:06.985675+00:00",
+  "source_urls": {
+    "source": "https://raw.githubusercontent.com/EngyNasr/MSE-Benchmark/main/testCases/secondTestCase/MaterialInformation.owl",
+    "target": "https://raw.githubusercontent.com/EngyNasr/MSE-Benchmark/main/testCases/secondTestCase/MatOnto.owl",
+    "reference": "https://raw.githubusercontent.com/EngyNasr/MSE-Benchmark/main/testCases/secondTestCase/RefAlign2.rdf"
+  },
+  "reference_format": "rdf",
+  "scoping_mode": "full_ontology",
+  "seed": 42,
+  "full_ontology_stats": {
+    "source_classes": 545,
+    "target_classes": 847,
+    "source_subclass_edges": 561,
+    "target_subclass_edges": 853,
+    "source_triples": 2350,
+    "target_triples": 11362
+  },
+  "reference_alignment_stats": {
+    "raw_cells": 302,
+    "unique_equivalence_pairs": 302,
+    "duplicate_cells_removed": 0,
+    "non_equivalence_cells_skipped": 0
+  },
+  "benchmark_pairs_stats": {
+    "total_pairs": 1000,
+    "positives": 20,
+    "negatives": 980,
+    "unique_pairs": 1000,
+    "matched_sources_sampled": 20,
+    "unmatched_sources_sampled": 20,
+    "unmatched_source_shortfall": 0,
+    "candidates_per_source": 25
+  },
+  "demonstration_pool_stats": {
+    "total_pairs": 40,
+    "positives": 20,
+    "negatives": 20,
+    "pair_overlap_with_benchmark": 0,
+    "entity_disjoint_positives": true
+  },
+  "raw_files": [
+    {
+      "path": "2_Dataset/OAEI/raw/mi_matonto/MaterialInformation.owl",
+      "size_bytes": 334199,
+      "sha256": "a0066a7374d612b7592a4b0aecfa705b6f027063735f6f970d6c9fc26a88dbdb"
+    },
+    {
+      "path": "2_Dataset/OAEI/raw/mi_matonto/MatOnto.owl",
+      "size_bytes": 934016,
+      "sha256": "974ca4a77b6407dcc2c6c7a3ba79735175603ab7603f2c1941217e394ec0784f"
+    },
+    {
+      "path": "2_Dataset/OAEI/raw/mi_matonto/RefAlign2.rdf",
+      "size_bytes": 90809,
+      "sha256": "34e2b93d10d4f3421f4fce9d031d3650996cd9bf5264482781f08f44bbdf6d2f"
+    }
+  ],
+  "processed_files": [
+    {
+      "path": "2_Dataset\\OAEI_KROMA\\mi_matonto\\reference_alignments.csv",
+      "size_bytes": 33371,
+      "sha256": "a127d69c3e5b273d92f37c68c4e677d9e72ad7a1426547781741ba53225e14d0"
+    },
+    {
+      "path": "2_Dataset\\OAEI_KROMA\\mi_matonto\\benchmark_pairs_1000.csv",
+      "size_bytes": 126565,
+      "sha256": "059ba9dbfbb6792eb36639a4d30ba06c9d799a5372c763d79cbd9b76905dd848"
+    },
+    {
+      "path": "2_Dataset\\OAEI_KROMA\\mi_matonto\\demonstration_pool.csv",
+      "size_bytes": 4910,
+      "sha256": "1272d89c615330c5fe1394bcfe12ee2efe829f407b63eb27d3c3c1a047ffcbe2"
+    },
+    {
+      "path": "2_Dataset\\OAEI_KROMA\\mi_matonto\\source_ontology.csv",
+      "size_bytes": 77500,
+      "sha256": "025baba3a0ecc267ce27695d57048570263a34b5d0685a4805099a40cc4d4f46"
+    },
+    {
+      "path": "2_Dataset\\OAEI_KROMA\\mi_matonto\\target_ontology.csv",
+      "size_bytes": 102740,
+      "sha256": "d005d9938754da75f30703c781773dac59d0aa59089a9fa84d27e7d7758d487c"
+    },
+    {
+      "path": "2_Dataset\\dictionaries_kroma\\mi_matonto\\source_dict.jsonl",
+      "size_bytes": 124904,
+      "sha256": "1f598a1d58a7ad7aa162571ea57dc797fdbf6ea4a8e3aa09e792db0a576c0ecd"
+    },
+    {
+      "path": "2_Dataset\\dictionaries_kroma\\mi_matonto\\target_dict.jsonl",
+      "size_bytes": 236388,
+      "sha256": "802f46e566a75264fa20146ae2ff2bfb5da918588585709ca2e867b07fd26702"
+    }
+  ],
+  "notes": "Full OAEI MSE secondTestCase ontologies exported with Paper Sec 6.1 1000-pair sampling."
+}

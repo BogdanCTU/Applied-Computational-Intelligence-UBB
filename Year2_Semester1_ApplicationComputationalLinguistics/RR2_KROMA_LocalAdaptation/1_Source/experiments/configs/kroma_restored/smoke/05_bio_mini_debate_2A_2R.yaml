@@ -1,0 +1,97 @@
+mode: KROMA_restored_smoke_debate_2A_2R
+reproduction_classification: kroma_restored_smoke_fixture
+enable_knowledge_retrieval: true
+enable_refinement: true
+enable_external_retrieval: false
+defer_rank_inversion: true
+enable_active_learning: true
+prompt_variant: kroma_original
+schema_mode: xml_tags
+reasoning: false
+confidence_threshold: 8.5
+allow_non_primary_threshold: false
+calibration_protocol: fixed_reference
+debate_tie_policy: abstain
+debate_rounds: 2
+offline_refine_every: 5
+n_shot_demo: 5
+train_ratio: 0.2
+calibration_ratio: 0.0
+test_ratio: 0.8
+eval_size: full
+rag_top_k: 3
+seed: 42
+temporal_root: 3_Temporal/kroma_restored/smoke_tests
+build_root: 4_Build/kroma_restored/smoke_tests
+dataset:
+  name: deterministic_bio_mini
+  dataset_type: bio-mini
+  benchmark_protocol: kroma_original
+  alignment_csv: 2_Dataset/OAEI/deterministic_bio_mini/small.csv
+  source_ontology_csv: 2_Dataset/OAEI/deterministic_bio_mini/source_ontology.csv
+  target_ontology_csv: 2_Dataset/OAEI/deterministic_bio_mini/target_ontology.csv
+  dictionaries:
+    bio_src: 2_Dataset/dictionaries/bio_src_dict.jsonl
+    bio_tgt: 2_Dataset/dictionaries/bio_tgt_dict.jsonl
+  query_options:
+  - bio_src
+  - bio_tgt
+  - ontology
+  sample_sz: 1000
+  top_k: 5
+  filter_candidates_by_topk: false
+llm:
+  provider: ollama
+  endpoint: http://localhost:11434
+  model: qwen2.5:3b
+  temperature: 0.3
+  num_ctx: 8192
+  timeout: 180
+  max_retries: 3
+  max_output_tokens: 512
+  max_parameters: 4000000000
+  format_json: false
+  think: false
+  seed: 42
+embeddings:
+  provider: huggingface
+  model: allenai/scibert_scivocab_uncased
+  cache_dir: 3_Temporal/kroma_restored/cache/embeddings
+  struct_cache_dir: 3_Temporal/kroma_restored/cache/node2vec
+  combine_method: concat
+  alpha: 0.5
+  text_input_mode: upstream_label
+  node2vec_dimensions: 128
+  node2vec_walk_length: 30
+  node2vec_num_walks: 200
+  node2vec_p: 1.0
+  node2vec_q: 1.0
+  node2vec_window: 10
+  node2vec_min_count: 1
+  node2vec_epochs: 3
+  node2vec_workers: 1
+debate_agents:
+- provider: ollama
+  endpoint: http://localhost:11434
+  model: qwen2.5:3b
+  temperature: 0.3
+  num_ctx: 8192
+  timeout: 180
+  max_retries: 3
+  max_output_tokens: 512
+  max_parameters: 4000000000
+  format_json: false
+  think: false
+  seed: 42
+- provider: ollama
+  endpoint: http://localhost:11434
+  model: phi4-mini:latest
+  temperature: 0.3
+  num_ctx: 8192
+  timeout: 180
+  max_retries: 3
+  max_output_tokens: 512
+  max_parameters: 4000000000
+  format_json: false
+  think: false
+  seed: 42

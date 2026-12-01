@@ -1,0 +1,100 @@
+{
+  "track_name": "nell_dbpedia",
+  "oaei_track": "OAEI CommonKG (NELL-DBpedia)",
+  "benchmark_protocol": "kroma_original_1000",
+  "generated_at_utc": "2026-12-01T11:23:11.559757+00:00",
+  "source_urls": {
+    "reference": "http://oaei.webdatacommons.org/tdrs/testdata/persistent/commonkg/nell-dbpedia-v1/suite/nell-dbpedia/component/reference/",
+    "source": "https://raw.githubusercontent.com/OmaimaFallatah/KnowledgeGraphsDataSet/master/SmallTestCase/NELL.xml",
+    "target": "https://raw.githubusercontent.com/OmaimaFallatah/KnowledgeGraphsDataSet/master/SmallTestCase/DBpedia.xml"
+  },
+  "reference_format": "rdf",
+  "scoping_mode": "full_ontology",
+  "seed": 42,
+  "full_ontology_stats": {
+    "source_classes": 134,
+    "target_classes": 137,
+    "source_subclass_edges": 0,
+    "target_subclass_edges": 0,
+    "source_triples": 10741,
+    "target_triples": 10305
+  },
+  "reference_alignment_stats": {
+    "raw_cells": 129,
+    "unique_equivalence_pairs": 129,
+    "duplicate_cells_removed": 0,
+    "non_equivalence_cells_skipped": 0
+  },
+  "benchmark_pairs_stats": {
+    "total_pairs": 1000,
+    "positives": 34,
+    "negatives": 966,
+    "unique_pairs": 1000,
+    "matched_sources_sampled": 34,
+    "unmatched_sources_sampled": 6,
+    "unmatched_source_shortfall": 14,
+    "candidates_per_source": 25
+  },
+  "demonstration_pool_stats": {
+    "total_pairs": 14,
+    "positives": 7,
+    "negatives": 7,
+    "pair_overlap_with_benchmark": 0,
+    "entity_disjoint_positives": true
+  },
+  "raw_files": [
+    {
+      "path": "2_Dataset/OAEI/raw/nell_dbpedia/NELL_small.xml",
+      "size_bytes": 1572500,
+      "sha256": "3a02d698171c0ddeb0f78e762ed51269f2a995cb54153b421fd5e8b4897e6d11"
+    },
+    {
+      "path": "2_Dataset/OAEI/raw/nell_dbpedia/DBpedia_small.xml",
+      "size_bytes": 1372447,
+      "sha256": "cba9964d47ce662284e87e6c789f3dc552b811887bcd7b43e06be0c3e9c8322e"
+    },
+    {
+      "path": "2_Dataset/OAEI/raw/nell_dbpedia/reference_commonkg.rdf",
+      "size_bytes": 35789,
+      "sha256": "6aa2eafa5f58f3447d0bfa18ef564e200f43fbc39a42e674945e3f0a69404070"
+    }
+  ],
+  "processed_files": [
+    {
+      "path": "2_Dataset\\OAEI_KROMA\\nell_dbpedia\\reference_alignments.csv",
+      "size_bytes": 14855,
+      "sha256": "fab5eedfef6a5c0463c6b219aee58e8408cbfa1ef6c5360cbe2c04685b6d4d4d"
+    },
+    {
+      "path": "2_Dataset\\OAEI_KROMA\\nell_dbpedia\\benchmark_pairs_1000.csv",
+      "size_bytes": 117604,
+      "sha256": "94839f2d6fbafbff1b40bface85fa072338bd68c4661672215f78484641d5c65"
+    },
+    {
+      "path": "2_Dataset\\OAEI_KROMA\\nell_dbpedia\\demonstration_pool.csv",
+      "size_bytes": 1972,
+      "sha256": "e59b1ec08ecbc86e81f4ce05e4e2465b3a68e5a47dd0c61e98427133a316bd0c"
+    },
+    {
+      "path": "2_Dataset\\OAEI_KROMA\\nell_dbpedia\\source_ontology.csv",
+      "size_bytes": 45,
+      "sha256": "9962169879084e8daba533a266ffd746550a245fd207d75bdf0904bbb4fa3db3"
+    },
+    {
+      "path": "2_Dataset\\OAEI_KROMA\\nell_dbpedia\\target_ontology.csv",
+      "size_bytes": 45,
+      "sha256": "9962169879084e8daba533a266ffd746550a245fd207d75bdf0904bbb4fa3db3"
+    },
+    {
+      "path": "2_Dataset\\dictionaries_kroma\\nell_dbpedia\\source_dict.jsonl",
+      "size_bytes": 25051,
+      "sha256": "89d7fc88d184df131171efac5cb64277beb809ffb4dc2c12f12a48b13af0f6f5"
+    },
+    {
+      "path": "2_Dataset\\dictionaries_kroma\\nell_dbpedia\\target_dict.jsonl",
+      "size_bytes": 23026,
+      "sha256": "c72fbecc04bf6a51e2ea292da0d5a46b353a0bb1d75dcd9a619c939ceaee4f00"
+    }
+  ],
+  "notes": "Full OAEI CommonKG nell-dbpedia-v1 + SmallTestCase exported with Paper Sec 6.1 1000-pair sampling. Only 6 unmatched source classes exist in full ontology; supplemented with 14 additional matched sources to reach 1000 pairs."
+}

@@ -1,0 +1,15 @@
+source,source_label,source_uri,target,target_label,target_uri,Relation
+pred:musicinstrument,musicinstrument,http://rtw.ml.cmu.edu/rtw/kbbrowser/pred:musicinstrument,Instrument,Instrument,http://dbpedia.org/ontology/Instrument,1
+pred:musicinstrument,musicinstrument,http://rtw.ml.cmu.edu/rtw/kbbrowser/pred:musicinstrument,Beverage,Beverage,http://dbpedia.org/ontology/Beverage,0
+pred:mountainrange,mountainrange,http://rtw.ml.cmu.edu/rtw/kbbrowser/pred:mountainrange,MountainRange,MountainRange,http://dbpedia.org/ontology/MountainRange,1
+pred:mountainrange,mountainrange,http://rtw.ml.cmu.edu/rtw/kbbrowser/pred:mountainrange,Amphibian,Amphibian,http://dbpedia.org/ontology/Amphibian,0
+pred:planet,planet,http://rtw.ml.cmu.edu/rtw/kbbrowser/pred:planet,Planet,Planet,http://dbpedia.org/ontology/Planet,1
+pred:planet,planet,http://rtw.ml.cmu.edu/rtw/kbbrowser/pred:planet,Zoo,Zoo,http://dbpedia.org/ontology/Zoo,0
+pred:zoo,zoo,http://rtw.ml.cmu.edu/rtw/kbbrowser/pred:zoo,Zoo,Zoo,http://dbpedia.org/ontology/Zoo,1
+pred:zoo,zoo,http://rtw.ml.cmu.edu/rtw/kbbrowser/pred:zoo,Planet,Planet,http://dbpedia.org/ontology/Planet,0
+pred:professor,professor,http://rtw.ml.cmu.edu/rtw/kbbrowser/pred:professor,Professor,Professor,http://dbpedia.org/ontology/Professor,1
+pred:professor,professor,http://rtw.ml.cmu.edu/rtw/kbbrowser/pred:professor,Instrument,Instrument,http://dbpedia.org/ontology/Instrument,0
+pred:amphibian,amphibian,http://rtw.ml.cmu.edu/rtw/kbbrowser/pred:amphibian,Amphibian,Amphibian,http://dbpedia.org/ontology/Amphibian,1
+pred:amphibian,amphibian,http://rtw.ml.cmu.edu/rtw/kbbrowser/pred:amphibian,MountainRange,MountainRange,http://dbpedia.org/ontology/MountainRange,0
+pred:beverage,beverage,http://rtw.ml.cmu.edu/rtw/kbbrowser/pred:beverage,Beverage,Beverage,http://dbpedia.org/ontology/Beverage,1
+pred:beverage,beverage,http://rtw.ml.cmu.edu/rtw/kbbrowser/pred:beverage,MountainRange,MountainRange,http://dbpedia.org/ontology/MountainRange,0

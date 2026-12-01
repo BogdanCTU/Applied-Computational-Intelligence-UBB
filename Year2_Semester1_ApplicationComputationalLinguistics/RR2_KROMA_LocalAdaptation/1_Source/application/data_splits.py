@@ -207,3 +207,93 @@ def load_external_demonstrations(
             demo_ids.add(pid)
             demos.append((s_lbl, t_lbl, rel, conf))
     return demos, demo_ids
+
+
+def select_independent_demonstrations(
+    candidate_pool: Sequence[LabeledPair],
+    *,
+    forbidden_pair_ids: Set[Tuple[str, str]],
+    forbidden_source_ids: Optional[Set[str]] = None,
+    forbidden_target_ids: Optional[Set[str]] = None,
+    n_shot: int = 5,
+    seed: int = 42,
+    code_to_label_src: Optional[Dict[str, str]] = None,
+    code_to_label_tgt: Optional[Dict[str, str]] = None,
+) -> Tuple[List[Tuple[str, str, int, Optional[float]]], Set[Tuple[str, str]], Dict[str, Any]]:
+    """Select balanced, leakage-free demonstrations from an independent pool.
+
+    Enforces strict pair-level exclusion against `forbidden_pair_ids` (raising
+    `DataLeakageError` if no disjoint separation is respected) and prefers
+    entity-disjoint pairs where available, auditing any remaining entity overlap.
+    """
+    if n_shot <= 0:
+        return [], set(), {
+            "requested_count": 0,
+            "actual_count": 0,
+            "positive_count": 0,
+            "negative_count": 0,
+            "entity_overlap_sources": 0,
+            "entity_overlap_targets": 0,
+            "pair_overlap_count": 0,
+            "demo_pair_ids": [],
+        }
+
+    f_src = forbidden_source_ids or set()
+    f_tgt = forbidden_target_ids or set()
+    src_lbl_map = code_to_label_src or {}
+    tgt_lbl_map = code_to_label_tgt or {}
+
+    pair_disjoint = [lp for lp in candidate_pool if lp.pair_id not in forbidden_pair_ids]
+    entity_disjoint = [
+        lp for lp in pair_disjoint if lp.pair.source not in f_src and lp.pair.target not in f_tgt
+    ]
+
+    def _pick_balanced(pool: Sequence[LabeledPair], k: int) -> List[LabeledPair]:
+        rng = random.Random(seed)
+        pos = sorted([lp for lp in pool if lp.relation == 1], key=lambda x: x.pair_id)
+        neg = sorted([lp for lp in pool if lp.relation != 1], key=lambda x: x.pair_id)
+        rng.shuffle(pos)
+        rng.shuffle(neg)
+        picked: List[LabeledPair] = []
+        p_idx = n_idx = 0
+        for i in range(k):
+            if i % 2 == 0 and p_idx < len(pos):
+                picked.append(pos[p_idx])
+                p_idx += 1
+            elif n_idx < len(neg):
+                picked.append(neg[n_idx])
+                n_idx += 1
+            elif p_idx < len(pos):
+                picked.append(pos[p_idx])
+                p_idx += 1
+        return picked
+
+    chosen = _pick_balanced(entity_disjoint, n_shot)
+    if len(chosen) < n_shot:
+        already = {lp.pair_id for lp in chosen}
+        fallback_pool = [lp for lp in pair_disjoint if lp.pair_id not in already]
+        chosen.extend(_pick_balanced(fallback_pool, n_shot - len(chosen)))
+
+    demo_ids: Set[Tuple[str, str]] = set()
+    demos: List[Tuple[str, str, int, Optional[float]]] = []
+    for lp in chosen:
+        if lp.pair_id in forbidden_pair_ids:
+            raise DataLeakageError(f"Demonstration pair {lp.pair_id} overlaps evaluation split.")
+        demo_ids.add(lp.pair_id)
+        s_lbl = src_lbl_map.get(lp.pair.source, lp.pair.source)
+        t_lbl = tgt_lbl_map.get(lp.pair.target, lp.pair.target)
+        demos.append((s_lbl, t_lbl, int(lp.relation), None))
+
+    overlap_src = len({lp.pair.source for lp in chosen} & f_src)
+    overlap_tgt = len({lp.pair.target for lp in chosen} & f_tgt)
+    audit = {
+        "requested_count": n_shot,
+        "actual_count": len(chosen),
+        "positive_count": sum(1 for lp in chosen if lp.relation == 1),
+        "negative_count": sum(1 for lp in chosen if lp.relation != 1),
+        "entity_overlap_sources": overlap_src,
+        "entity_overlap_targets": overlap_tgt,
+        "pair_overlap_count": len(demo_ids & forbidden_pair_ids),
+        "demo_pair_ids": [list(pid) for pid in sorted(demo_ids)],
+    }
+    return demos, demo_ids, audit

@@ -5,7 +5,7 @@ from __future__ import annotations
 import csv
 import json
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Tuple
 
 
 def _read_gt_map(csv_path: Path) -> Dict[Tuple[str, str], int]:
@@ -47,11 +47,28 @@ def verify_experiment_run(metrics_json_path: str | Path, tol: float = 1e-5) -> D
     assert not (tr_ids & test_ids), f"{exp_id}: train/test overlap"
     assert not (cal_ids & test_ids), f"{exp_id}: cal/test overlap"
 
+    # Verify demonstration/test isolation when demo_audit is recorded
+    demo_audit = metrics.get("demo_audit") or (snap.get("provenance") or {}).get("demo_audit") or {}
+    demo_ids = {tuple(x) for x in demo_audit.get("demo_pair_ids", [])}
+    assert not (demo_ids & test_ids), f"{exp_id}: demonstration/test overlap detected"
+    assert not (demo_ids & cal_ids), f"{exp_id}: demonstration/calibration overlap detected"
+
+    # Verify fixed threshold 8.5 compliance for primary restored runs
+    cfg = snap.get("config") or {}
+    ds_cfg = cfg.get("dataset") or {}
+    if ds_cfg.get("benchmark_protocol") == "kroma_original" and not cfg.get("allow_non_primary_threshold", False):
+        assert abs(float(metrics.get("confidence_threshold", 0.0)) - 8.5) <= 1e-6, (
+            f"{exp_id}: primary restored run threshold must be 8.5, got {metrics.get('confidence_threshold')}"
+        )
+        assert metrics.get("calibration_protocol") == "fixed_reference", (
+            f"{exp_id}: primary restored run must use fixed_reference calibration_protocol"
+        )
+
     # Verify zero ground-truth leakage keys stored inside prediction rows
     for row in preds:
         assert "true_relation" not in row and "relation" not in row, f"{exp_id}: ground-truth leaked in pred row"
 
-    align_csv = Path(snap["config"]["dataset"]["alignment_csv"])
+    align_csv = Path(ds_cfg["alignment_csv"])
     full_gt = _read_gt_map(align_csv)
     test_gt = {pid: full_gt[pid] for pid in test_ids}
 
@@ -61,6 +78,7 @@ def verify_experiment_run(metrics_json_path: str | Path, tol: float = 1e-5) -> D
     tp = fp = fn = tn = 0
     raw_tp = raw_fp = raw_fn = 0
     acc = rej = unc = inv = pruned = eval_cnt = 0
+    in_tok = out_tok = calls = 0
     per_call_lats: List[float] = []
     pair_lats: List[float] = []
 
@@ -84,16 +102,21 @@ def verify_experiment_run(metrics_json_path: str | Path, tol: float = 1e-5) -> D
         elif raw_val == 0 and gt_val == 1:
             raw_fn += 1
 
+        api = r.get("api_metrics") or {}
+        in_tok += int(api.get("input_token", 0))
+        out_tok += int(api.get("output_token", 0))
+        calls += int(api.get("api_calls", api.get("api_call_cnt", 0)))
+
         st = r.get("status", "")
         if st == "pruned_by_candidate_filter":
             pruned += 1
         else:
             eval_cnt += 1
             pair_lats.append(float(r.get("latency_ms", 0.0)))
-            calls = [float(x) for x in (r.get("per_call_latencies_ms") or [])]
-            if calls:
-                per_call_lats.extend(calls)
-            elif int((r.get("api_metrics") or {}).get("api_calls", 0)) > 0:
+            row_calls = [float(x) for x in (r.get("per_call_latencies_ms") or [])]
+            if row_calls:
+                per_call_lats.extend(row_calls)
+            elif int(api.get("api_calls", 0)) > 0:
                 per_call_lats.append(float(r.get("latency_ms", 0.0)))
 
         if st == "accepted":
@@ -107,6 +130,7 @@ def verify_experiment_run(metrics_json_path: str | Path, tol: float = 1e-5) -> D
 
     p, r_val, f1 = _compute_prf(tp, fp, fn)
     rp, rr, rf1 = _compute_prf(raw_tp, raw_fp, raw_fn)
+    avg_req_ms = round(sum(per_call_lats) / len(per_call_lats), 2) if per_call_lats else 0.0
 
     checks = {
         "true_positives": (tp, metrics["true_positives"]),
@@ -125,10 +149,24 @@ def verify_experiment_run(metrics_json_path: str | Path, tol: float = 1e-5) -> D
         "invalid_responses": (inv, metrics["invalid_responses"]),
         "evaluated_pair_count": (eval_cnt, metrics["evaluated_pair_count"]),
         "pruned_pair_count": (pruned, metrics["pruned_pair_count"]),
+        "input_tokens": (in_tok, metrics["input_tokens"]),
+        "output_tokens": (out_tok, metrics["output_tokens"]),
+        "llm_request_count": (calls, metrics.get("llm_request_count", metrics["llm_calls"])),
     }
+    if "average_llm_time_per_request_ms" in metrics and per_call_lats:
+        checks["average_llm_time_per_request_ms"] = (avg_req_ms, metrics["average_llm_time_per_request_ms"])
+
     for k, (got, expected) in checks.items():
-        if abs(float(got) - float(expected)) > tol:
+        if abs(float(got) - float(expected)) > max(tol, 0.02 if "ms" in k else tol):
             raise AssertionError(f"{exp_id} mismatch for {k}: recomputed={got} vs saved={expected}")
+
+    # Verify final_alignment artifact consistency if present
+    fa_path = build_root / "predictions" / f"{exp_id}_final_alignment.json"
+    if fa_path.exists():
+        fa = json.loads(fa_path.read_text(encoding="utf-8"))
+        assert int(fa.get("accepted_count", -1)) == acc, (
+            f"{exp_id}: final_alignment accepted_count={fa.get('accepted_count')} != {acc}"
+        )
 
     # Verify parameter count <= 4B from saved model_metadata.json
     meta_path = metrics_dir / f"{exp_id}.model_metadata.json"
@@ -146,14 +184,22 @@ def verify_experiment_run(metrics_json_path: str | Path, tol: float = 1e-5) -> D
         "mode": metrics["mode"],
         "dataset": metrics["dataset"],
         "model": metrics["model"],
+        "confidence_threshold": metrics.get("confidence_threshold"),
         "test_pairs": len(test_ids),
         "cal_pairs": len(cal_ids),
+        "demo_count": demo_audit.get("actual_count", 0),
         "tp": tp,
         "fp": fp,
         "fn": fn,
+        "tn": tn,
+        "precision": p,
+        "recall": r_val,
         "f1": f1,
         "raw_f1": rf1,
         "average_precision": metrics.get("average_precision"),
+        "input_tokens": in_tok,
+        "output_tokens": out_tok,
+        "llm_calls": calls,
         "verified": True,
     }
 
