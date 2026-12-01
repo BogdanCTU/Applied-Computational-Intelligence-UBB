@@ -1,0 +1,16 @@
+{
+    "agent_type": "ollama",
+    "agent_name": "qwen2.5:3b",
+    "embedding_model": "allenai/scibert_scivocab_uncased",
+    "task": "ncit_doid",
+    "method_name": "kroma",
+    "query_options": [
+        "ncit_dict",
+        "doid_dict",
+        "ncit",
+        "doid",
+        "ontology"
+    ],
+    "enable_knowledge_retrieval": true,
+    "enable_refinement": true
+}

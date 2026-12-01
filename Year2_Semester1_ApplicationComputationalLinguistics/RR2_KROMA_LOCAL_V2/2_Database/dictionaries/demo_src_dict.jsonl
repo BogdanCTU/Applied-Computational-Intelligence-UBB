@@ -1,0 +1,15 @@
+{"concept_code": "alveolus", "uri": "http://demo.local/src#alveolus", "labels": ["pulmonary alveolus"], "synonyms": ["lung air sac"], "parents": ["respiratory_system"], "children": []}
+{"concept_code": "bronchus", "uri": "http://demo.local/src#bronchus", "labels": ["bronchus"], "synonyms": ["bronchial tube"], "parents": ["trachea"], "children": []}
+{"concept_code": "cardiac_muscle", "uri": "http://demo.local/src#cardiac_muscle", "labels": ["cardiac muscle"], "synonyms": ["heart muscle", "myocardium"], "parents": ["muscle_tissue"], "children": ["myocyte"]}
+{"concept_code": "cerebrum", "uri": "http://demo.local/src#cerebrum", "labels": ["cerebrum"], "synonyms": ["telencephalon"], "parents": ["brain"], "children": ["cerebral_cortex"]}
+{"concept_code": "cornea", "uri": "http://demo.local/src#cornea", "labels": ["cornea"], "synonyms": ["ocular anterior tunic"], "parents": ["eye"], "children": []}
+{"concept_code": "erythrocyte", "uri": "http://demo.local/src#erythrocyte", "labels": ["erythrocyte"], "synonyms": ["red blood cell"], "parents": ["blood_cell"], "children": []}
+{"concept_code": "femur", "uri": "http://demo.local/src#femur", "labels": ["femur"], "synonyms": ["thigh bone"], "parents": ["long_bone"], "children": []}
+{"concept_code": "hepatic_duct", "uri": "http://demo.local/src#hepatic_duct", "labels": ["hepatic duct"], "synonyms": ["liver bile duct"], "parents": ["biliary_tract"], "children": []}
+{"concept_code": "myocyte", "uri": "http://demo.local/src#myocyte", "labels": ["myocyte"], "synonyms": ["muscle fiber"], "parents": ["cardiac_muscle"], "children": []}
+{"concept_code": "nephron", "uri": "http://demo.local/src#nephron", "labels": ["nephron"], "synonyms": ["renal functional unit"], "parents": ["renal_cortex"], "children": []}
+{"concept_code": "osteoblast", "uri": "http://demo.local/src#osteoblast", "labels": ["osteoblast"], "synonyms": ["bone forming cell"], "parents": ["bone_cell"], "children": []}
+{"concept_code": "pancreas", "uri": "http://demo.local/src#pancreas", "labels": ["pancreas"], "synonyms": ["pancreatic gland"], "parents": ["digestive_organ"], "children": ["islet_of_langerhans"]}
+{"concept_code": "pulmonary_vein", "uri": "http://demo.local/src#pulmonary_vein", "labels": ["pulmonary vein"], "synonyms": ["lung vein"], "parents": ["blood_vessel"], "children": []}
+{"concept_code": "renal_cortex", "uri": "http://demo.local/src#renal_cortex", "labels": ["renal cortex"], "synonyms": ["kidney cortex"], "parents": ["kidney"], "children": ["nephron"]}
+{"concept_code": "trachea", "uri": "http://demo.local/src#trachea", "labels": ["trachea"], "synonyms": ["windpipe"], "parents": ["airway"], "children": ["bronchus"]}

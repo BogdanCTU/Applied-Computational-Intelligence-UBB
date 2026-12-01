@@ -1,0 +1,17 @@
+source,source_uri,target,target_uri,relation
+Pd,http://codata.jp/OML-MaterialInformation#Pd,PalladiumAtom,http://ontology.dumontierlab.com/PalladiumAtom,1
+Lr,http://codata.jp/OML-MaterialInformation#Lr,ElectricFieldStrength,http://ontology.dumontierlab.com/ElectricFieldStrength,0
+Xe,http://codata.jp/OML-MaterialInformation#Xe,OneDimensionalRegion,http://www.ifomis.org/bfo/1.0/snap#OneDimensionalRegion,0
+Yb,http://codata.jp/OML-MaterialInformation#Yb,unit_meter_1_kilogram_1_second_-2,http://ontology.dumontierlab.com/unit_meter_1_kilogram_1_second_-2,0
+Al,http://codata.jp/OML-MaterialInformation#Al,AluminiumAtom,http://ontology.dumontierlab.com/AluminiumAtom,1
+Al,http://codata.jp/OML-MaterialInformation#Al,MagneticFluxUnit,http://ontology.dumontierlab.com/MagneticFluxUnit,0
+Es,http://codata.jp/OML-MaterialInformation#Es,NucleophilicAddition,http://ontology.dumontierlab.com/NucleophilicAddition,0
+ElectricCharge,http://codata.jp/OML-MaterialInformation#ElectricCharge,ElectricCharge,http://ontology.dumontierlab.com/ElectricCharge,1
+Yb,http://codata.jp/OML-MaterialInformation#Yb,YtterbiumAtom,http://ontology.dumontierlab.com/YtterbiumAtom,1
+Th,http://codata.jp/OML-MaterialInformation#Th,Thorium,http://ontology.dumontierlab.com/Thorium,1
+Th,http://codata.jp/OML-MaterialInformation#Th,SulfonylHalideGroup,http://ontology.dumontierlab.com/SulfonylHalideGroup,0
+Es,http://codata.jp/OML-MaterialInformation#Es,EinsteiniumAtom,http://ontology.dumontierlab.com/EinsteiniumAtom,1
+ElectricCharge,http://codata.jp/OML-MaterialInformation#ElectricCharge,ElectricFieldStrength,http://ontology.dumontierlab.com/ElectricFieldStrength,0
+Pd,http://codata.jp/OML-MaterialInformation#Pd,Acyclic,http://ontology.dumontierlab.com/Acyclic,0
+Xe,http://codata.jp/OML-MaterialInformation#Xe,XenonAtom,http://ontology.dumontierlab.com/XenonAtom,1
+Lr,http://codata.jp/OML-MaterialInformation#Lr,LawrenciumAtom,http://ontology.dumontierlab.com/LawrenciumAtom,1

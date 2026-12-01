@@ -1,0 +1,24 @@
+{
+    "agent_configs": [
+        {
+            "agent_type": "ollama",
+            "agent_name": "qwen2.5:3b"
+        },
+        {
+            "agent_type": "ollama",
+            "agent_name": "deepseek-r1:1.5b"
+        }
+    ],
+    "embedding_model": "allenai/scibert_scivocab_uncased",
+    "task": "envo_sweet",
+    "method_name": "kroma_debate_2A_3R",
+    "query_options": [
+        "envo",
+        "sweet",
+        "ontology",
+        "conceptnet"
+    ],
+    "n_agents": 2,
+    "n_rounds": 3,
+    "dropout": 0
+}

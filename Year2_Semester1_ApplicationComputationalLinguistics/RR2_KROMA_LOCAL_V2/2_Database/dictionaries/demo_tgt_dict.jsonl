@@ -1,0 +1,16 @@
+{"concept_code": "bone_forming_cell", "uri": "http://demo.local/tgt#bone_forming_cell", "labels": ["osteoblast"], "synonyms": ["bone-forming cell"], "parents": ["osseous_cell"], "children": []}
+{"concept_code": "cerebellum", "uri": "http://demo.local/tgt#cerebellum", "labels": ["cerebellum"], "synonyms": ["hindbrain structure"], "parents": ["encephalon"], "children": []}
+{"concept_code": "common_hepatic_duct", "uri": "http://demo.local/tgt#common_hepatic_duct", "labels": ["hepatic bile duct"], "synonyms": ["liver duct"], "parents": ["biliary_system"], "children": []}
+{"concept_code": "eye_cornea", "uri": "http://demo.local/tgt#eye_cornea", "labels": ["corneal layer"], "synonyms": ["cornea"], "parents": ["ocular_segment"], "children": []}
+{"concept_code": "kidney_cortex", "uri": "http://demo.local/tgt#kidney_cortex", "labels": ["kidney cortex"], "synonyms": ["outer renal region"], "parents": ["renal_organ"], "children": ["renal_tubule"]}
+{"concept_code": "lung_alveolus", "uri": "http://demo.local/tgt#lung_alveolus", "labels": ["lung alveolus"], "synonyms": ["pulmonary air sac"], "parents": ["pulmonary_parenchyma"], "children": []}
+{"concept_code": "lung_vein", "uri": "http://demo.local/tgt#lung_vein", "labels": ["pulmonary venous vessel"], "synonyms": ["lung vein"], "parents": ["vascular_structure"], "children": []}
+{"concept_code": "myocardium", "uri": "http://demo.local/tgt#myocardium", "labels": ["myocardium"], "synonyms": ["heart muscle tissue"], "parents": ["muscular_layer"], "children": ["cardiomyocyte"]}
+{"concept_code": "pancreatic_organ", "uri": "http://demo.local/tgt#pancreatic_organ", "labels": ["pancreas"], "synonyms": ["pancreatic organ"], "parents": ["endocrine_exocrine_gland"], "children": []}
+{"concept_code": "pulmonary_artery", "uri": "http://demo.local/tgt#pulmonary_artery", "labels": ["pulmonary artery"], "synonyms": ["lung artery"], "parents": ["vascular_structure"], "children": []}
+{"concept_code": "red_blood_cell", "uri": "http://demo.local/tgt#red_blood_cell", "labels": ["red blood cell"], "synonyms": ["erythrocyte"], "parents": ["hematopoietic_cell"], "children": []}
+{"concept_code": "renal_medulla", "uri": "http://demo.local/tgt#renal_medulla", "labels": ["renal medulla"], "synonyms": ["inner kidney region"], "parents": ["renal_organ"], "children": []}
+{"concept_code": "skeletal_muscle", "uri": "http://demo.local/tgt#skeletal_muscle", "labels": ["skeletal muscle"], "synonyms": ["striated voluntary muscle"], "parents": ["muscular_layer"], "children": []}
+{"concept_code": "telencephalon", "uri": "http://demo.local/tgt#telencephalon", "labels": ["telencephalon"], "synonyms": ["cerebrum"], "parents": ["encephalon"], "children": ["neocortex"]}
+{"concept_code": "thigh_bone", "uri": "http://demo.local/tgt#thigh_bone", "labels": ["thigh bone"], "synonyms": ["femoral bone"], "parents": ["skeletal_bone"], "children": []}
+{"concept_code": "windpipe", "uri": "http://demo.local/tgt#windpipe", "labels": ["trachea"], "synonyms": ["windpipe"], "parents": ["respiratory_tract"], "children": []}

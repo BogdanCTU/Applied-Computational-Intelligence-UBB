@@ -1,0 +1,10 @@
+{
+    "agent_type": "ollama",
+    "agent_name": "qwen2.5:3b",
+    "embedding_model": "allenai/scibert_scivocab_uncased",
+    "task": "yago_wikidata",
+    "method_name": "kroma_nkr",
+    "query_options": [],
+    "enable_knowledge_retrieval": false,
+    "enable_refinement": true
+}

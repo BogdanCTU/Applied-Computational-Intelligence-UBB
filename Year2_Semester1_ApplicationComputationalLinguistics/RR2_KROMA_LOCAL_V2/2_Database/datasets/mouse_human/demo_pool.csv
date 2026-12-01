@@ -1,0 +1,17 @@
+source,source_uri,target,target_uri,relation
+MA_0002239,http://mouse.owl#MA_0002239,NCI_C53140,http://human.owl#NCI_C53140,1
+MA_0001911,http://mouse.owl#MA_0001911,NCI_C32722,http://human.owl#NCI_C32722,0
+MA_0001428,http://mouse.owl#MA_0001428,NCI_C33727,http://human.owl#NCI_C33727,0
+MA_0000986,http://mouse.owl#MA_0000986,NCI_C49794,http://human.owl#NCI_C49794,0
+MA_0002239,http://mouse.owl#MA_0002239,NCI_C12878,http://human.owl#NCI_C12878,0
+MA_0000116,http://mouse.owl#MA_0000116,NCI_C12666,http://human.owl#NCI_C12666,1
+MA_0000688,http://mouse.owl#MA_0000688,NCI_C32223,http://human.owl#NCI_C32223,1
+MA_0000986,http://mouse.owl#MA_0000986,NCI_C49232,http://human.owl#NCI_C49232,1
+MA_0001428,http://mouse.owl#MA_0001428,NCI_C32899,http://human.owl#NCI_C32899,1
+MA_0000626,http://mouse.owl#MA_0000626,NCI_C52781,http://human.owl#NCI_C52781,0
+MA_0001857,http://mouse.owl#MA_0001857,NCI_C49304,http://human.owl#NCI_C49304,1
+MA_0000688,http://mouse.owl#MA_0000688,NCI_C12752,http://human.owl#NCI_C12752,0
+MA_0001857,http://mouse.owl#MA_0001857,NCI_C32391,http://human.owl#NCI_C32391,0
+MA_0000626,http://mouse.owl#MA_0000626,NCI_C52720,http://human.owl#NCI_C52720,1
+MA_0001911,http://mouse.owl#MA_0001911,NCI_C33452,http://human.owl#NCI_C33452,1
+MA_0000116,http://mouse.owl#MA_0000116,NCI_C12346,http://human.owl#NCI_C12346,0

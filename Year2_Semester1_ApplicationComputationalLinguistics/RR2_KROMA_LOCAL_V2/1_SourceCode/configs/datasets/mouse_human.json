@@ -1,0 +1,15 @@
+{
+    "subtask": "mouse_human",
+    "task_name": "ontology_matching",
+    "is_demo": false,
+    "source_ontology": "Adult Mouse Anatomy (MA)",
+    "target_ontology": "NCI Thesaurus Human Anatomy (NCI)",
+    "datasets": ["small"],
+    "demo_csv": "2_Database/datasets/mouse_human/demo_pool.csv",
+    "dataset_type": "mouse-human",
+    "csv_folder": "2_Database/datasets/mouse_human",
+    "source_dict": "mouse",
+    "target_dict": "human",
+    "default_query_options": ["mouse", "human", "ontology", "conceptnet"],
+    "sample_sz": 500
+}

@@ -1,0 +1,15 @@
+{
+    "subtask": "nell_dbpedia",
+    "task_name": "ontology_matching",
+    "is_demo": false,
+    "source_ontology": "NELL Knowledge Graph",
+    "target_ontology": "DBpedia Ontology",
+    "datasets": ["final"],
+    "demo_csv": "2_Database/datasets/nell_dbpedia/demo_pool.csv",
+    "dataset_type": "nell-dbpedia",
+    "csv_folder": "2_Database/datasets/nell_dbpedia",
+    "source_dict": "nell",
+    "target_dict": "dbpedia",
+    "default_query_options": ["nell", "dbpedia", "ontology"],
+    "sample_sz": 500
+}

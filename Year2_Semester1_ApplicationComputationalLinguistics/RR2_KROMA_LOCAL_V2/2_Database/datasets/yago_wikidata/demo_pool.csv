@@ -1,0 +1,17 @@
+source,source_uri,target,target_uri,relation
+ShoppingCenter,http://schema.org/ShoppingCenter,Monar,http://www.wikidata.org/wiki/resource/Monar,0
+AutomatedTeller,http://schema.org/AutomatedTeller,automated_teller_machine,http://www.wikidata.org/wiki/automated_teller_machine,1
+Organization,http://schema.org/Organization,Kinston_Fire_Station-City_Hall,http://www.wikidata.org/wiki/resource/Kinston_Fire_Station-City_Hall,0
+Store,http://schema.org/Store,shop,http://www.wikidata.org/wiki/shop,1
+Crematorium,http://schema.org/Crematorium,crematorium,http://www.wikidata.org/wiki/crematorium,1
+BookStore,http://schema.org/BookStore,bookstore,http://www.wikidata.org/wiki/bookstore,1
+AutomatedTeller,http://schema.org/AutomatedTeller,Balearic_Sea,http://www.wikidata.org/wiki/resource/Balearic_Sea,0
+Crematorium,http://schema.org/Crematorium,Bruggerhorn,http://www.wikidata.org/wiki/resource/Bruggerhorn,0
+ShoppingCenter,http://schema.org/ShoppingCenter,shopping_center,http://www.wikidata.org/wiki/shopping_center,1
+BookStore,http://schema.org/BookStore,Amandari,http://www.wikidata.org/wiki/resource/Amandari,0
+GameServer,http://schema.org/GameServer,game_server,http://www.wikidata.org/wiki/game_server,1
+BuddhistTemple,http://schema.org/BuddhistTemple,Engaso_0.220,http://www.wikidata.org/wiki/resource/Engaso_0.220,0
+BuddhistTemple,http://schema.org/BuddhistTemple,Buddhist_temple,http://www.wikidata.org/wiki/Buddhist_temple,1
+Store,http://schema.org/Store,Yogi_Tea,http://www.wikidata.org/wiki/resource/Yogi_Tea,0
+GameServer,http://schema.org/GameServer,urogynecology,http://www.wikidata.org/wiki/resource/urogynecology,0
+Organization,http://schema.org/Organization,organization,http://www.wikidata.org/wiki/organization,1

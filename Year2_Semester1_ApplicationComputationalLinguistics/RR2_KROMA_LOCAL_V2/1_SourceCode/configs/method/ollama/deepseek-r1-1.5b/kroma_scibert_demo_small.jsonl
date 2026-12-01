@@ -1,0 +1,14 @@
+{
+    "agent_type": "ollama",
+    "agent_name": "deepseek-r1:1.5b",
+    "embedding_model": "allenai/scibert_scivocab_uncased",
+    "task": "demo_small",
+    "method_name": "kroma",
+    "query_options": [
+        "demo_src",
+        "demo_tgt",
+        "ontology"
+    ],
+    "enable_knowledge_retrieval": true,
+    "enable_refinement": true
+}

@@ -1,0 +1,56 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kroma-local"
+version = "0.1.0"
+description = "Faithful local adaptation of KROMA (ISWC 2025) using Ollama inference"
+readme = "README.md"
+requires-python = ">=3.13,<3.14"
+authors = [
+  { name = "Lam Nguyen" },
+  { name = "Erika Barcelos" },
+  { name = "Roger French" },
+  { name = "Yinghui Wu" },
+]
+license = "CC-BY-4.0"
+classifiers = [
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+  "numpy>=1.26",
+  "python-dotenv>=1.0",
+  "rdflib>=7.0",
+  "requests>=2.31",
+  "networkx>=3.2",
+  "node2vec>=0.4.3",
+  "setuptools>=68,<81",
+  "scikit-learn>=1.5",
+  "scipy>=1.13",
+  "nltk>=3.8",
+  "SPARQLWrapper>=2.0",
+  "torch>=2.5",
+  "transformers>=4.46",
+  "sentence-transformers>=3.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+kroma = "kroma.cli:main"
+kroma-gui = "gui.server:main"
+
+[project.urls]
+Paper = "https://arxiv.org/abs/2507.14032"
+OriginalRepository = "https://github.com/lamng3/kroma"
+
+[tool.setuptools.packages.find]
+where = ["1_SourceCode"]
+include = ["kroma*", "gui*"]
+
+[tool.pytest.ini_options]
+testpaths = ["3_Tests"]
+pythonpath = ["1_SourceCode"]

@@ -1,0 +1,15 @@
+{
+    "subtask": "envo_sweet",
+    "task_name": "ontology_matching",
+    "is_demo": false,
+    "source_ontology": "Environment Ontology (ENVO)",
+    "target_ontology": "Semantic Web for Earth and Environmental Terminology (SWEET)",
+    "datasets": ["small"],
+    "demo_csv": "2_Database/datasets/envo_sweet/demo_pool.csv",
+    "dataset_type": "envo-sweet",
+    "csv_folder": "2_Database/datasets/envo_sweet",
+    "source_dict": "envo",
+    "target_dict": "sweet",
+    "default_query_options": ["envo", "sweet", "ontology", "conceptnet"],
+    "sample_sz": 500
+}

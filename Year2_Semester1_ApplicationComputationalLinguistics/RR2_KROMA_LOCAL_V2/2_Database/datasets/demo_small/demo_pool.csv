@@ -1,0 +1,11 @@
+source,source_uri,target,target_uri,relation
+alveolus,http://demo.local/src#alveolus,lung_alveolus,http://demo.local/tgt#lung_alveolus,1
+cornea,http://demo.local/src#cornea,eye_cornea,http://demo.local/tgt#eye_cornea,1
+pancreas,http://demo.local/src#pancreas,pancreatic_organ,http://demo.local/tgt#pancreatic_organ,1
+trachea,http://demo.local/src#trachea,windpipe,http://demo.local/tgt#windpipe,1
+erythrocyte,http://demo.local/src#erythrocyte,red_blood_cell,http://demo.local/tgt#red_blood_cell,1
+alveolus,http://demo.local/src#alveolus,cerebellum,http://demo.local/tgt#cerebellum,0
+cornea,http://demo.local/src#cornea,thigh_bone,http://demo.local/tgt#thigh_bone,0
+pancreas,http://demo.local/src#pancreas,pulmonary_artery,http://demo.local/tgt#pulmonary_artery,0
+trachea,http://demo.local/src#trachea,renal_medulla,http://demo.local/tgt#renal_medulla,0
+erythrocyte,http://demo.local/src#erythrocyte,skeletal_muscle,http://demo.local/tgt#skeletal_muscle,0

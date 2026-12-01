@@ -1,0 +1,18 @@
+{
+    "ncit": "2_Database/dictionaries/ncit_dict.jsonl",
+    "doid": "2_Database/dictionaries/doid_dict.jsonl",
+    "ncit_dict": "2_Database/dictionaries/ncit_dict.jsonl",
+    "doid_dict": "2_Database/dictionaries/doid_dict.jsonl",
+    "nell": "2_Database/dictionaries/nell_dict.jsonl",
+    "dbpedia": "2_Database/dictionaries/dbpedia_dict.jsonl",
+    "mouse": "2_Database/dictionaries/mouse_dict.jsonl",
+    "human": "2_Database/dictionaries/human_dict.jsonl",
+    "yago": "2_Database/dictionaries/yago_dict.jsonl",
+    "wikidata": "2_Database/dictionaries/wikidata_dict.jsonl",
+    "envo": "2_Database/dictionaries/envo_dict.jsonl",
+    "sweet": "2_Database/dictionaries/sweet_dict.jsonl",
+    "mi2": "2_Database/dictionaries/mi_dict.jsonl",
+    "matonto": "2_Database/dictionaries/matonto_dict.jsonl",
+    "demo_src": "2_Database/dictionaries/demo_src_dict.jsonl",
+    "demo_tgt": "2_Database/dictionaries/demo_tgt_dict.jsonl"
+}

@@ -1,0 +1,14 @@
+{
+    "agent_type": "ollama",
+    "agent_name": "qwen2.5:3b",
+    "embedding_model": "allenai/scibert_scivocab_uncased",
+    "task": "demo_small",
+    "method_name": "kroma_nr",
+    "query_options": [
+        "demo_src",
+        "demo_tgt",
+        "ontology"
+    ],
+    "enable_knowledge_retrieval": true,
+    "enable_refinement": false
+}

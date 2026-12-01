@@ -1,0 +1,17 @@
+source,source_uri,target,target_uri,relation
+pred:musicfestival,http://rtw.ml.cmu.edu/rtw/kbbrowser/pred:musicfestival,Alpine_skiing_at_the_2002_Winter_Olympics,http://dbpedia.org/ontology/resource/Alpine_skiing_at_the_2002_Winter_Olympics,0
+pred:musicfestival,http://rtw.ml.cmu.edu/rtw/kbbrowser/pred:musicfestival,MusicFestival,http://dbpedia.org/ontology/MusicFestival,1
+pred:automobileengine,http://rtw.ml.cmu.edu/rtw/kbbrowser/pred:automobileengine,Beautiful_Girls_(film),http://dbpedia.org/ontology/resource/Beautiful_Girls_(film),0
+pred:olympics,http://rtw.ml.cmu.edu/rtw/kbbrowser/pred:olympics,Montenegrin_nobility,http://dbpedia.org/ontology/resource/Montenegrin_nobility,0
+pred:model,http://rtw.ml.cmu.edu/rtw/kbbrowser/pred:model,Dispersion-limited_operation,http://dbpedia.org/ontology/resource/Dispersion-limited_operation,0
+pred:bone,http://rtw.ml.cmu.edu/rtw/kbbrowser/pred:bone,Bone,http://dbpedia.org/ontology/Bone,1
+pred:olympics,http://rtw.ml.cmu.edu/rtw/kbbrowser/pred:olympics,Olympics,http://dbpedia.org/ontology/Olympics,1
+pred:sportsleague,http://rtw.ml.cmu.edu/rtw/kbbrowser/pred:sportsleague,SportsLeague,http://dbpedia.org/ontology/SportsLeague,1
+pred:hospital,http://rtw.ml.cmu.edu/rtw/kbbrowser/pred:hospital,"Bullhead_Lake_(Roberts_County,_South_Dakota)","http://dbpedia.org/ontology/resource/Bullhead_Lake_(Roberts_County,_South_Dakota)",0
+pred:automobileengine,http://rtw.ml.cmu.edu/rtw/kbbrowser/pred:automobileengine,AutombileEngine,http://dbpedia.org/ontology/AutombileEngine,1
+pred:hospital,http://rtw.ml.cmu.edu/rtw/kbbrowser/pred:hospital,Hospital,http://dbpedia.org/ontology/Hospital,1
+pred:sportsleague,http://rtw.ml.cmu.edu/rtw/kbbrowser/pred:sportsleague,Chuckwalla,http://dbpedia.org/ontology/resource/Chuckwalla,0
+pred:model,http://rtw.ml.cmu.edu/rtw/kbbrowser/pred:model,Model,http://dbpedia.org/ontology/Model,1
+pred:bone,http://rtw.ml.cmu.edu/rtw/kbbrowser/pred:bone,Between_Planets,http://dbpedia.org/ontology/resource/Between_Planets,0
+pred:religion,http://rtw.ml.cmu.edu/rtw/kbbrowser/pred:religion,Lhotshampa,http://dbpedia.org/ontology/resource/Lhotshampa,0
+pred:religion,http://rtw.ml.cmu.edu/rtw/kbbrowser/pred:religion,Religious,http://dbpedia.org/ontology/Religious,1

@@ -1,0 +1,15 @@
+{
+    "subtask": "yago_wikidata",
+    "task_name": "ontology_matching",
+    "is_demo": false,
+    "source_ontology": "YAGO Knowledge Graph",
+    "target_ontology": "Wikidata Ontology",
+    "datasets": ["small"],
+    "demo_csv": "2_Database/datasets/yago_wikidata/demo_pool.csv",
+    "dataset_type": "yago-wikidata",
+    "csv_folder": "2_Database/datasets/yago_wikidata",
+    "source_dict": "yago",
+    "target_dict": "wikidata",
+    "default_query_options": ["yago", "wikidata", "ontology"],
+    "sample_sz": 500
+}

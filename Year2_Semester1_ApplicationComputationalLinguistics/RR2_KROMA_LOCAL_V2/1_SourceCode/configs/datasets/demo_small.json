@@ -1,0 +1,15 @@
+{
+    "subtask": "demo_small",
+    "task_name": "ontology_matching",
+    "is_demo": true,
+    "source_ontology": "Demo Biomedical Source Ontology",
+    "target_ontology": "Demo Clinical Target Ontology",
+    "datasets": ["eval"],
+    "demo_csv": "2_Database/datasets/demo_small/demo_pool.csv",
+    "dataset_type": "demo-small",
+    "csv_folder": "2_Database/datasets/demo_small",
+    "source_dict": "demo_src",
+    "target_dict": "demo_tgt",
+    "default_query_options": ["demo_src", "demo_tgt", "ontology"],
+    "sample_sz": 6
+}

@@ -1,0 +1,14 @@
+{
+    "agent_type": "ollama",
+    "agent_name": "deepseek-r1:1.5b",
+    "embedding_model": "allenai/scibert_scivocab_uncased",
+    "task": "yago_wikidata",
+    "method_name": "kroma",
+    "query_options": [
+        "yago",
+        "wikidata",
+        "ontology"
+    ],
+    "enable_knowledge_retrieval": true,
+    "enable_refinement": true
+}

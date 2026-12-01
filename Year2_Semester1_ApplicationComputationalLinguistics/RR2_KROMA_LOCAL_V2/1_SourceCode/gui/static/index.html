@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KROMA Local - Ontology Matching</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container">
+      <h1>KROMA Local</h1>
+      <p class="subtitle">Ontology Matching with Knowledge Retrieval and Local Ollama Inference (ISWC 2025 Reproduction)</p>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="grid-two">
+      <section class="panel" aria-labelledby="sec-model">
+        <div class="panel-header">
+          <h2 id="sec-model">A. Local Model</h2>
+          <button type="button" id="refresh-models-btn" class="btn-secondary">Refresh</button>
+        </div>
+        <dl class="kv-list">
+          <dt>Ollama Status</dt>
+          <dd id="ollama-status">Checking...</dd>
+          <dt>Eligible Model (&le; 4B)</dt>
+          <dd>
+            <select id="model-select" aria-label="Eligible local Ollama model"></select>
+          </dd>
+          <dt>Verified Parameters</dt>
+          <dd id="model-params">-</dd>
+        </dl>
+        <p class="muted" id="rejected-models-note"></p>
+      </section>
+
+      <section class="panel" aria-labelledby="sec-dataset">
+        <div class="panel-header">
+          <h2 id="sec-dataset">B. Dataset</h2>
+          <button type="button" id="refresh-datasets-btn" class="btn-secondary">Refresh</button>
+        </div>
+        <dl class="kv-list">
+          <dt>Dataset Selection</dt>
+          <dd>
+            <select id="dataset-select" aria-label="Ontology matching dataset"></select>
+          </dd>
+          <dt>Source Ontology</dt>
+          <dd id="ds-source">-</dd>
+          <dt>Target Ontology</dt>
+          <dd id="ds-target">-</dd>
+          <dt>Counts</dt>
+          <dd id="ds-counts">-</dd>
+          <dt>Knowledge Resources</dt>
+          <dd id="ds-knowledge">-</dd>
+        </dl>
+      </section>
+    </div>
+
+    <section class="panel" aria-labelledby="sec-config">
+      <div class="panel-header">
+        <h2 id="sec-config">C. Matching Configuration</h2>
+      </div>
+      <div class="form-row">
+        <label for="threshold-input">Confidence threshold (&tau;)
+          <input type="number" id="threshold-input" value="8.5" min="0" max="10" step="0.1">
+        </label>
+        <label for="nshot-input">Few-shot demonstrations
+          <input type="number" id="nshot-input" value="5" min="0" max="10" step="1">
+        </label>
+        <label for="size-select">Evaluation split
+          <select id="size-select">
+            <option value="full" selected>full (100%)</option>
+            <option value="xsmall">xsmall (20%)</option>
+            <option value="small">small (40%)</option>
+            <option value="medium">medium (60%)</option>
+            <option value="large">large (80%)</option>
+          </select>
+        </label>
+        <label class="checkbox-label">
+          <input type="checkbox" id="kr-checkbox" checked>
+          Enable knowledge retrieval
+        </label>
+        <label class="checkbox-label">
+          <input type="checkbox" id="refinement-checkbox" checked>
+          Enable ontology refinement
+        </label>
+        <div class="action-cell">
+          <button type="button" id="run-btn" class="btn-primary">Execute Matching</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="sec-live">
+      <div class="panel-header">
+        <h2 id="sec-live">D. Live Execution</h2>
+        <span id="run-status-badge" class="status-tag">idle</span>
+      </div>
+      <dl class="kv-list compact-grid">
+        <dt>Pipeline Phase</dt>
+        <dd id="live-phase">-</dd>
+        <dt>Progress</dt>
+        <dd id="live-progress">0 / 0</dd>
+        <dt>Elapsed Time</dt>
+        <dd id="live-elapsed">0.0 s</dd>
+      </dl>
+      <div id="live-error" class="error-box" hidden></div>
+      <pre id="live-log" class="log-box">Ready.</pre>
+    </section>
+
+    <section class="panel" aria-labelledby="sec-summary">
+      <div class="panel-header">
+        <h2 id="sec-summary">F. Evaluation Summary</h2>
+        <div class="btn-group">
+          <button type="button" id="export-csv-btn" class="btn-secondary" disabled>Export CSV</button>
+          <button type="button" id="open-folder-btn" class="btn-secondary" disabled>Open Output Folder</button>
+        </div>
+      </div>
+      <div class="metrics-grid">
+        <div><span>Precision</span><strong id="m-precision">-</strong></div>
+        <div><span>Recall</span><strong id="m-recall">-</strong></div>
+        <div><span>F1 Score</span><strong id="m-f1">-</strong></div>
+        <div><span>TP / FP / FN</span><strong id="m-counts">-</strong></div>
+        <div><span>Execution Time</span><strong id="m-time">-</strong></div>
+        <div><span>LLM Calls</span><strong id="m-calls">-</strong></div>
+        <div><span>Tokens (In / Out)</span><strong id="m-tokens">-</strong></div>
+        <div><span>Expert Reviews</span><strong id="m-reviews">-</strong></div>
+      </div>
+      <p class="muted">Output artifact: <code id="m-artifact">-</code></p>
+    </section>
+
+    <section class="panel" aria-labelledby="sec-results">
+      <div class="panel-header">
+        <h2 id="sec-results">E. Detailed Results</h2>
+        <div class="filter-bar">
+          <label for="filter-status">Filter status:
+            <select id="filter-status">
+              <option value="all">All</option>
+              <option value="accepted">Accepted</option>
+              <option value="rejected">Rejected</option>
+              <option value="uncertain">Uncertain</option>
+              <option value="expert">Expert Review Required</option>
+            </select>
+          </label>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="results-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Source Concept</th>
+              <th>Target Concept</th>
+              <th>Decision</th>
+              <th>Truth</th>
+              <th>Confidence</th>
+              <th>Status</th>
+              <th>Expert Review</th>
+              <th>Refinement</th>
+            </tr>
+          </thead>
+          <tbody id="results-tbody">
+            <tr><td colspan="9" class="muted">No results yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

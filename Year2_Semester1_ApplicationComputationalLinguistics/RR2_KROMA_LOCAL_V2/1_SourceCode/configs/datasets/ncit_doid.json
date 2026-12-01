@@ -1,0 +1,15 @@
+{
+    "subtask": "ncit_doid",
+    "task_name": "ontology_matching",
+    "is_demo": false,
+    "source_ontology": "NCI Thesaurus (NCIT)",
+    "target_ontology": "Human Disease Ontology (DOID)",
+    "datasets": ["small"],
+    "demo_csv": "2_Database/datasets/ncit_doid/demo_pool.csv",
+    "dataset_type": "ncit-doid",
+    "csv_folder": "2_Database/datasets/ncit_doid",
+    "source_dict": "ncit_dict",
+    "target_dict": "doid_dict",
+    "default_query_options": ["ncit_dict", "doid_dict", "ncit", "doid", "ontology"],
+    "sample_sz": 500
+}

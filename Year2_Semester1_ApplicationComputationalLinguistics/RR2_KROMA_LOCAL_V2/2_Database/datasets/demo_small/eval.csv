@@ -1,0 +1,13 @@
+source,source_uri,target,target_uri,relation
+cardiac_muscle,http://demo.local/src#cardiac_muscle,myocardium,http://demo.local/tgt#myocardium,1
+cardiac_muscle,http://demo.local/src#cardiac_muscle,skeletal_muscle,http://demo.local/tgt#skeletal_muscle,0
+cerebrum,http://demo.local/src#cerebrum,telencephalon,http://demo.local/tgt#telencephalon,1
+cerebrum,http://demo.local/src#cerebrum,cerebellum,http://demo.local/tgt#cerebellum,0
+hepatic_duct,http://demo.local/src#hepatic_duct,common_hepatic_duct,http://demo.local/tgt#common_hepatic_duct,1
+hepatic_duct,http://demo.local/src#hepatic_duct,renal_medulla,http://demo.local/tgt#renal_medulla,0
+renal_cortex,http://demo.local/src#renal_cortex,kidney_cortex,http://demo.local/tgt#kidney_cortex,1
+renal_cortex,http://demo.local/src#renal_cortex,renal_medulla,http://demo.local/tgt#renal_medulla,0
+pulmonary_vein,http://demo.local/src#pulmonary_vein,lung_vein,http://demo.local/tgt#lung_vein,1
+pulmonary_vein,http://demo.local/src#pulmonary_vein,pulmonary_artery,http://demo.local/tgt#pulmonary_artery,0
+femur,http://demo.local/src#femur,thigh_bone,http://demo.local/tgt#thigh_bone,1
+osteoblast,http://demo.local/src#osteoblast,red_blood_cell,http://demo.local/tgt#red_blood_cell,0

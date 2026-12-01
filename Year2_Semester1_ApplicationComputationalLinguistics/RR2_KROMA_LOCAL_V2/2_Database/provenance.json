@@ -1,0 +1,91 @@
+{
+  "provisioned_at": "2026-12-01T12:31:05.035594+00:00",
+  "models": {
+    "scibert_dir": "/Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_ApplicationComputationalLinguistics/RR2_KROMA_LOCAL_V2/4_TemporalCache/models/scibert",
+    "scibert_config_sha256": "488e7dbd68e27a38337ecb16358810da6df4226ac3b8880a0fde44bfdc37ccf0",
+    "nltk_dir": "/Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_ApplicationComputationalLinguistics/RR2_KROMA_LOCAL_V2/4_TemporalCache/models/nltk_data"
+  },
+  "tracks": {
+    "ncit_doid": {
+      "status": "provisioned",
+      "source_url": "https://huggingface.co/datasets/OAEI-ML/bio-ml/resolve/main/NCIT-DOID",
+      "source_concepts": 508,
+      "target_concepts": 14741,
+      "total_reference_positives": 3792,
+      "eval_pairs": 1000,
+      "demo_pool_pairs": 16
+    },
+    "demo_small": {
+      "status": "provisioned",
+      "is_demo": true,
+      "eval_pairs": 12,
+      "demo_pool_pairs": 10,
+      "source_concepts": 15,
+      "target_concepts": 16
+    },
+    "mouse_human": {
+      "status": "provisioned",
+      "source_url": "https://oaei.ontologymatching.org/2019/anatomy/anatomy-dataset.zip",
+      "source_concepts": 2739,
+      "target_concepts": 3299,
+      "total_reference_positives": 1516,
+      "eval_pairs": 1000,
+      "demo_pool_pairs": 16,
+      "eval_csv": "/Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_ApplicationComputationalLinguistics/RR2_KROMA_LOCAL_V2/2_Database/datasets/mouse_human/small.csv",
+      "demo_csv": "/Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_ApplicationComputationalLinguistics/RR2_KROMA_LOCAL_V2/2_Database/datasets/mouse_human/demo_pool.csv"
+    },
+    "mi_matonto": {
+      "status": "provisioned",
+      "source_url": "https://raw.githubusercontent.com/sciknoworg/OntoAligner/main/assets/MI-MatOnto",
+      "source_concepts": 544,
+      "target_concepts": 1055,
+      "total_reference_positives": 302,
+      "eval_pairs": 588,
+      "demo_pool_pairs": 16,
+      "eval_csv": "/Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_ApplicationComputationalLinguistics/RR2_KROMA_LOCAL_V2/2_Database/datasets/mi_matonto/small.csv",
+      "demo_csv": "/Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_ApplicationComputationalLinguistics/RR2_KROMA_LOCAL_V2/2_Database/datasets/mi_matonto/demo_pool.csv"
+    },
+    "nell_dbpedia": {
+      "status": "provisioned",
+      "source_url": "https://raw.githubusercontent.com/OmaimaFallatah/KnowledgeGraphsDataSet/master/SmallTestCase",
+      "source_concepts": 5187,
+      "target_concepts": 4646,
+      "total_reference_positives": 129,
+      "eval_pairs": 242,
+      "demo_pool_pairs": 16,
+      "eval_csv": "/Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_ApplicationComputationalLinguistics/RR2_KROMA_LOCAL_V2/2_Database/datasets/nell_dbpedia/final.csv",
+      "demo_csv": "/Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_ApplicationComputationalLinguistics/RR2_KROMA_LOCAL_V2/2_Database/datasets/nell_dbpedia/demo_pool.csv"
+    },
+    "yago_wikidata": {
+      "status": "provisioned",
+      "source_url": "https://raw.githubusercontent.com/OmaimaFallatah/YagoWikiData/master/smallYWtestCase",
+      "source_concepts": 8368,
+      "target_concepts": 9144,
+      "total_reference_positives": 304,
+      "eval_pairs": 592,
+      "demo_pool_pairs": 16,
+      "eval_csv": "/Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_ApplicationComputationalLinguistics/RR2_KROMA_LOCAL_V2/2_Database/datasets/yago_wikidata/small.csv",
+      "demo_csv": "/Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_ApplicationComputationalLinguistics/RR2_KROMA_LOCAL_V2/2_Database/datasets/yago_wikidata/demo_pool.csv"
+    },
+    "envo_sweet": {
+      "status": "provisioned",
+      "source_url": "https://oaei.ontologymatching.org/2018/biodiv/data/biodiv.zip",
+      "source_concepts": 7057,
+      "target_concepts": 4587,
+      "total_reference_positives": 663,
+      "eval_pairs": 1000,
+      "demo_pool_pairs": 16,
+      "eval_csv": "/Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_ApplicationComputationalLinguistics/RR2_KROMA_LOCAL_V2/2_Database/datasets/envo_sweet/small.csv",
+      "demo_csv": "/Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_ApplicationComputationalLinguistics/RR2_KROMA_LOCAL_V2/2_Database/datasets/envo_sweet/demo_pool.csv"
+    }
+  },
+  "knowledge": {
+    "dbpedia_sparql": {
+      "status": "cached_or_skipped"
+    },
+    "conceptnet": {
+      "status": "upstream_unavailable",
+      "http_status": 502
+    }
+  }
+}

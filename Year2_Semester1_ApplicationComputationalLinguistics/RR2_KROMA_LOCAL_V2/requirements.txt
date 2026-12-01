@@ -1,0 +1,15 @@
+numpy>=1.26
+python-dotenv>=1.0
+rdflib>=7.0
+requests>=2.31
+networkx>=3.2
+node2vec>=0.4.3
+setuptools>=68,<81
+scikit-learn>=1.5
+scipy>=1.13
+nltk>=3.8
+SPARQLWrapper>=2.0
+torch>=2.5
+transformers>=4.46
+sentence-transformers>=3.0
+pytest>=8.0
