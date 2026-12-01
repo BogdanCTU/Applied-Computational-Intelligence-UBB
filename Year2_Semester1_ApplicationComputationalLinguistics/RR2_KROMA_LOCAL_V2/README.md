@@ -5,14 +5,14 @@ A faithful, fully offline-capable local adaptation of **KROMA: Ontology Matching
 ## Scientific Attribution
 
 - **Original Paper**: Lam Nguyen, Erika Barcelos, Roger French, and Yinghui Wu. *KROMA: Ontology Matching with Knowledge Retrieval and Large Language Models*. In *The Semantic Web — ISWC 2025*, LNCS, Springer, pp. 629–649. DOI: [10.1007/978-3-032-09527-5_34](https://doi.org/10.1007/978-3-032-09527-5_34) · arXiv: [2507.14032](https://arxiv.org/abs/2507.14032)
-- **Original Repository**: [https://github.com/lamng3/kroma](https://github.com/lamng3/kroma) (preserved read-only under [ORIGINAL_KROMA_READONLY/](file:///Users/stefanapopa/Documents/8)%20DOCUMENTE%20BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_ApplicationComputationalLinguistics/RR2_KROMA_LOCAL_V2/ORIGINAL_KROMA_READONLY))
-- **License**: [CC BY 4.0](file:///Users/stefanapopa/Documents/8)%20DOCUMENTE%20BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_ApplicationComputationalLinguistics/RR2_KROMA_LOCAL_V2/LICENSE)
+- **Original Repository**: [https://github.com/lamng3/kroma](https://github.com/lamng3/kroma) (preserved read-only under `kroma-main-original/`)
+- **License**: [CC BY 4.0](LICENSE)
 
 ## Project Structure
 
 ```text
 RR2_KROMA_LOCAL_V2/
-├── ORIGINAL_KROMA_READONLY/   # Read-only upstream KROMA reference (untouched)
+├── kroma-main-original/       # Read-only upstream KROMA reference (untouched)
 ├── 1_SourceCode/              # Adapted KROMA package, Ollama provider, GUI, configs, scripts
 ├── 2_Database/                # Provisioned OAEI ontologies, datasets, dictionaries, knowledge snapshots
 ├── 3_Tests/                   # Automated unit, compatibility, and integration tests

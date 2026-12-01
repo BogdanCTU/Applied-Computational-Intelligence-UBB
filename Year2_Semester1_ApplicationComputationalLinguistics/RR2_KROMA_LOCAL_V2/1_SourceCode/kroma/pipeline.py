@@ -117,6 +117,7 @@ class MatchingRun:
         self._build_task()
         self._emit("Refining concept graph", message="Initializing merged ontology graph and offline refinement")
         self._prepare_graph()
+        self._replay_checkpoint_refinement()
         self._emit("Generating embeddings", message="Computing or loading SciBERT + Node2Vec embeddings")
         self._build_stores()
 
@@ -140,6 +141,11 @@ class MatchingRun:
             "enable_refinement": self.enable_refinement,
             "n_shot_demo": self.n_shot_demo,
             "temperature": self.temperature,
+            "context_length": self.context_length,
+            "max_tokens": self.max_tokens,
+            "timeout": self.timeout,
+            "n_rounds": self.n_rounds,
+            "agent_configs": self.agent_configs,
             "offline_mode": os.environ.get("KROMA_OFFLINE", "1") == "1",
             "dataset_provenance": load_dataset_provenance(self.task_key),
             "api_metrics": dict(self.listener.api),
@@ -395,6 +401,11 @@ class MatchingRun:
             "enable_refinement": self.enable_refinement,
             "n_shot_demo": self.n_shot_demo,
             "temperature": self.temperature,
+            "context_length": self.context_length,
+            "max_tokens": self.max_tokens,
+            "timeout": self.timeout,
+            "n_rounds": self.n_rounds,
+            "agent_configs": self.agent_configs,
             "seed": RANDOM_SEED,
         }
         self.checkpoint_key = build_run_signature(sig_payload)
@@ -530,6 +541,7 @@ class MatchingRun:
                     "kr": self.enable_knowledge_retrieval,
                     "labels": labels,
                     "edges": edge_digest,
+                    "node2vec": NODE2VEC_DEFAULTS,
                 },
                 sort_keys=True,
             ).encode("utf-8")
@@ -556,6 +568,30 @@ class MatchingRun:
         )
         np.savez_compressed(cache_path, text=text, combined=combined)
         return text, combined
+
+    def _replay_checkpoint_refinement(self) -> None:
+        """Reconstruct online-refinement state before resuming a checkpoint.
+
+        Checkpoints store per-pair accepted decisions rather than a mutable graph.
+        Replaying only accepted rows makes a resumed run follow the same graph
+        transition sequence as an uninterrupted run without inventing new edges.
+        """
+        if not self.enable_refinement:
+            return
+        for row in self.predictions.rows:
+            if not row.get("accepted", False):
+                continue
+            src = (row.get("source"), row.get("source_uri"))
+            tgt = (row.get("target"), row.get("target_uri"))
+            if not all(src) or not all(tgt):
+                continue
+            self.equiv_classes, _ = online_refine(
+                self.compressed_graph,
+                self.rank_attr_map,
+                self.equiv_classes,
+                [(src, tgt)],
+                int(row.get("pred_relation", 0)),
+            )
 
     def _snapshot_refine(self, index: int) -> None:
         snapshot = {node: set(children) for node, children in self.compressed_graph.items()}

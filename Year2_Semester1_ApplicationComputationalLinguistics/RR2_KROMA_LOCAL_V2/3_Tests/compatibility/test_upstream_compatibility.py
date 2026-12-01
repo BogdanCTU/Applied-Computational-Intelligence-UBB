@@ -1,10 +1,10 @@
-"""Compatibility tests comparing 1_SourceCode/kroma against ORIGINAL_KROMA_READONLY/src/kroma."""
+"""Compatibility tests comparing 1_SourceCode/kroma against kroma-main-original/src/kroma."""
 
 import importlib.util
 from pathlib import Path
 import sys
 
-ORIG_SRC = Path(__file__).resolve().parents[2] / "ORIGINAL_KROMA_READONLY" / "src"
+ORIG_SRC = Path(__file__).resolve().parents[2] / "kroma-main-original" / "src"
 
 
 def _load_orig_module(rel_path: str, mod_name: str):
