@@ -67,7 +67,7 @@ uv python install 3.13
 python -c "import sys; print(sys.executable); assert sys.version_info[:2] == (3, 13)"
 ```
 
-If PowerShell policy prevents script execution, use the direct calls `uv venv --python 3.13 .venv` and `uv pip install --python .venv/Scripts/python.exe -e ".[dev]"`, then invoke `& .\.venv\Scripts\python.exe` and the installed executables by path. If your Python 3.13 installation is outside the launcher registry, pass its absolute interpreter path to `uv venv --python`. Use `Get-Command kroma, kroma-gui` or `command -v kroma kroma-gui` to confirm that the entry points came from the venv. If only the project launchers are missing, the CLI and GUI also run as `python -m kroma.cli` and `python -m gui.server` with `1_SourceCode` on `PYTHONPATH`:
+If PowerShell policy prevents script execution, use the direct calls `uv venv --python 3.13 .venv` and `uv pip install --python .venv/Scripts/python.exe -e ".[dev]"`, then invoke `& .\.venv\Scripts\python.exe` and the installed executables by path. If your Python 3.13 installation is outside the launcher registry, pass its absolute interpreter path to `uv venv --python`. Use `Get-Command kroma, kroma-gui` or `command -v kroma kroma-gui` to confirm that the entry points came from the venv. The copies under `6_Scripts/` embed a machine-specific interpreter path. The audited Windows venv lacked the two console executables, so its CLI and GUI checks used the source module entry points with `1_SourceCode` on `PYTHONPATH`.
 
 ```bash
 export PYTHONPATH="$PWD/1_SourceCode"
@@ -85,12 +85,12 @@ $env:PYTHONPATH = (Resolve-Path .\1_SourceCode).Path
 
 The audited Windows environment ran the tests with Node2Vec `0.5.0`, NumPy `2.5.5`, Gensim `4.4.0`, SciPy `1.18.1`, NetworkX `3.7`, and setuptools `80.10.2`. Node2Vec `0.5.0` declares `numpy>=1.24,<2`. The maintained NumPy 1.26 series supports Python through 3.12, and NumPy 2.1 added Python 3.13 support. The audited combination runs the suite but fails package metadata validation on the Node2Vec NumPy requirement. The repository has no resolved dependency lock. [Requirements](requirements.txt) · [NumPy 1.26.4](https://numpy.org/doc/stable/release/1.26.4-notes.html) · [NumPy 2.1](https://numpy.org/devdocs/release/2.1.0-notes.html) · [Node2Vec release](https://pypi.org/project/node2vec/0.5.0/)
 
-If the resolver cannot install the project on Python 3.13, the following commands construct an explicit, isolated compatibility environment without editing the project's dependencies. They install the remaining declared requirements, the runtime dependencies needed by Node2Vec, and then Node2Vec and KROMA without dependency resolution. They reproduce the installation approach for the observed runtime combination. Package availability and binary compatibility still depend on the platform. Record the resolved versions and the expected metadata conflict in experimental reports.
+If the resolver cannot install the project on Python 3.13, the following commands construct an explicit, isolated compatibility environment without editing the project's dependencies. They install the remaining declared requirements, the runtime dependencies needed by Node2Vec, and then Node2Vec and KROMA without dependency resolution. This selects the same major dependency series as the observed runtime. Package availability and binary compatibility still depend on the platform. Record the resolved versions and the expected metadata conflict in experimental reports.
 
 **macOS and Linux**
 
 ```bash
-requirements_copy=$(mktemp)
+requirements_copy=$(mktemp "${TMPDIR:-/tmp}/kroma-requirements.XXXXXXXX")
 grep -vi '^node2vec' requirements.txt > "$requirements_copy"
 uv pip install --python .venv/bin/python -r "$requirements_copy" \
   "numpy>=2.1,<3" "gensim>=4.4,<5" "joblib>=1.4,<2" "tqdm>=4.66.1,<5"
@@ -144,7 +144,7 @@ ollama pull deepseek-r1:1.5b
 kroma check-ollama --ollama-url http://127.0.0.1:11434
 ```
 
-Verify `health.ok` and confirm that each intended model appears under `eligible_models` with its exact `parameter_count`. The application uses `POST /api/show` for model details and rejects non-chat or unverified models and counts above `4,000,000,000`. Healthy discovery can succeed with zero eligible models. Preserve the output and record the actual Ollama version and model tag or digest with each experiment. [Eligibility implementation](1_SourceCode/kroma/model_providers/ollama_provider.py)
+Verify `health.ok` and confirm that each intended model appears under `eligible_models` with its exact `parameter_count`. The application uses `POST /api/show` for model details. It rejects models explicitly marked embedding-only, unverifiable parameter counts, and counts above `4,000,000,000`. Healthy discovery can succeed with zero eligible models. Preserve the output and record the actual Ollama version and model tag or digest with each experiment. [Eligibility implementation](1_SourceCode/kroma/model_providers/ollama_provider.py)
 
 ## 5. Provision models, datasets, and knowledge
 
@@ -189,7 +189,7 @@ An empty matching checkpoint is essential for a fresh run. The current `--no-res
 **macOS and Linux**
 
 ```bash
-experiment_root=$(mktemp -d)
+experiment_root=$(mktemp -d "${TMPDIR:-/tmp}/kroma-experiment.XXXXXXXX")
 cp -R 1_SourceCode 2_Database "$experiment_root/"
 mkdir -p "$experiment_root/4_TemporalCache"
 cp -R 4_TemporalCache/models "$experiment_root/4_TemporalCache/"

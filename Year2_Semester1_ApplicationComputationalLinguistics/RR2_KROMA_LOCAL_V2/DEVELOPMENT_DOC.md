@@ -51,7 +51,10 @@ Code references for the comparison include [upstream pipeline](kroma-main-origin
 | [`3_Tests/`](3_Tests/) | Nine test modules with 25 collected tests. |
 | `4_TemporalCache/` | Ignored runtime model directories, embedding caches, checkpoint JSONLs and logs. Paths are created lazily. |
 | `5_Build/` | Ignored experiment predictions, metrics, review files, and summaries. |
+| [`6_Scripts/`](6_Scripts/) | Additional checked-in launcher copies with absolute interpreter paths from their originating machine. The portable setup and wrapper scripts remain under `1_SourceCode/scripts/`. |
 | [`kroma-main-original/`](kroma-main-original/) | Reference snapshot, full paper, source, manual, configs, and test fixtures used for comparison. |
+
+Root files include the package metadata, dependency list, license and technical documentation. The observed workspace also contains `.venv/`, `.pytest_cache/`, `.idea/`, and `.agents/` for the local interpreter, test metadata, IDE, and agent tooling. None is a matching data source.
 
 ### 3.2 Module and symbol inventory
 
@@ -181,3 +184,168 @@ Single-agent execution uses one model and one round. The shipped debate uses two
 The checkpoint signature is the first 10 hexadecimal characters of SHA-256 over serialized experiment settings, including task, method, chat backend/model, evaluation limits, threshold, relevant flags, decoding values, and agent/round configuration. It omits several input identities, including dataset/snapshot content hashes, Ollama model digest and endpoint, and the embedding model and query options. The run ID adds task, model and a UTC timestamp with second resolution. The embedding cache identity includes task, side, embedding model name, metadata labels, active graph digest, retrieval flag and Node2Vec settings, without hashing the model weights or implementation versions. The current model loads before cache lookup. [Signatures and checksum utilities](1_SourceCode/kroma/provenance.py)
 
 At finish the application exports checkpoint rows to prediction JSONL, writes metrics JSON and a summary JSON with current pair results, and records the expert-review path. Rows include codes/URIs, labels, text similarity, raw and scored decisions, confidence, parse status, review flag, refinement effect, last raw response and API metrics. The aggregate records core Python source file hashes, the track's provisioning record, the run configuration, Ollama eligibility metadata, timings and API statistics. It does not independently hash all configs, input CSVs, snapshots, provider weights, or the Git revision. The results are ordinary files under `5_Build`. Preserve the exact outputs and independent input hashes when reporting findings. [Output paths and verification](REPRODUCTION.md#10-checkpoints-outputs-and-metric-verification)
+
+## 6. Datasets and knowledge resources
+
+### 6.1 Dataset lineage
+
+The [local provisioning record](2_Database/provenance.json) gives source URLs, reference-positive counts where recorded, and output paths. The audited candidate CSVs establish which inputs can actually be loaded. A configured source URL or a `provisioned` status describes the procurement record. Moving snapshots, expired upstream services, and absolute provisioning paths can require independent checks on another host. Git does not track the ENVO–SWEET evaluation/demo files or raw ontology directory, although they were present and loadable during this audit. [Provisioning implementation](1_SourceCode/scripts/provision_resources.py)
+
+| Track | Domain and ontology pair | Local source/version evidence | Reference positives recorded by provisioning | Knowledge used by default |
+|---|---|---|---:|---|
+| [`demo_small`](1_SourceCode/configs/datasets/demo_small.json) | Small biomedical demonstration, synthetic source and target ontologies | Deterministic fixtures in `provision_demo_small()`. No external track version. | — | Two demo dictionaries and ontology hierarchy |
+| [`mouse_human`](1_SourceCode/configs/datasets/mouse_human.json) | Anatomy, Mouse Adult Gross Anatomy and NCI human anatomy | [OAEI 2019 Anatomy release archive](https://oaei.ontologymatching.org/2019/anatomy/anatomy-dataset.zip) | 1,516 | Mouse/human dictionaries, ontology hierarchy, empty ConceptNet |
+| [`ncit_doid`](1_SourceCode/configs/datasets/ncit_doid.json) | Biomedical disease, NCI Thesaurus (NCIT) and Human Disease Ontology (DOID) | [OAEI-ML Bio-ML NCIT–DOID](https://huggingface.co/datasets/OAEI-ML/bio-ml/tree/main/NCIT-DOID), whose `main` ref is not pinned in the provisioner. DOID OWL and NCIT/DOID snapshots supplement the labels and hierarchy. | 3,792 | NCIT/DOID dictionaries, ontology hierarchy and populated NCIT/DOID SPARQL snapshots |
+| [`nell_dbpedia`](1_SourceCode/configs/datasets/nell_dbpedia.json) | Common knowledge graphs, NELL and DBpedia | [KnowledgeGraphsDataSet, SmallTestCase](https://github.com/OmaimaFallatah/KnowledgeGraphsDataSet/tree/master/SmallTestCase), retrieved from moving `master` | 129 | NELL/DBpedia dictionaries and ontology context. The empty DBpedia SPARQL snapshot is not in this config's default option list. |
+| [`yago_wikidata`](1_SourceCode/configs/datasets/yago_wikidata.json) | Common knowledge graphs, YAGO and Wikidata | [YagoWikiData, smallYWtestCase](https://github.com/OmaimaFallatah/YagoWikiData/tree/master/smallYWtestCase), retrieved from moving `master` | 304 | YAGO/Wikidata dictionaries and ontology context |
+| [`envo_sweet`](1_SourceCode/configs/datasets/envo_sweet.json) | Biodiversity and Earth/environment science, ENVO and SWEET | [OAEI 2018 Biodiv release archive](https://oaei.ontologymatching.org/2018/biodiv/data/biodiv.zip). Audited workspace contains the ENVO and SWEET OWLs and the RDF alignment. | 663 | ENVO/SWEET dictionaries, ontology hierarchy, empty ConceptNet |
+| [`mi_matonto`](1_SourceCode/configs/datasets/mi_matonto.json) | Materials science, Materials Informatics and MatOnto | [OntoAligner MI–MatOnto assets](https://github.com/sciknoworg/OntoAligner/tree/main/assets/MI-MatOnto), retrieved from moving `main` | 302 | MI/MatOnto dictionaries, ontology hierarchy, empty ConceptNet |
+
+### 6.2 Audited concept, relationship, and pair counts
+
+Graph counts below come from the normal CSV loader using each config's dictionaries, before evaluation downsampling. **Edges** are directed adjacency entries actually built by that loader. These are counts of the runtime graph views. Full RDF predicate totals, aligned pairs, and the number of dictionary records measure different things. Where counts differ, the loaded graph includes candidate nodes beyond the dictionary records. A zero-edge runtime view indicates that no hierarchy edges resolved in that view.
+
+| Dataset | Source dictionary records / graph concepts / edges | Target dictionary records / graph concepts / edges | Evaluation total (+/−) | Demo total (+/−) |
+|---|---:|---:|---:|---:|
+| `demo_small` | 15 / 15 / 3 | 16 / 16 / 0 | 12 (6/6) | 10 (5/5) |
+| `mouse_human` | 2,739 / 2,739 / 1,807 | 3,299 / 3,299 / 3,761 | 1,000 (500/500) | 16 (8/8) |
+| `ncit_doid` | 508 / 508 / 0 | 14,741 / 14,741 / 17,222 | 1,000 (500/500) | 16 (8/8) |
+| `nell_dbpedia` | 5,187 / 5,188 / 0 | 4,646 / 4,647 / 0 | 242 (121/121) | 16 (8/8) |
+| `yago_wikidata` | 8,368 / 8,368 / 0 | 9,144 / 9,144 / 0 | 592 (296/296) | 16 (8/8) |
+| `envo_sweet` | 7,057 / 7,057 / 8,719 | 4,587 / 4,604 / 5,742 | 1,000 (500/500) | 16 (8/8) |
+| `mi_matonto` | 544 / 544 / 560 | 1,055 / 1,055 / 857 | 588 (294/294) | 16 (8/8) |
+
+I loaded every evaluation/demo pair with the configured CSV parser and compared source–target identities by codes and by URI strings. All seven supplied demo pools had zero pair overlap with their evaluation pools on both keys. Sharing an individual concept between splits remains possible. Pair-disjointness makes no claim about concept-level independence.
+
+### 6.3 Paper, public implementation, and local sampling
+
+| Evidence surface | Sampling behavior |
+|---|---|
+| Original paper §6.1 | Describes choosing 20 matched source concepts and 20 source concepts without known matches, with 25 target candidates per source. A matched source has its known counterpart plus 24 unmatched targets selected by cosine. The described setup totals 1,000 candidate pairs. |
+| Supplied upstream runner | Expects alignment CSVs populated outside the runner, samples up to the configured per-class limit, shuffles, and applies evaluation size. The public snapshot alone does not reconstruct the paper's candidate set. |
+| Local standard provisioner | Seeded split of reference positives into held-out demo and evaluation sets. For each selected positive, adds one negative by ranking token overlap within a random sample of up to 80 target codes, avoiding known positive pairs where possible. Caps the evaluation split at up to 500 positives plus paired negatives. |
+| Local NCIT–DOID provisioner | Reads positives from Bio-ML validation and training TSVs and constructs local positives/negatives in NCIT–DOID CSV format. It acquires a test-candidate TSV too. The generated benchmark is not the challenge's official test-candidate split. |
+| Local matching runner | Applies another per-class sample (six in the demo, 500 for the benchmarks), shuffles, and scores the selected fraction or prefix. The 40-pair setting can have a different class ratio from the full local pool. |
+
+[Paper experimental setup](https://arxiv.org/html/2507.14032v2#S6.SS1) · [Upstream task builder](kroma-main-original/src/kroma/tasks/builder.py) · [Local provisioner](1_SourceCode/scripts/provision_resources.py)
+
+### 6.4 Provisioned resources and omissions
+
+| Resource | Audited state |
+|---|---|
+| SciBERT and NLTK | Local SciBERT configuration, vocabulary and weights present. An offline smoke check loaded the real model and encoded a 768-dimensional vector. NLTK `words` was readable from the local cache. |
+| NCIT and DOID SPARQL | 508 and 14,741 nonblank JSONL records respectively. Counts describe snapshot rows, not coverage of any particular semantic relation. |
+| DBpedia SPARQL | Empty JSONL. The separate DBpedia dictionary exists. The legacy log reports no sampled `skos:altLabel` entries. |
+| ConceptNet | Empty JSONL. The legacy provisioning record reports HTTP 502. The current provisioner probes the endpoint and does not populate ConceptNet records on a successful probe. |
+| Embedding caches, checkpoints, and experimental outputs | No persisted embedding arrays, prediction checkpoints, run logs, predictions, metrics, review CSVs or summaries found in the audited runtime/output locations. |
+
+[Provisioning record](2_Database/provenance.json) · [Knowledge snapshots](2_Database/knowledge/) · [Dictionaries](2_Database/dictionaries/)
+
+## 7. Browser GUI
+
+[`gui.server`](1_SourceCode/gui/server.py) serves [static browser assets](1_SourceCode/gui/static/) with `ThreadingHTTPServer`. Default bind is `127.0.0.1:8765`. `GuiRunManager` protects run state with an `RLock`, enforces one active worker per server, and launches `MatchingRun` in a background thread. The UI controls model, dataset, threshold, knowledge retrieval, refinement, few-shot count, evaluation size, and pair limit. The request payload also supports reasoning. The GUI selects the Ollama backend, single-agent mode, offline knowledge and `no_resume=True`. The debate configuration surface is available through the CLI.
+
+| HTTP interface | Behavior |
+|---|---|
+| `GET /`, `GET /index.html`, `GET /static/{styles.css,app.js}` | Serves the application and its two assets. |
+| `GET /api/models` | Includes server health and eligibility/rejection metadata. Unreachable Ollama is represented in the JSON health field. |
+| `GET /api/datasets` | Lists input candidates, dictionary concept counts, and knowledge indicators. The readiness check is based on nonempty configured evaluation CSVs and does not establish model/demo readiness. |
+| `POST /api/runs` | Starts a background job and returns HTTP 202. An active worker produces HTTP 409. Invalid JSON or rejected input conversion can produce HTTP 400. |
+| `GET /api/runs/current`, `GET /api/runs/<id>` | Returns live state, including phase, counts, messages, errors, pair results, and the completed summary. An unknown ID shows the idle response. |
+| `GET /api/runs/<id>/export.csv` | Serializes current in-memory pair results to CSV. Missing results return HTTP 404. |
+| `POST /api/runs/<id>/open-folder` | Validates that the output folder lies under `5_Build/` before using Windows `os.startfile`, macOS `open`, or Linux `xdg-open`. |
+
+The JavaScript polls approximately every 750 ms while a job is active. It shows progress/errors, filters decisions and expert-review rows, exposes raw response text, and displays completion metrics and artifact paths. Runtime state and exports depend on the current server process. Server restart clears the in-memory job registry, while successful pipeline artifacts are on disk. CLI and GUI share decision and persistence logic. The GUI loopback HTTP and seeded CSV export were exercised by tests on Windows. The model-backed GUI job and platform folder launchers were not exercised in this audit. [GUI application](1_SourceCode/gui/static/app.js) · [GUI test](3_Tests/integration/test_gui_server.py)
+
+## 8. Tests and correctness verification
+
+On **1 December 2026**, `python -m pytest 3_Tests -q -p no:cacheprovider` passed **25 tests in 17.41 seconds on Windows 11 / CPython 3.13.16**, with one sentence-transformers import deprecation warning. The suite comprises 21 unit, three integration, and one upstream compatibility test. Fixtures exercise real local Python orchestration and the GUI HTTP server. Pipeline integrations replace SciBERT and chat with test doubles and the Ollama unit tests mock HTTP responses.
+
+| Test module | Tests | Individual checks |
+|---|---:|---|
+| [`compatibility/test_upstream_compatibility.py`](3_Tests/compatibility/test_upstream_compatibility.py) | 1 | Compares graph merging, rank calculation, offline/online refinement fixture outputs, metric output, legacy answer/confidence extractors, and selected prompt constants with the local upstream reference. |
+| [`integration/test_pipeline_and_offline.py`](3_Tests/integration/test_pipeline_and_offline.py) | 2 | Checks phase order, fixture offline isolation, artifact existence and API counters. Exercises both ablation switches and two-agent, three-round debate accounting. |
+| [`integration/test_gui_server.py`](3_Tests/integration/test_gui_server.py) | 1 | Starts an actual ephemeral loopback server and checks HTML, mocked model discovery, dataset listing, and CSV export from a seeded completed job. It does not exercise job submission or contention. |
+| [`unit/test_embeddings_and_refinement.py`](3_Tests/unit/test_embeddings_and_refinement.py) | 2 | Checks combined-vector/store dimensionality and basic online/offline refinement with metrics. |
+| [`unit/test_ollama_provider.py`](3_Tests/unit/test_ollama_provider.py) | 4 | Checks over-limit metadata despite a 4B tag, unknown parameter count, embedding-only rejection, eligible metadata and token extraction. |
+| [`unit/test_parsing_and_thresholds.py`](3_Tests/unit/test_parsing_and_thresholds.py) | 3 | Checks reasoning-tag removal, malformed/ambiguous outcomes, and the 8.4 versus 8.5 boundary. |
+| [`unit/test_paths_and_cache.py`](3_Tests/unit/test_paths_and_cache.py) | 2 | Checks five-directory path resolution with root override and sensitivity of the signature to changed input fields. |
+| [`unit/test_prompts_and_isolation.py`](3_Tests/unit/test_prompts_and_isolation.py) | 2 | Checks prompt wording/template selection and disjoint fallback demonstrations on a fixture. |
+| [`unit/test_upstream_ported.py`](3_Tests/unit/test_upstream_ported.py) | 8 | Checks answer/confidence helpers, majority vote, metrics, both CLI debate flag states, dictionary queries, and hosted versus local API cost behavior. |
+
+Supplemental audit checks loaded all seven candidate and demo splits, confirmed zero pair overlap, exercised real offline SciBERT plus NLTK, reproduced the checkpoint export mismatch and SciBERT fallback with test doubles, and called the current CLI Ollama health command. Ollama timed out on the audited Windows host, so the real chat and full CLI/GUI run paths remain unverified here. The historical macOS development records lack matching artifacts. Linux and a new macOS environment were not executed. The suite provides fixture-level parity, not a proof of benchmark, dependency, offline-network, or full-algorithm equivalence.
+
+## 9. Experimental results
+
+### 9.1 Evidence status and run settings
+
+The audited `5_Build/` contained no files. The tables below transcribe the earlier macOS-era development records. Per-pair predictions, summaries, model digests, and run-level metadata were unavailable for independent verification. The current Windows checks produced no live Ollama scores. The earlier records state offline mode and threshold `8.5`. The old reproduction guide lists temperature `0.3`, five shots and seed `42` as the intended settings. Exact settings per run cannot be established from the records alone. `—` indicates an unreported value. [Historical development record](DEVELOPMENT.md)
+
+### 9.2 Historical demonstration, alternative model, debate, and GUI
+
+| Run | Model or team | Pairs | P | R | F1 | TP / FP / FN / TN | Expert pairs | Calls | Tokens in / out | Seconds |
+|---|---|---:|---:|---:|---:|---|---:|---:|---|---:|
+| CLI, full demo | `qwen2.5:3b` | 12 | 1.0000 | 1.0000 | 1.0000 | 6 / 0 / 0 / 6 | 2 | 12 | 7,559 / 328 | 26.91 |
+| CLI, full demo | `deepseek-r1:1.5b` | 12 | 1.0000 | 0.1667 | 0.2857 | 1 / 0 / 5 / 6 | 11 | 12 | 7,442 / 5,483 | 80.25 |
+| CLI, two agents, three rounds | Qwen + DeepSeek | 4 | 0.0000 | 0.0000 | 0.0000 | 0 / 0 / 2 / 2 | 4 | 24 | 12,096 / 6,270 | 93.47 |
+| GUI demo slice | `qwen2.5:3b` | 4 | 1.0000 | 0.5000 | 0.6667 | 1 / 0 / 1 / 2 | 0 | 4 | 2,522 / 61 | 8.48 |
+
+The legacy GUI notes report a job on port 8766, eligible model discovery, a concurrent request returning HTTP 409, completed polling, and CSV with a header plus four result rows. The legacy DeepSeek notes attribute 11 reviews to truncated reasoning. The current parser can mark an incomplete response malformed, but the lack of saved model replies prevents establishing those causes for the historical observations. [Historical development record](DEVELOPMENT.md)
+
+### 9.3 Historical OAEI-derived 40-pair slices and ablations
+
+The old records use `qwen2.5:3b`. Each result represents a **40-pair slice of a local pool**. The parenthesized number represents pool size. The benchmark log provides token totals but does not state the actual measured call counts for these rows.
+
+| Track | Variant | Scored (pool) | P | R | F1 | TP / FP / FN / TN | Expert pairs | Calls | Tokens in / out | Seconds |
+|---|---|---:|---:|---:|---:|---|---:|---:|---|---:|
+| Mouse–Human | Full | 40 (1,000) | 0.9444 | 0.7727 | 0.8500 | 17 / 1 / 5 / 17 | 3 | — | 28,197 / 1,578 | 132.61 |
+| Mouse–Human | No retrieval | 40 (1,000) | 0.6000 | 0.2727 | 0.3750 | 6 / 4 / 16 / 14 | 18 | — | 23,000 / 1,574 | 121.13 |
+| Mouse–Human | No refinement | 40 (1,000) | 0.8462 | 0.5000 | 0.6286 | 11 / 2 / 11 / 16 | 6 | — | 28,086 / 1,982 | 133.46 |
+| NCIT–DOID | Full | 40 (1,000) | 0.9231 | 0.5455 | 0.6857 | 12 / 1 / 10 / 17 | 3 | — | 30,716 / 964 | 153.09 |
+| ENVO–SWEET | Full | 40 (1,000) | 0.8421 | 0.7273 | 0.7805 | 16 / 3 / 6 / 15 | 13 | — | 25,980 / 1,885 | 171.00 |
+| MI–MatOnto | Full | 40 (588) | 0.9375 | 0.6250 | 0.7500 | 15 / 1 / 9 / 15 | 13 | — | 24,944 / 1,961 | 131.87 |
+| NELL–DBpedia | Full | 40 (242) | 0.9375 | 0.8824 | 0.9091 | 15 / 1 / 2 / 22 | 10 | — | 24,559 / 1,092 | 118.82 |
+| YAGO–Wikidata | Full | 40 (592) | 1.0000 | 0.7083 | 0.8293 | 17 / 0 / 7 / 16 | 11 | — | 24,570 / 1,006 | 144.50 |
+
+The confusion counts in these historical tables sum to the stated sample sizes and reproduce the printed P/R/F1 after rounding. This arithmetic check cannot recover which pairs were scored or substantiate the model replies, usage counters or timing.
+
+### 9.4 Historical Ollama model metadata
+
+The pre-consolidation README recorded Ollama `v0.40.19` and the metadata checks below. The old model tag is not a recorded digest or identity for every run. Exact installed model metadata could not be collected from the current Windows daemon. Read the older README with `git show 57e3bd3:./README.md` from the project directory.
+
+| Model tag as recorded | Historical parameter count | Historical outcome |
+|---|---:|---|
+| `qwen2.5:3b` | 3,085,938,688 | Eligible, default local config |
+| `deepseek-r1:1.5b` | 1,777,088,000 | Eligible, alternate and debate config |
+| `qwen3.5:4b` and recorded safety variant | 4,538,986,496 | Over limit |
+| `gemma4:12b` | 12,382,568,756 | Over limit |
+| `nomic-embed-text:latest` | 136,727,040 | Embedding-only |
+| `mxbai-embed-large:latest` | 334,092,288 | Embedding-only |
+
+Comparisons with published KROMA must account for candidate construction, class balance, evaluation size, upstream versus local models and inference engines, analysis of uncertainty, snapshot contents, retrieval prompt details and refinement integration. Historical local slices alone do not measure replication or support effects at full dataset scale. [Published experimental results](https://arxiv.org/html/2507.14032v2#S6.SS2)
+
+## 10. Development history and current state
+
+| Stage | Evidence and outcome |
+|---|---|
+| Initial upstream audit | The legacy development log identifies confidence, temperature, demonstration-label, vector-dimension, metadata-map, and metric-key differences. This audit checked the reported discrepancies against the bundled full paper and public source. |
+| Local adaptation and restructuring | Local Git revision `68f9d92` introduces the V2 project layout and tracked implementation. The design adds Ollama, portable paths, local resource provisioning, offline lookup, GUI, and source/experiment provenance. |
+| Scientific-integrity and compatibility changes | Current V2 uses independent shipped demonstrations, corrected relation wording and dimensionality handling, true child maps, portable paths, fallback structural vectors and review routing. The audit distinguishes these from algorithm definitions carried over from upstream. |
+| Windows refinement and replay | Revision `f8c2a72` adds accepted-decision checkpoint replay and related Windows-friendly test changes. The current audit still observes replay and artifact reuse with `--no-resume`. |
+| Shared launcher copies | Revision `3b4406a` adds `6_Scripts/kroma` and `6_Scripts/kroma-gui` while the platform-specific wrapper scripts remain in place. The added launchers point to the originating machine's virtual environment. |
+| Detailed guide and consolidation | Revision `57e3bd3` adds the earlier implementation guide. The new authoritative set is the [README](README.md), [reproduction guide](REPRODUCTION.md), and this reference. [DEVELOPMENT.md](DEVELOPMENT.md), [DEVELOPMENT_DOCUMENTATION.md](DEVELOPMENT_DOCUMENTATION.md), and [DOCUMENTATION.md](DOCUMENTATION.md) remain available as legacy records. |
+| Current audit | All seven local input pools were loadable. The ENVO–SWEET workspace inputs were untracked, SciBERT/NLTK were exercised locally, and 25 Windows tests passed. No live Windows model run or persisted experiment artifact was available. |
+
+## 11. Known limitations and outstanding work
+
+| Classification | Outstanding issue | Effect on use or interpretation |
+|---|---|---|
+| Implementation | `--no-resume` opens/replays an existing checkpoint and appends predictions. Resume also leaves gaps in fresh-vs-reused accounting and prompt-state equivalence. | Keep repeated experiments independent and reconcile outputs against the scored rows. |
+| Implementation | Inferred SciBERT offline mode can retry downloads. Caller-selected Ollama endpoints and optional legacy backends are separate controls. | Achieving offline execution requires provisioned weights and explicitly local runtime settings. |
+| Inherited upstream discrepancy | Offline quotients do not replace the live graph. Paper and executable node rank orientation differ. | Periodic rank changes alone cannot validate whole-graph quotient integration or the paper's pruning semantics. |
+| Implementation | Later debate answers without confidence contribute zero confidence. Only the last raw response is persisted, and provider metadata does not classify token-limit stops. | Review decisions and claims about reasoning truncation need raw run evidence. |
+| Environmental blocker | The Windows Ollama endpoint timed out. Earlier Windows notes mention a forbidden socket bind. A bind cause was not established in this audit. | Model discovery against a live daemon and complete CLI/GUI runs remain pending. |
+| Environmental blocker | Node2Vec declares NumPy below 2 while the tested Python 3.13 environment runs NumPy 2.5.5. | Standard clean dependency resolution may fail. The test pass covers the observed runtime, while package metadata checks still flag the conflict. |
+| Data and provisioning | ConceptNet and DBpedia snapshots are empty. ENVO–SWEET input CSVs and ontologies require provisioning from a Git-only checkout. | Track availability and context richness depend on the workspace and available upstream sources. |
+| Experimental limitation | Historical artifact files are absent, benchmarks used 40-pair slices, and current model identity and outputs are unverified. | The historical results remain separate from any new claims of score reproduction. |
+| Experimental limitation | Pair-level isolation has been checked for the shipped candidate and demo files. Several datasets have no edges in the loaded runtime graph, and local class balancing differs from the paper. | Mixed domains, graph coverage and local sampling affect both within-project and published comparisons. |

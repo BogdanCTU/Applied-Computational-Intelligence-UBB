@@ -27,58 +27,48 @@ RR2_KROMA_LOCAL_V2/
 ├── LICENSE
 └── .gitignore
 ```
+# KROMA Local
 
-## Requirements
+## 1. Research objective and attribution
 
-- **OS**: macOS, Linux, or Windows 11
-- **Python**: `>=3.13,<3.14` (`.venv` provisioned with Python `3.13.16`)
-- **Ollama**: Local service at `http://localhost:11434`
-- **Model Constraint**: Strict `4,000,000,000` parameter ceiling verified from Ollama `/api/show` `model_info["general.parameter_count"]`
+KROMA Local evaluates whether pairs of concepts in two ontologies refer to the same entity or class. It adapts the original KROMA source for local Ollama inference and supports experiments on contextual retrieval, confidence-based decisions, and graph refinement.
 
-## Supported Verified Local Models
+The original work is *KROMA: Ontology Matching with Knowledge Retrieval and Large Language Models* by Lam Nguyen, Erika Barcelos, Roger French, and Yinghui Wu. It appears in *The Semantic Web – ISWC 2025*, LNCS 16140, pp. 629–649, DOI `10.1007/978-3-032-09527-5_34`. The adaptation retains the original attribution and CC BY 4.0 license. [Published chapter](https://link.springer.com/chapter/10.1007/978-3-032-09527-5_34) · [Preprint](https://arxiv.org/abs/2507.14032) · [Original repository](https://github.com/lamng3/kroma) · [License](LICENSE)
 
-Tested on this host (`Ollama v0.40.19`):
+## 2. How matching works
 
-| Model | Verified Parameter Count | Status |
-|---|---|---|
-| `qwen2.5:3b` (default) | `3,085,938,688` (3.09B) | Eligible |
-| `deepseek-r1:1.5b` | `1,777,088,000` (1.78B) | Eligible |
-| `qwen3.5:4b` / `qwen3.5:4b-safety*` | `4,538,986,496` (4.54B) | Rejected (`> 4B`) |
-| `gemma4:12b` | `12,382,568,756` (12.38B) | Rejected (`> 4B`) |
-| `nomic-embed-text:latest` / `mxbai-embed-large:latest` | `136,727,040` / `334,092,288` | Rejected (embedding-only) |
+1. **Load.** Read configured alignment CSVs, build source and target ontology graphs, and select labeled evaluation pairs and few-shot examples.
+2. **Retrieve.** Combine SciBERT label embeddings and Node2Vec graph embeddings. Add context from ontology neighborhoods, dictionaries, and available knowledge snapshots.
+3. **Decide.** Ask one chat model or a multi-agent debate to judge equivalence. The default acceptance threshold is `8.5` on a 0–10 scale. The pipeline queues uncertain decisions for expert review.
+4. **Refine.** Apply accepted decisions to online graph refinement, compute periodic offline quotients, and persist predictions, metrics, and review records. Periodic refinement updates ranks while retaining the active adjacency.
 
-## Quick Start
+The local adaptation uses Ollama by default, prepares resources for offline knowledge lookup, uses separate demonstration pools for the supplied datasets, and provides a browser GUI. The implemented benchmark evaluates the supplied labeled pairs. The published paper describes additional candidate selection and pruning semantics. [Technical reference](DEVELOPMENT_DOC.md#4-end-to-end-execution)
 
-```bash
-# 1. Setup environment (or run 1_SourceCode/scripts/setup_env.sh / .ps1)
-uv venv --python 3.13 .venv
-uv pip install --python .venv/bin/python -e ".[dev]"
+## 3. Project layout
 
-# 2. Verify Ollama and eligible <=4B models
-.venv/bin/kroma check-ollama
+| Directory | Contents |
+|---|---|
+| [`1_SourceCode/`](1_SourceCode/) | Python package, browser GUI, configuration, and Bash and PowerShell scripts |
+| [`2_Database/`](2_Database/) | Alignment CSVs, ontologies, dictionaries, knowledge snapshots, and provenance |
+| [`3_Tests/`](3_Tests/) | Unit, integration, and upstream compatibility tests |
+| `4_TemporalCache/` | Provisioned model resources, embedding caches, checkpoints, and logs |
+| `5_Build/` | Predictions, metric summaries, and expert-review CSVs |
 
-# 3. Provision local SciBERT weights, NLTK words, OAEI tracks, and SPARQL snapshots
-.venv/bin/python 1_SourceCode/scripts/provision_resources.py
+The local upstream reference is normally at `kroma-main-original/`. Git ignores that directory, so a fresh clone may need a separate upstream checkout to run the compatibility test. The additional [`6_Scripts/`](6_Scripts/) folder contains launcher copies tied to the machine that generated them. Use the entry points installed into your own virtual environment.
 
-# 4. Run tests
-.venv/bin/pytest 3_Tests -v
-```
+## 4. Requirements, models, and datasets
 
-## CLI Execution
+Use CPython `>=3.13,<3.14`, a virtual environment, a local Ollama daemon, and enough disk space for the Python stack, Ollama model weights, and SciBERT. The stack includes PyTorch, Transformers, sentence-transformers, NumPy, SciPy, NetworkX, Node2Vec, NLTK, RDFLib, and SPARQLWrapper. The reproduction guide records the Python 3.13 dependency conflict and the tested Windows package versions. [Package metadata](pyproject.toml) · [Installation](REPRODUCTION.md#3-install-the-python-environment)
 
-```bash
-# Fast demonstration dataset (12 pairs, offline mode, default tau=8.5)
-.venv/bin/kroma run --dataset demo_small --model qwen2.5:3b
+The shipped configurations use `qwen2.5:3b` by default and also support `deepseek-r1:1.5b`. KROMA checks the installed model's Ollama metadata at runtime. It requires a positive parameter count at or below **4,000,000,000** and rejects models explicitly identified as embedding-only. A tag containing `4b` does not establish eligibility. [Model setup](REPRODUCTION.md#4-install-start-and-verify-ollama)
 
-# OAEI benchmark using upstream method config layout
-.venv/bin/kroma run --method_config kroma_scibert_mouse_human --llm ollama/qwen2.5-3b --max-pairs 40
+The audited workspace contains the demonstration dataset (`demo_small`, 12 pairs) and six benchmark configurations with local inputs: Mouse–Human (1,000 pairs), NCIT–DOID (1,000), NELL–DBpedia (242), YAGO–Wikidata (592), ENVO–SWEET (1,000), and MI–MatOnto (588). ENVO–SWEET is present in the audited workspace but its CSVs and raw ontologies are absent from Git, so provision it in a fresh checkout. [Dataset inventory](DEVELOPMENT_DOC.md#6-datasets-and-knowledge-resources)
 
-# Ablations
-.venv/bin/kroma run --method_config kroma_scibert_mouse_human_no_kr --llm ollama/qwen2.5-3b --max-pairs 40
-.venv/bin/kroma run --method_config kroma_scibert_mouse_human_no_refinement --llm ollama/qwen2.5-3b --max-pairs 40
-```
+## 5. Quick start
 
-## GUI Launch
+Install Ollama and `uv` for your platform, start the Ollama daemon, and pull `qwen2.5:3b`. Run the following from the project directory. Provisioning can regenerate datasets and provenance, so run it in a fresh research checkout. The reproduction guide includes platform-specific installation and setup recovery. [Reproduction guide](REPRODUCTION.md)
+
+**macOS and Linux**
 
 ```bash
 bash 1_SourceCode/scripts/setup_env.sh
@@ -104,4 +94,4 @@ Use these run commands with an empty matching checkpoint. Repeating an identical
 
 ## 6. Validation status
 
-On 1 December 2026 the suite passed **25 tests on Windows 11 with Python 3.13.16**. It uses test doubles for SciBERT and Ollama in the matching integration tests. Live Ollama was unreachable on the audited Windows host, so current CLI and GUI model execution remains unverified. The ConceptNet and DBpedia snapshots are empty, and the historical performance tables have no corresponding run files under `5_Build/`. The guide records those tables as historical development evidence. [Reproduction guide](REPRODUCTION.md) · [Technical reference and results](DEVELOPMENT_DOC.md)
+On 1 December 2026 the suite passed **25 tests on Windows 11 with Python 3.13.16**. It uses test doubles for SciBERT and Ollama in the matching integration tests. A separate smoke check loaded real SciBERT and NLTK resources offline. Live Ollama was unreachable on the audited Windows host, so current CLI and GUI model execution remains unverified. The ConceptNet and DBpedia snapshots are empty, and the historical performance tables have no corresponding run files under `5_Build/`. [Reproduction guide](REPRODUCTION.md) · [Technical reference and results](DEVELOPMENT_DOC.md)
