@@ -10,12 +10,12 @@ from .templates import (
 
 
 def clean_terms(terms: List[str]) -> List[str]:
-    """Filter out short, numeric or underscore-containing terms."""
+    """Remove short, numeric, or underscore terms."""
     return [t for t in terms if len(t) >= 2 and "_" not in t and not any(c.isdigit() for c in t)]
 
 
 def list_to_str(items: List[Any]) -> str:
-    """Convert list of arbitrary items into a comma-separated string (or 'none')."""
+    """Join items with commas, or return 'none' if empty."""
     return ", ".join(map(str, items)) if items else "none"
 
 
@@ -24,12 +24,12 @@ def format_demonstrations(
         Tuple[
             Tuple[str, List[str], List[str], List[str], List[str]],
             Tuple[str, List[str], List[str], List[str], List[str]],
-            int,  # 1=Yes, 0=No
+            int,
             int,
         ]
     ]
 ) -> str:
-    """Turn few-shot examples into a prompt block."""
+    """Format few-shot examples into text for the prompt."""
     lines = ["Examples:"]
     for src, tgt, lbl, conf in examples:
         ans = "Yes" if lbl == 1 else "No"
@@ -43,7 +43,7 @@ def build_task_prompt(
     examples: Optional[List[Tuple[Any, Any, int, int]]] = None,
     reasoning: bool = False,
 ) -> Tuple[str, str]:
-    """Build (system, user) prompts for the main task using original templates."""
+    """Build the system and user prompts for a candidate pair."""
     _, s_par, s_chi, s_syn, s_lab = source
     _, t_par, t_chi, t_syn, t_lab = target
 
@@ -69,7 +69,7 @@ def build_task_prompt(
 
 
 def _history_block(history) -> str:
-    """Format either an agent-id map or a list of (answer, confidence) pairs."""
+    """Format previous debate rounds into readable lines."""
     if isinstance(history, dict):
         return "\n".join(
             f"Agent {aid + 1}: {' '.join(map(str, ans))}"
@@ -79,7 +79,7 @@ def _history_block(history) -> str:
 
 
 def _coerce_history(source, target, history):
-    """Accept build_round_prompt(history) and build_round_prompt(src, tgt, history)."""
+    """Support both (history) and (src, tgt, history) call styles."""
     if history is None and isinstance(source, (dict, list)):
         return source
     return history
@@ -91,7 +91,7 @@ def build_round_prompt(
     history=None,
     perturb: bool = False,
 ) -> Tuple[str, str]:
-    """Build (system, user) prompt for intermediate rounds."""
+    """Build prompts for an intermediate debate round."""
     history = _coerce_history(source, target, history)
     return SYSTEM_PROMPT, ROUND_PROMPT.format(agent_answers=_history_block(history))
 
@@ -102,6 +102,6 @@ def build_last_round_prompt(
     history=None,
     perturb: bool = False,
 ) -> Tuple[str, str]:
-    """Build (system, user) prompt for the final round."""
+    """Build prompts for the final debate round."""
     history = _coerce_history(source, target, history)
     return SYSTEM_PROMPT, LAST_ROUND_PROMPT.format(agent_answers=_history_block(history))

@@ -1,9 +1,5 @@
 #!/usr/bin/env python3
-"""Provision local models, OAEI datasets, dictionaries, and knowledge snapshots.
-
-Runs during explicit provisioning (requires internet access). After provisioning,
-KROMA Local executes fully offline against 2_Database/ and 4_TemporalCache/.
-"""
+"""Download and prepare local models, datasets, dictionaries, and snapshots."""
 
 import argparse
 import csv
@@ -20,7 +16,7 @@ import zipfile
 
 import requests
 
-# Ensure 1_SourceCode is importable regardless of CWD
+# Add 1_SourceCode to sys.path so kroma can be imported from anywhere
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 SOURCE_ROOT = PROJECT_ROOT / "1_SourceCode"
 if str(SOURCE_ROOT) not in sys.path:
@@ -64,7 +60,7 @@ def _humanize_code(code: str) -> str:
 
 
 def _parse_alignment_rdf(xml_bytes: bytes) -> list[tuple[str, str]]:
-    """Parse standard OAEI Alignment API XML/RDF Cell pairs."""
+    """Parse aligned concept pairs from an OAEI RDF/XML alignment file."""
     root = ET.fromstring(xml_bytes)
     pairs: list[tuple[str, str]] = []
     seen = set()
@@ -108,7 +104,7 @@ def _clean_text_label(raw: str) -> str:
 
 
 def _parse_owl_dictionary(owl_path: Path) -> dict[str, dict]:
-    """Extract real URIRef classes, readable labels, synonyms, and parent/child labels from an OWL/RDF file."""
+    """Extract classes, labels, synonyms, and hierarchy from an OWL/RDF file."""
     from rdflib import BNode, Graph, Literal, OWL, RDF, RDFS
     from rdflib.namespace import Namespace, SKOS
 
@@ -202,7 +198,7 @@ def _parse_owl_dictionary(owl_path: Path) -> dict[str, dict]:
         if not rec["labels"]:
             rec["labels"].append(_humanize_code(code))
 
-    # Populate readable parent/child labels (preserving clean text for clean_terms())
+    # Store readable parent and child labels
     for code, rec in classes.items():
         for p_code in raw_parents.get(code, []):
             p_lbl = classes[p_code]["labels"][0] if p_code in classes else _humanize_code(p_code)
@@ -212,7 +208,7 @@ def _parse_owl_dictionary(owl_path: Path) -> dict[str, dict]:
             ch_lbl = classes[ch_code]["labels"][0] if ch_code in classes else _humanize_code(ch_code)
             if ch_lbl not in rec["children"]:
                 rec["children"].append(ch_lbl)
-        # Resolve equivalentClass code synonyms to readable labels too
+        # Resolve equivalentClass URIs to readable labels
         resolved_syns = []
         for syn in rec["synonyms"]:
             resolved_syns.append(classes[syn]["labels"][0] if syn in classes else syn)
@@ -246,11 +242,10 @@ def _build_pair_splits(
     max_eval_pos: int = 500,
     demo_pos_count: int = 8,
 ) -> dict:
-    """Create balanced evaluation CSV and independent held-out demo_pool.csv."""
+    """Split pairs into a balanced evaluation CSV and a separate demo_pool.csv."""
     rng = random.Random(RANDOM_SEED)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    # Filter to valid non-empty pairs
     clean_pos = [(s, t) for s, t in pos_pairs if s and t]
     rng.shuffle(clean_pos)
 
@@ -349,7 +344,7 @@ def provision_models() -> dict:
 
 
 def provision_demo_small() -> dict:
-    """Create a deterministic demonstration ontology-matching dataset (distinct from OAEI)."""
+    """Build the small built-in demo dataset."""
     demo_dir = datasets_dir() / "demo_small"
     demo_dir.mkdir(parents=True, exist_ok=True)
 
@@ -400,7 +395,7 @@ def provision_demo_small() -> dict:
     _write_dict_jsonl(src_dict, dictionaries_dir() / "demo_src_dict.jsonl")
     _write_dict_jsonl(tgt_dict, dictionaries_dir() / "demo_tgt_dict.jsonl")
 
-    # 10 held-out independent demonstrations (5 pos, 5 neg)
+    # 10 demo pairs (5 positive, 5 negative)
     demo_rows = [
         ("alveolus", "http://demo.local/src#alveolus", "lung_alveolus", "http://demo.local/tgt#lung_alveolus", "1"),
         ("cornea", "http://demo.local/src#cornea", "eye_cornea", "http://demo.local/tgt#eye_cornea", "1"),
@@ -413,7 +408,7 @@ def provision_demo_small() -> dict:
         ("trachea", "http://demo.local/src#trachea", "renal_medulla", "http://demo.local/tgt#renal_medulla", "0"),
         ("erythrocyte", "http://demo.local/src#erythrocyte", "skeletal_muscle", "http://demo.local/tgt#skeletal_muscle", "0"),
     ]
-    # 12 evaluation pairs (6 pos, 6 near-miss hard negatives)
+    # 12 evaluation pairs (6 positive, 6 negative)
     eval_rows = [
         ("cardiac_muscle", "http://demo.local/src#cardiac_muscle", "myocardium", "http://demo.local/tgt#myocardium", "1"),
         ("cardiac_muscle", "http://demo.local/src#cardiac_muscle", "skeletal_muscle", "http://demo.local/tgt#skeletal_muscle", "0"),
@@ -527,7 +522,7 @@ def provision_yago_wikidata() -> dict:
 
 
 def provision_envo_sweet() -> dict:
-    """Attempt official OAEI Biodiv ENVO-SWEET download; report clearly if incomplete."""
+    """Download and prepare the OAEI Biodiv ENVO-SWEET dataset."""
     url = "https://oaei.ontologymatching.org/2018/biodiv/data/biodiv.zip"
     ont_dir = ontologies_dir() / "envo_sweet"
     ont_dir.mkdir(parents=True, exist_ok=True)
@@ -547,7 +542,7 @@ def provision_envo_sweet() -> dict:
     ref_files = [p for p in ont_dir.rglob("envo-sweet.rdf") if "__MACOSX" not in str(p)]
 
     if not envo_files or not sweet_files:
-        # Check what pairs ARE in biodiv.zip (OAEI 2018 biodiv contains flopo-pto and envo-sweet or agrold)
+        # Inspect what alignment files exist inside biodiv.zip
         return {
             "status": "incomplete_upstream",
             "source_url": url,
@@ -567,7 +562,7 @@ def provision_envo_sweet() -> dict:
 
 
 def _query_ncit_sparql_batch(codes: list[str]) -> dict[str, dict]:
-    """Fetch labels from NCIT SPARQL endpoint in fast batches for offline cache."""
+    """Fetch NCIT labels from SPARQL in batches for the local cache."""
     endpoint = SPARQLEndpoints["ncit"]
     results: dict[str, dict] = {}
     batch_size = 150
@@ -630,7 +625,7 @@ def provision_ncit_doid() -> dict:
     doid_dict = _parse_owl_dictionary(doid_owl)
     _write_dict_jsonl(doid_dict, dictionaries_dir() / "doid_dict.jsonl")
 
-    # Parse positive pairs from valid.tsv + train.tsv and build KROMA ncit-doid schema CSV
+    # Build the ncit_doid CSV from valid.tsv and train.tsv
     pos_pairs: list[tuple[str, str]] = []
     for tsv_path in (valid_path, train_path):
         with tsv_path.open("r", encoding="utf-8") as handle:
@@ -674,7 +669,7 @@ def provision_ncit_doid() -> dict:
     write_ncit_csv(ds_dir / "small.csv", eval_rows)
     write_ncit_csv(ds_dir / "demo_pool.csv", demo_rows)
 
-    # Preserve order: demo_pos first, then eval_pos so first 300 codes cover demo + initial eval
+    # Put demo codes first so the initial batch covers demo and early eval pairs
     ordered_codes = list(dict.fromkeys(_local_name(s) for s, _ in (demo_pos + eval_pos)))
     print(f"Querying NCIT SPARQL endpoint for {len(ordered_codes)} NCIT codes (first 300 batched)...")
     ncit_dict = _query_ncit_sparql_batch(ordered_codes)
@@ -692,7 +687,6 @@ def provision_ncit_doid() -> dict:
         )
     _write_dict_jsonl(ncit_dict, dictionaries_dir() / "ncit_dict.jsonl")
 
-    # Save NCIT & DOID SPARQL snapshots under 2_Database/knowledge/
     kdir = knowledge_dir()
     kdir.mkdir(parents=True, exist_ok=True)
     _write_dict_jsonl(ncit_dict, kdir / "ncit_sparql.jsonl")
@@ -710,12 +704,11 @@ def provision_ncit_doid() -> dict:
 
 
 def provision_knowledge_snapshots() -> dict:
-    """Capture available SPARQL (DBpedia) and ConceptNet snapshots under 2_Database/knowledge/."""
+    """Save local DBpedia SPARQL and ConceptNet snapshots under 2_Database/knowledge/."""
     kdir = knowledge_dir()
     kdir.mkdir(parents=True, exist_ok=True)
     summary = {}
 
-    # DBpedia SPARQL snapshot from nell_dbpedia dictionary keys
     dbp_dict_path = dictionaries_dir() / "dbpedia_dict.jsonl"
     dbp_snap_path = kdir / "dbpedia_sparql.jsonl"
     if dbp_dict_path.exists() and not dbp_snap_path.exists():
@@ -751,7 +744,6 @@ def provision_knowledge_snapshots() -> dict:
     else:
         summary["dbpedia_sparql"] = {"status": "cached_or_skipped"}
 
-    # Check ConceptNet API availability
     cn_path = kdir / "conceptnet_snapshot.jsonl"
     try:
         r = requests.get("https://api.conceptnet.io/c/en/water?limit=5", timeout=6)

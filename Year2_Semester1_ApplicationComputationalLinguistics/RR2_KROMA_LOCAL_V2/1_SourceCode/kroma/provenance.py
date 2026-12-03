@@ -1,4 +1,4 @@
-"""Run identifiers, SHA-256 checksums, and dataset/model provenance."""
+"""Run IDs, file checksums, and dataset metadata helpers."""
 
 from datetime import datetime, timezone
 import hashlib
@@ -25,7 +25,7 @@ def sha256_file(path: Path) -> Optional[str]:
 
 
 def compute_source_checksums() -> Dict[str, str]:
-    """Compute SHA-256 hashes of core KROMA source modules for reproducibility."""
+    """Compute SHA-256 hashes for Python files under kroma/."""
     root = source_dir() / "kroma"
     hashes: Dict[str, str] = {}
     for file_path in sorted(root.rglob("*.py")):
@@ -41,7 +41,7 @@ def sanitize_token(value: str) -> str:
 
 
 def build_run_signature(config_payload: Dict[str, Any]) -> str:
-    """Short deterministic signature sensitive to model, dataset, and settings."""
+    """Create a short hash from the run settings."""
     encoded = json.dumps(config_payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
     return sha256_bytes(encoded)[:10]
 

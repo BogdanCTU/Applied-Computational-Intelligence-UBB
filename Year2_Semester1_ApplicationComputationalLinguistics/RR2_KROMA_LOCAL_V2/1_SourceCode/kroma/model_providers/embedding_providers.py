@@ -18,7 +18,7 @@ def _select_device() -> str:
 
 
 def _resolve_local_model_path(model_name: str, cache_dir: Optional[str] = None) -> tuple[str, Optional[str], bool]:
-    """Resolve local provisioned SciBERT snapshot if present under 4_TemporalCache/models."""
+    """Use the local SciBERT folder in 4_TemporalCache/models if it exists."""
     base_cache = cache_dir or str(models_cache_dir() / "huggingface")
     local_dir = models_cache_dir() / "scibert"
     if model_name == "allenai/scibert_scivocab_uncased" and (local_dir / "config.json").exists():
@@ -51,7 +51,7 @@ class HFEmbeddingProvider(EmbeddingProvider):
         except Exception:
             if local_files_only is True:
                 raise
-            # Fallback to cache-only if offline or download if online during provisioning
+            # Retry without local_files_only if the local cache lookup fails
             self.tokenizer = AutoTokenizer.from_pretrained(resolved_name, cache_dir=resolved_cache)
             self.model = AutoModel.from_pretrained(resolved_name, cache_dir=resolved_cache).to(self.device)
         self.model.eval()
@@ -71,14 +71,14 @@ class HFEmbeddingProvider(EmbeddingProvider):
             ).to(self.device)
             with torch.no_grad():
                 last_hidden = self.model(**enc).last_hidden_state
-            # CLS token pooling (preserved verbatim from upstream KROMA)
+            # Use the CLS token vector as the embedding
             embeddings = last_hidden[:, 0, :].cpu().numpy()
             all_embeddings.extend(embeddings.tolist())
         return all_embeddings
 
 
 class STEmbeddingProvider(EmbeddingProvider):
-    """sentence-transformers"""
+    """Embedding provider using sentence-transformers."""
 
     def __init__(self, model_name: str, local_files_only: Optional[bool] = None, cache_dir: Optional[str] = None):
         self.device = _select_device()

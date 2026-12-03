@@ -11,21 +11,21 @@ from kroma.paths import resolve_project_path
 
 
 class OntologyLoader(ABC):
-    """Abstract base for ontology data loaders."""
+    """Base class for ontology loaders."""
 
     @abstractmethod
     def load(
         self,
     ) -> Tuple[
-        Dict[Tuple[str, str], Any],  # source graph
-        Dict[Tuple[str, str], Any],  # target graph
-        List[Tuple[Tuple[str, str], Tuple[str, str], str]],  # alignments
+        Dict[Tuple[str, str], Any],
+        Dict[Tuple[str, str], Any],
+        List[Tuple[Tuple[str, str], Tuple[str, str], str]],
     ]:
         pass
 
 
 class CsvAlignmentLoader(OntologyLoader):
-    """Loads pairwise alignments from CSV benchmark files."""
+    """Load ontology graphs and alignment pairs from CSV files."""
 
     def __init__(
         self,
@@ -117,7 +117,7 @@ class CsvAlignmentLoader(OntologyLoader):
 
 
 class OwlOntologyLoader(OntologyLoader):
-    """Loads class hierarchy and synonyms from an OWL/RDF file."""
+    """Load classes, hierarchy, and synonyms from an OWL/RDF file."""
 
     def __init__(self, owl_path: str | Path):
         self.owl_path = resolve_project_path(owl_path)

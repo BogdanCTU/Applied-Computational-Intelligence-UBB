@@ -1,10 +1,8 @@
-"""What a KROMA run costs: dollars at list price from the token counts MetricsListener keeps.
+"""Estimate API cost in USD from token counts tracked by MetricsListener.
 
-`MetricsListener.api` counts input and output tokens and API calls for a run.
-`api_cost` prices them for the run's model. Models served locally (Ollama,
-vLLM, Together endpoints you host) have no list price here; their cost is the
-run's time, already in `timings`. Extend or override prices with
-KROMA_PRICES, a JSON object of dollars per million tokens, `{"model": [input, output]}`.
+Local models (such as Ollama) have no API price and return None; their cost is
+the run time in `timings`. Custom prices can be set with KROMA_PRICES as JSON:
+`{"model": [input_usd_per_1m, output_usd_per_1m]}`.
 """
 
 import json
@@ -26,7 +24,7 @@ def prices():
 
 
 def api_cost(model, api, pairs=0):
-    """Dollars (None if the model has no price) and per-call and per-pair figures for one run."""
+    """Estimate API cost in USD (or None for local models) plus per-call stats."""
     tokens_in, tokens_out = api.get("input_token", 0), api.get("output_token", 0)
     calls = api.get("api_call_cnt", 0)
     rate = prices().get(str(model).split("/")[-1].lower())

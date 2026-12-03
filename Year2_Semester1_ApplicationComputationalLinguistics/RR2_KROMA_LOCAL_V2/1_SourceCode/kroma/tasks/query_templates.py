@@ -1,4 +1,4 @@
-### NCIT Query Templates
+# NCIT queries
 class ncit_query_templates:
     query_children_template = """
     prefix ncit:  <http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#>
@@ -84,7 +84,7 @@ class ncit_query_templates:
     }
     """
 
-### DOID Query Templates
+# DOID queries
 class doid_query_templates:
     query_synonyms_template = """
     PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
@@ -163,7 +163,7 @@ class doid_query_templates:
     }
     """
 
-### DBpedia Query Templates
+# DBpedia queries
 class dbpedia_query_templates:
     query_parents_template = """
     PREFIX owl: <http://www.w3.org/2002/07/owl#>

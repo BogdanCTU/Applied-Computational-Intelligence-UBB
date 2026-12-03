@@ -10,10 +10,7 @@ def build_ontology_expansion_task(
     G: Dict[Any, List[Any]],
     keep_ratio: float = 0.5,
 ) -> Tuple[Dict[Any, set], Dict[Any, set], Dict[Any, List[Any]]]:
-    """
-    G_keep: a subset to retain in the prompt
-    G_expand: the remainder to use for expansion context
-    """
+    """Split graph neighbors into a kept set and an expansion set."""
     G_keep, G_expand = defaultdict(set), defaultdict(set)
     for node, neighbors in G.items():
         n = len(neighbors)
@@ -55,7 +52,7 @@ def _enrich_metadata(
                 l = [code]
             meta[code] = {"parents": p, "children": c, "synonyms": s, "labels": l}
         else:
-            # Without knowledge retrieval, retain only minimal surface concept name + direct ontology edges
+            # Fallback when knowledge retrieval is off or no dictionary is provided
             meta[code] = {
                 "parents": sorted(pm.get(code, set())) if enable_knowledge_retrieval else [],
                 "children": sorted(cm.get(code, set())) if enable_knowledge_retrieval else [],
@@ -85,7 +82,7 @@ def build_ontology_matching_task(
     Dict[str, set],
     List[Tuple[Any, Any, str]],
 ]:
-    """Build sampled evaluation alignments and an isolated few-shot demonstration pool."""
+    """Sample evaluation pairs and build a separate few-shot example pool."""
     positives = [m for m in alignments if str(m[2]) == "1"]
     negatives = [m for m in alignments if str(m[2]) != "1"]
 
@@ -102,7 +99,7 @@ def build_ontology_matching_task(
     sampled = pos_sel + neg_sel
     random.shuffle(sampled)
 
-    # Independent few-shot demonstration pool (scientific-integrity fix: never leak test labels)
+    # Keep few-shot examples separate from evaluation pairs
     if explicit_demo_alignments is not None:
         demo_pool = list(explicit_demo_alignments)
     else:
@@ -116,7 +113,6 @@ def build_ontology_matching_task(
         )
         random.shuffle(demo_pool)
 
-    # Build parent/child maps (fixed upstream pm1/pm1 -> pm1/cm1)
     pm1, cm1 = build_parent_child_map(G1)
     pm2, cm2 = build_parent_child_map(G2)
 

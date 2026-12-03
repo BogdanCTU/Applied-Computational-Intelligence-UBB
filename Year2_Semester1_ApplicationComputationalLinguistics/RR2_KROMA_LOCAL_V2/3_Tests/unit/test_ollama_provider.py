@@ -1,4 +1,4 @@
-"""Tests for local Ollama provider, strict 4B parameter limit, retries, and tokens."""
+"""Unit tests for OllamaProvider, the 4B limit check, retries, and token counts."""
 
 import pytest
 import requests
@@ -56,7 +56,7 @@ def test_ollama_rejects_unverifiable_parameter_count(monkeypatch):
             200,
             {
                 "capabilities": ["completion"],
-                "details": {"parameter_size": "3B"},  # string tag alone must NOT be trusted
+                "details": {"parameter_size": "3B"},  # Do not trust the model tag name alone
                 "model_info": {"general.architecture": "unknown"},
             },
         )
@@ -104,7 +104,7 @@ def test_ollama_accepts_verified_sub_4b_and_parses_tokens(monkeypatch):
                     },
                 },
             )
-        assert "format" not in json  # must NOT force JSON mode
+        assert "format" not in json  # Do not force JSON output mode
         return _DummyResponse(
             200,
             {

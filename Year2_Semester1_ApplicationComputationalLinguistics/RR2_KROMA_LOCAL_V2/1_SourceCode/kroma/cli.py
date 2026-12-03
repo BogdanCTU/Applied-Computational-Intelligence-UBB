@@ -1,4 +1,4 @@
-"""Command line interface for KROMA Local experiments."""
+"""Command-line interface for running KROMA Local."""
 
 import argparse
 import json
@@ -63,7 +63,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def build_run_parser() -> argparse.ArgumentParser:
-    """Parser used by `kroma run` and by flat original CLI flags."""
+    """Build the argument parser for `kroma run`."""
     parser = argparse.ArgumentParser(
         prog="kroma",
         description="Evaluate KROMA Local ontology matching with Ollama",
@@ -73,7 +73,7 @@ def build_run_parser() -> argparse.ArgumentParser:
 
 
 class RunCommand:
-    """Command that executes one matching experiment."""
+    """Run one ontology matching experiment."""
 
     def __init__(self, args):
         self.args = args

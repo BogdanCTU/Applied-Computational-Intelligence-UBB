@@ -2,7 +2,7 @@ from abc import ABC, abstractmethod
 from typing import Any, Dict, List, Tuple
 
 class ChatProvider(ABC):
-    """abstract interface for all chat‐completion backends."""
+    """Base interface for chat model providers."""
     @abstractmethod
     def create_completion(
         self,
@@ -12,9 +12,7 @@ class ChatProvider(ABC):
         max_tokens: int,
         response_format: Any = None
     ) -> Any:
-        """
-        Sends the chat request. Return the raw provider response.
-        """
+        """Send a chat request and return the raw response."""
         pass
 
     @abstractmethod
@@ -23,15 +21,12 @@ class ChatProvider(ABC):
         response: Any,
         include_tokens: bool
     ) -> Tuple[str, int, int]:
-        """
-        Extracts (message, prompt_tokens, completion_tokens) from the raw response.
-        If include_tokens is False, you may return (message, None, None).
-        """
+        """Return (message, prompt_tokens, completion_tokens) from the response."""
         pass
 
 
 def parse_chat_response(response: Any, include_tokens: bool) -> Tuple[str, int, int]:
-    """Shared adapter for OpenAI-compatible chat responses."""
+    """Parse OpenAI-style chat responses."""
     choice = response.choices[0].message
     message = getattr(choice, "parsed", choice.content)
     if not include_tokens:
@@ -42,10 +37,8 @@ def parse_chat_response(response: Any, include_tokens: bool) -> Tuple[str, int, 
 
 
 class EmbeddingProvider(ABC):
-    """abstract interface for all embedding backends."""
+    """Base interface for embedding providers."""
     @abstractmethod
     def embed(self, texts: List[str]) -> List[List[float]]:
-        """
-        Encode a list of strings into a list of float vectors.
-        """
+        """Convert a list of strings into embedding vectors."""
         pass

@@ -18,7 +18,7 @@ def create_agents_from_config(
     timeout: int = DEFAULT_OLLAMA_TIMEOUT,
     host_url: Optional[str] = None,
 ) -> Dict[int, Any]:
-    """Instantiate a mapping idx -> BaseModel from agent config entries."""
+    """Create a dict of chat model agents from config entries."""
     agents: Dict[int, Any] = {}
     for idx, cfg in enumerate(configs):
         agents[idx] = create_inference_model(
@@ -44,7 +44,7 @@ def create_agents(
     timeout: int = DEFAULT_OLLAMA_TIMEOUT,
     host_url: Optional[str] = None,
 ) -> Dict[int, Any]:
-    """Create n_agents identical agents using the same backend + model."""
+    """Create n_agents copies of the same chat model."""
     return {
         i: create_inference_model(
             backend,

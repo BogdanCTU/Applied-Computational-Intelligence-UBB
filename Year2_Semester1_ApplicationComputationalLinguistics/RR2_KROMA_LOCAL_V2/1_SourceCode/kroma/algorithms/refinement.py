@@ -5,17 +5,16 @@ def offline_refine(adj: Dict[Any, List[Any]], rank_attr: Dict[Any, int]) -> Dict
     V = set(adj)
     rho = max(rank_attr.values(), default=0)
 
-    # build B_i and initial partition P = {B_0, …, B_rho}
+    # Group nodes by rank
     B: Dict[int, Set[Any]] = {i: {c for c, r in rank_attr.items() if r == i} for i in range(rho + 1)}
     P: List[Set[Any]] = [set(B[i]) for i in range(rho + 1)]
 
-    # build incoming edges map
     incoming: Dict[Any, Set[Any]] = defaultdict(set)
     for u, children in adj.items():
         for v in children:
             incoming[v].add(u)
 
-    # refinement passes
+    # Split blocks using connections from lower ranks
     for i in range(rho + 1):
         Bi = B[i]
         downstream = set().union(*(B[j] for j in range(i + 1, rho + 1)))
@@ -37,7 +36,7 @@ def offline_refine(adj: Dict[Any, List[Any]], rank_attr: Dict[Any, int]) -> Dict
                 new_P.append(C)
         P = new_P
 
-    # collapse each block
+    # Collapse each block into one node
     rep_map: Dict[Any, Any] = {}
     for block in P:
         rep = min(block, key=lambda n: str(n))
@@ -68,7 +67,6 @@ def online_refine(
     delta_edges: List[Tuple[Any, Any]],
     pred: int
 ) -> Tuple[Dict[Any, Any], List[Tuple[Any, Any]]]:
-    # ensure all nodes are present
     for u, v in delta_edges:
         full_graph.setdefault(u, set())
         full_graph.setdefault(v, set())
@@ -76,21 +74,17 @@ def online_refine(
         rank_attr.setdefault(v, 0)
         equiv_classes.setdefault(u, u)
         equiv_classes.setdefault(v, v)
-        # also guard block IDs
         bu = equiv_classes[u]
         bv = equiv_classes[v]
         rank_attr.setdefault(bu, 0)
         rank_attr.setdefault(bv, 0)
 
-    # incorporate new edges
     for u, v in delta_edges:
         full_graph[u].add(v)
 
-    # sort edges by block rank
     block_rank = lambda n: rank_attr[equiv_classes[n]]
     delta_edges.sort(key=lambda e: block_rank(e[0]))
 
-    # build block -> members map
     blocks: Dict[Any, Set[Any]] = defaultdict(set)
     for node, bid in equiv_classes.items():
         blocks[bid].add(node)
@@ -102,14 +96,14 @@ def online_refine(
 
         if pred == 1 and bu != bv:
             if ru > rv:
-                # merge block bv into bu
+                # Merge bv into bu
                 for n in blocks[bv]:
                     equiv_classes[n] = bu
                 blocks[bu].update(blocks[bv])
                 del blocks[bv]
 
             elif ru == rv:
-                # equal ranks: partial merges
+                # Equal ranks: merge neighbors across the two blocks
                 parents = {w for w, cs in full_graph.items() if cs & blocks[bv]}
                 children = {ch for m in blocks[bu] for ch in full_graph[m]}
                 for w in parents:
@@ -120,14 +114,14 @@ def online_refine(
                     blocks[bv].add(ch)
 
             else:
-                # symmetric case: merge bu into bv
+                # Merge bu into bv
                 for n in blocks[bu]:
                     equiv_classes[n] = bv
                 blocks[bv].update(blocks[bu])
                 del blocks[bu]
 
         elif pred == 0 and bu == bv:
-            # split decision: carve out v's bisimulation frontier
+            # Split nodes that do not share the same neighbors as v
             new_block = {
                 n for n in blocks[bu]
                 if not (
@@ -136,7 +130,6 @@ def online_refine(
                     {p for p in full_graph if v in full_graph[p]}
                 )
             }
-            # move those into their own blocks
             for n in new_block:
                 equiv_classes[n] = n
             blocks[bu] -= new_block

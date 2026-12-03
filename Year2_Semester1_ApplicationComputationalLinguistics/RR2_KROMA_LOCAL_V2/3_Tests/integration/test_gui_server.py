@@ -1,4 +1,4 @@
-"""Integration tests for the minimal cross-platform GUI HTTP server."""
+"""Integration tests for the local GUI server."""
 
 import json
 import threading
@@ -34,7 +34,7 @@ def test_gui_server_serves_clean_ui_apis_and_csv(monkeypatch):
         assert "D. Live Execution" in html
         assert "E. Detailed Results" in html
         assert "F. Evaluation Summary" in html
-        # Ensure clean academic UI (no emojis)
+        # Make sure the HTML has no emojis
         for ch in html:
             assert ord(ch) < 0x1F300
 
@@ -44,7 +44,7 @@ def test_gui_server_serves_clean_ui_apis_and_csv(monkeypatch):
         datasets = json.loads(urllib.request.urlopen(f"{base}/api/datasets").read().decode("utf-8"))
         assert any(d["key"] == "demo_small" for d in datasets["datasets"])
 
-        # Seed a completed job directly to verify CSV export & concurrent lock behavior
+        # Add a fake finished job to test CSV export
         manager._runs["job_test"] = {
             "run_id": "job_test",
             "status": "completed",

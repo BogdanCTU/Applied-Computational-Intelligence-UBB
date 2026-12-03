@@ -4,13 +4,10 @@ from typing import Dict, Iterable, Any, Tuple, List, Set
 def compute_node_ranks(
     graph: Dict[Any, Set[Any]]
 ) -> Dict[Any, int]:
-    """
-    Given a DAG (parent -> children), compute for each node its 'rank'
-    (longest distance from any root). Roots (no incoming edges) have rank 0.
-    """
+    """Compute each node's rank in a DAG as its longest distance from a root (roots have rank 0)."""
     indegree = defaultdict(int)
     for parent, children in graph.items():
-        indegree[parent]  # ensure key exists
+        indegree[parent]
         for c in children:
             indegree[c] += 1
 

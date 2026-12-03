@@ -1,4 +1,4 @@
-"""Small decorators used by the matching run."""
+"""Helper decorators for retries and timing."""
 
 from functools import wraps
 import time
@@ -22,7 +22,7 @@ def _is_transient(exc: BaseException) -> bool:
 
 
 def retry(attempts: int = 3, backoff: float = 0.5):
-    """Retry a call when the provider reports a transient failure."""
+    """Retry a function when a temporary provider error happens."""
 
     def decorator(fn):
         @wraps(fn)
@@ -43,7 +43,7 @@ def retry(attempts: int = 3, backoff: float = 0.5):
 
 
 def timed(listener, bucket: str):
-    """Record how long a call takes on a metrics listener."""
+    """Measure how long a function takes and record it in the metrics listener."""
 
     def decorator(fn):
         @wraps(fn)

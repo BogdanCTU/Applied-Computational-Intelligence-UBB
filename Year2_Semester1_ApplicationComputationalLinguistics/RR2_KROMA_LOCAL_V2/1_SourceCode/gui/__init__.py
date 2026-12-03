@@ -1,1 +1,1 @@
-"""Minimal cross-platform web GUI for KROMA Local."""
+"""Simple web GUI for KROMA Local."""

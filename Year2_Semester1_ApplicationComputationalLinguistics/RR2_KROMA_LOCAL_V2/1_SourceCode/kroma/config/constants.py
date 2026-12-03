@@ -1,22 +1,19 @@
-# Default local models and endpoints
 DEFAULT_CHAT_BACKEND = "ollama"
 DEFAULT_CHAT_MODEL = "qwen2.5:3b"
 DEFAULT_EMBED_MODEL = "allenai/scibert_scivocab_uncased"
 DEFAULT_OLLAMA_URL = "http://localhost:11434"
 
-# Strict local parameter limit (4 billion parameters)
 MAX_LOCAL_LLM_PARAMETERS = 4_000_000_000
 
-# Confidence threshold from KROMA paper Section 6.1 / Appendix C
+# Default confidence threshold from the KROMA paper
 DEFAULT_CONFIDENCE_THRESHOLD = 8.5
 
-# Deterministic generation settings from KROMA paper Section 6.1
+# Default generation settings
 DEFAULT_TEMPERATURE = 0.3
 DEFAULT_CONTEXT_LENGTH = 4096
 DEFAULT_MAX_TOKENS = 1024
 DEFAULT_OLLAMA_TIMEOUT = 120
 
-# Total number of tokens
 TOTAL_TOKENS_LIMIT = 8000
 CHARS_PER_TOKEN = 4
 
@@ -47,10 +44,9 @@ NODE2VEC_DEFAULTS = {
     "seed": RANDOM_SEED,
 }
 
-# Maximum token budget for cost normalization
 N_TOKENS = 1_000_000
 
-# Per-model cost metadata (costs are in $ per token; local Ollama models have 0.0 list cost)
+# USD cost per token for hosted models (local Ollama models are free)
 METADATA = {
     "ollama": {},
     "huggingface": {

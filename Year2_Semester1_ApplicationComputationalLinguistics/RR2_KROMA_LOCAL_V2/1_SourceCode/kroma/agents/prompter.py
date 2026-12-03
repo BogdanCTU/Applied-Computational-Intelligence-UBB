@@ -1,4 +1,4 @@
-"""Compatibility wrapper around the inference strategies."""
+"""Wrapper around the inference module for compatibility."""
 
 from kroma.agents.inference import expand_term, infer
 

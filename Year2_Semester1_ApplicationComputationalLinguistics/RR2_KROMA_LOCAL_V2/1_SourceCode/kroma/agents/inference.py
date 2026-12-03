@@ -1,4 +1,4 @@
-"""Single-model and debate inference strategies."""
+"""Single-model and multi-agent debate inference."""
 
 from abc import ABC, abstractmethod
 from typing import Any, Dict, List, Optional, Tuple
@@ -85,13 +85,13 @@ def _run_rounds(agents, n_rounds, src, tgt, context_block, reasoning, examples=N
     if not valid_votes:
         return 0, metrics, 0.0, "malformed", raw_responses
 
-    # Preserve valid-vote majority; if any round was malformed and no valid confidence exists, mark malformed
+    # Use majority vote over valid answers; keep the last round parse status
     prediction, confidence = majority_vote(valid_votes)
     final_status = "valid" if parse_statuses[-1] == "valid" else parse_statuses[-1]
     if final_status == "valid" and n_rounds > 1 and all(
         parse_llm_decision(r, require_confidence=True)[2] != "valid" for r in raw_responses
     ):
-        # Debate ROUND_PROMPT in upstream templates omits <confidence>; inherit round-0 valid confidences if present
+        # Debate round prompts omit <confidence>, so fall back to round-0 confidence
         r0_confs = [
             parse_llm_decision(r, require_confidence=True)[1]
             for r in raw_responses[: len(agents)]
@@ -104,7 +104,7 @@ def _run_rounds(agents, n_rounds, src, tgt, context_block, reasoning, examples=N
 
 
 class InferenceStrategy(ABC):
-    """Chooses agents and how many debate rounds to run."""
+    """Base class that sets up agents and number of rounds."""
 
     @abstractmethod
     def agents(
@@ -119,7 +119,7 @@ class InferenceStrategy(ABC):
         timeout: int = DEFAULT_OLLAMA_TIMEOUT,
         host_url: Optional[str] = None,
     ):
-        """Return the agent mapping and the number of rounds."""
+        """Return the agents dict and number of debate rounds."""
 
     def run(
         self,
@@ -213,7 +213,7 @@ class SingleModelInference(InferenceStrategy):
 
 
 class DebateInference(InferenceStrategy):
-    """One agent per config, across the configured number of rounds."""
+    """Multiple agents running for several debate rounds."""
 
     def __init__(self, n_rounds: int):
         self.n_rounds = n_rounds
@@ -251,7 +251,7 @@ def infer(
     host_url: Optional[str] = None,
     return_details: bool = False,
 ):
-    """Run single-model or debate inference for one alignment pair."""
+    """Run single-model or debate inference for one concept pair."""
     strategy = DebateInference(n_rounds) if debate else SingleModelInference()
     return strategy.run(
         backend=backend,

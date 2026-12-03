@@ -1,4 +1,4 @@
-"""Tests ported directly from kroma-main-original/tests/."""
+"""Unit tests ported from the original KROMA repo."""
 
 from kroma.agents.utils import extract_confidence, extract_yes_no, majority_vote
 from kroma.cli import build_run_parser

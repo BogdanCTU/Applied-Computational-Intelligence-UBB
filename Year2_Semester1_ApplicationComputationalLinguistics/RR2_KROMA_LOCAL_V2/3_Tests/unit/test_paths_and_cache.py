@@ -1,4 +1,4 @@
-"""Tests for portable paths, run signatures, and cache isolation."""
+"""Unit tests for project path helpers and run signatures."""
 
 from pathlib import Path
 
@@ -21,7 +21,7 @@ def test_portable_five_directory_paths(monkeypatch, tmp_path):
     assert (root / "4_TemporalCache").is_dir()
     assert (root / "5_Build").is_dir()
 
-    # Changing CWD must not break project-relative resolution
+    # Paths should still work after changing the working directory
     monkeypatch.chdir(tmp_path)
     assert configs_dir().is_dir()
     assert database_dir().is_dir()

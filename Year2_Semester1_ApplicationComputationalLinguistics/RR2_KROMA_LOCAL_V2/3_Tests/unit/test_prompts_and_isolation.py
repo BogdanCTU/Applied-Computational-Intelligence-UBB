@@ -1,4 +1,4 @@
-"""Tests for original prompt preservation and independent few-shot isolation."""
+"""Unit tests for prompt templates and separate few-shot examples."""
 
 from kroma.tasks.builder import build_ontology_matching_task
 from kroma.tasks.prompts.builders import build_task_prompt

@@ -1,4 +1,4 @@
-"""KROMA: ontology matching with knowledge retrieval and large language models."""
+"""KROMA: ontology matching with knowledge retrieval and LLMs."""
 
 __version__ = "0.1.0"
 

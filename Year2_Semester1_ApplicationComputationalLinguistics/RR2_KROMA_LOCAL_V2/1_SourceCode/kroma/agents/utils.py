@@ -17,7 +17,7 @@ _CONF_TAG_RE = re.compile(
 
 
 def strip_thinking(response: str) -> str:
-    """Remove <think>...</think> reasoning wrappers; unclosed <think> truncates safely."""
+    """Remove <think>...</think> blocks from a model reply."""
     if not response:
         return ""
     cleaned = _THINK_BLOCK_RE.sub("", response)
@@ -28,7 +28,7 @@ def strip_thinking(response: str) -> str:
 
 
 def extract_yes_no(response: str) -> int:
-    """Parse <answer>yes/no</answer> tags into 1/0 (upstream compatible)."""
+    """Extract 1 (Yes) or 0 (No) from <answer> tags."""
     cleaned = strip_thinking(response)
     matches = _ANSWER_TAG_RE.findall(cleaned)
     if len(matches) == 1:
@@ -43,7 +43,7 @@ def extract_yes_no(response: str) -> int:
 
 
 def extract_confidence(response: str) -> int:
-    """Parse <confidence>0-10</confidence> tags into integer (upstream compatible)."""
+    """Extract the 0-10 confidence score from <confidence> tags."""
     cleaned = strip_thinking(response)
     m = _CONF_TAG_RE.search(cleaned)
     if not m:
@@ -62,11 +62,7 @@ def parse_llm_decision(
     *,
     require_confidence: bool = True,
 ) -> Tuple[Optional[int], Optional[float], str]:
-    """Parse an LLM response strictly so malformed outputs never become positive matches.
-
-    Returns (answer_int_or_None, confidence_float_or_None, parse_status).
-    parse_status is one of: 'valid', 'ambiguous', 'malformed'.
-    """
+    """Parse answer and confidence strictly; returns (answer, confidence, status)."""
     if not response or not response.strip():
         return None, 0.0, "malformed"
 
@@ -102,7 +98,7 @@ def parse_llm_decision(
 
 
 def majority_vote(answers: List[Tuple[int, float | int]]) -> Tuple[int, float | int]:
-    """Compute majority answer and average confidence."""
+    """Pick the most common answer and average its confidence."""
     counts: Dict[int, List[float | int]] = defaultdict(list)
     for ans, conf in answers:
         counts[ans].append(conf)
@@ -121,7 +117,7 @@ def active_learning_score(
     delta: float = 1.0,
     epsilon: float = 0.1,
 ) -> float:
-    """Compute noisy AL acceptance score."""
+    """Compute the active-learning acceptance score."""
     noise = random.gauss(0, 1) * epsilon * f1_score
     return (gamma + delta) * confidence - 11 * delta + noise
 
@@ -134,12 +130,7 @@ def evaluate_decision(
     active_learning: bool = False,
     f1_score: float = 0.0,
 ) -> Tuple[int, bool, str, bool]:
-    """Apply KROMA confidence threshold and malformed-response safety rules.
-
-    Returns:
-      (pred_relation, accepted, decision_status, expert_review)
-    decision_status is one of: 'accepted', 'rejected', 'uncertain'.
-    """
+    """Apply the confidence threshold and mark unclear replies for review."""
     if parse_status != "valid" or answer is None or confidence is None:
         return 0, False, "uncertain", True
 
@@ -155,5 +146,5 @@ def evaluate_decision(
 
 
 def simple_match(src: Tuple, tgt: Tuple) -> bool:
-    """Basic bisimulation: same term string."""
+    """Check if two terms are identical."""
     return src[0] == tgt[0]

@@ -1,4 +1,4 @@
-"""Compatibility tests comparing 1_SourceCode/kroma against kroma-main-original/src/kroma."""
+"""Check that local algorithms and prompts match kroma-main-original."""
 
 import importlib.util
 from pathlib import Path

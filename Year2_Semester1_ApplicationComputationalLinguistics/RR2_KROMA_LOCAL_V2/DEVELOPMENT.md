@@ -1,90 +1,93 @@
-# DEVELOPMENT.md — KROMA Local Implementation Log
+# DEVELOPMENT.md — KROMA Local Change Log & Results
 
-## 1. Phase 1: Upstream Audit & Compatibility Analysis
+## 1. Upstream Comparison (`kroma-main-original/`)
 
-Reference baseline: `ORIGINAL_KROMA_READONLY/` (127 files). Pre- and post-implementation SHA-256 manifests are stored in `4_TemporalCache/logs/original_kroma_sha256_before.txt` and `4_TemporalCache/logs/original_kroma_sha256_after.txt`, verified with `diff -u` returning 0 differences across all 127 files.
+The original KROMA repository is preserved read-only under `kroma-main-original/` (130 files) for comparison and compatibility tests.
 
-### Paper vs. Upstream Code Discrepancies
-1. **Confidence threshold (`tau = 8.5`)**: Paper Sections 1, 6.1, and Appendix C state that KROMA accepts predictions only when self-reported confidence exceeds `8.5` (routing uncertain pairs to expert review), whereas upstream `agents/inference.py` set `accept = True` unless `--active_learning` was passed. **Decision**: Enforce `tau = 8.5` by default in CLI and GUI while preserving `--active_learning`.
-2. **Temperature (`0.3`)**: Paper Section 6.1 specifies `temperature = 0.3` for reproducibility, whereas upstream `ModelArguments.temperature` defaulted to `0.7`. **Decision**: Default to `0.3`.
-3. **Few-shot demonstrations**: Upstream `pipeline.py` sampled from `self.predictions.rows` (evaluated test pairs) using `true_relation` with inverted label wording (`true_relation == 0` -> `"are related."`). **Decision (scientific-integrity fix)**: Sample demonstrations from an independent held-out `demo_pool` disjoint from evaluation pairs, and fix `"are related."` to `label == 1`.
-4. **VectorStore dimensionality**: Upstream `pipeline.py` indexed 896-d concatenated SciBERT + Node2Vec vectors in `VectorStore`, then queried with raw 768-d SciBERT vectors. **Decision**: Query `VectorStore` with the candidate node's 896-d combined vector while computing pair text cosine similarity on 768-d SciBERT vectors.
-5. **Keying, child-map & `dictionary.json` bugs**: Upstream `builder.py` passed `{'parent': pm1, 'child': pm1}` (duplicating `pm1` as child map) and mixed `(code, uri)` tuples with `code` strings across `loader.py`, `builder.py`, and `pipeline.py`. Upstream `dictionary.json` contained a trailing comma. Upstream `node2vec.py` passed `(code, uri)` tuples directly to `nx.DiGraph`, causing `np.random.choice(walk_options)` to fail with `ValueError: a must be 1-dimensional`. **Decision**: Fix minimally in `1_SourceCode/` while preserving upstream algorithms.
-6. **API metrics key mismatch**: Upstream `agents/inference.py` emitted `"api_calls"` whereas `MetricsListener` and `api_cost` expected `"api_call_cnt"` and `"token_count"`. **Decision**: Emit consistent keys.
-7. **Debate prompts & reasoning**: Upstream `build_task_prompt` ignored `reasoning=True` instead of selecting `TASK_REASONING_PROMPT`, and debate JSONLs omitted top-level `agent_type`/`agent_name`. **Decision**: Wire `reasoning=True` to `TASK_REASONING_PROMPT`, support debate configs cleanly, and tolerate `<output_tag>`/`<ans>` in response parsing without altering prompt wording.
+### Paper vs. Original Code Differences Fixed in Local Adaptation
 
-### Change Classification
-1. **Local inference adaptation**: `OllamaProvider` (`http://localhost:11434`), health check, `/api/show` strict `<= 4,000,000,000` parameter verification, `<think>`-safe parsing, malformed-response safety.
-2. **Offline resource adaptation**: Cached SciBERT (`4_TemporalCache/models/scibert/`) and NLTK `words` (`4_TemporalCache/models/nltk_data/`), local dictionaries & SPARQL/ConceptNet snapshots (`2_Database/`), `KROMA_OFFLINE=1` default.
-3. **Python/platform compatibility**: Python `>=3.13,<3.14`, `setuptools>=68,<81` pin for upstream `node2vec`, CWD-independent `paths.py`, MPS/CUDA/CPU selection, mini-batched SciBERT encoding (`batch_size=64`).
-4. **Project restructuring**: 5-directory layout (`1_SourceCode/`, `2_Database/`, `3_Tests/`, `4_TemporalCache/`, `5_Build/`) and immutable run provenance (`provenance.py`).
-5. **GUI implementation**: Stdlib `ThreadingHTTPServer` web interface (`1_SourceCode/gui/`).
-6. **Minor engineering or correctness improvement**: Fixing `dictionary.json`, `VectorStore` query shape, `pm/cm` child map, tuple/string key alignment, `node2vec` node stringification, independent `demo_pool`, metric keys, `RLock` in `GuiRunManager`, and `sys.dont_write_bytecode = True` in compatibility tests.
+1. **Confidence threshold (`tau = 8.5`)**: The paper states that predictions are accepted only when confidence exceeds `8.5` (sending uncertain pairs to expert review), whereas the original `agents/inference.py` set `accept = True` unless `--active_learning` was used. **Fix**: Enforce `tau = 8.5` (`>= 8.5`) by default in both CLI and GUI while keeping `--active_learning`.
+2. **Temperature (`0.3`)**: The paper uses `temperature = 0.3`, while the original `ModelArguments.temperature` defaulted to `0.7`. **Fix**: Default to `0.3`.
+3. **Few-shot example isolation**: The original `pipeline.py` sampled few-shot examples from `self.predictions.rows` (already scored test pairs) using `true_relation` and inverted `"are related."` onto `true_relation == 0`. **Fix**: Sample few-shot examples from a separate `demo_pool` disjoint from evaluation pairs, and map `"are related."` to label `1`.
+4. **VectorStore dimensions**: The original `pipeline.py` stored 896-d concatenated SciBERT + Node2Vec vectors in `VectorStore`, then queried with 768-d SciBERT vectors. **Fix**: Query `VectorStore` with the 896-d combined vector while computing pair text similarity on 768-d SciBERT vectors.
+5. **Parent/child maps, tuple keys, and `dictionary.json`**: The original `builder.py` passed `{'parent': pm1, 'child': pm1}` (duplicating `pm1` as the child map) and mixed `(code, uri)` tuples with string codes. The original `dictionary.json` also had a trailing comma, and `node2vec.py` passed tuple keys directly to `nx.DiGraph`, causing `np.random.choice` to fail with `ValueError: a must be 1-dimensional`. **Fix**: Build separate parent/child maps, fix `dictionary.json`, and convert graph nodes with `str(u)` in `node2vec.py`.
+6. **API metric keys**: Original `agents/inference.py` used `"api_calls"`, whereas `MetricsListener` and `api_cost` expected `"api_call_cnt"` and `"token_count"`. **Fix**: Emit consistent metric keys.
+7. **Reasoning and debate prompts**: Original `build_task_prompt` ignored `reasoning=True`, and debate configs omitted top-level `agent_type`/`agent_name`. **Fix**: Select `TASK_REASONING_PROMPT` when `reasoning=True`, support multi-agent debate configs cleanly, and accept `<output_tag>`/`<ans>` tags during parsing without changing the original prompt wording.
+
+### Summary of Local Additions
+
+- **Local Ollama backend**: Added `OllamaProvider` (`http://localhost:11434`), health checks, `/api/show` strict `<= 4,000,000,000` parameter verification, `<think>`-safe parsing, and safe handling of malformed replies.
+- **Offline resources**: Cached SciBERT (`4_TemporalCache/models/scibert/`), NLTK `words` (`4_TemporalCache/models/nltk_data/`), local dictionaries, and SPARQL/ConceptNet snapshots (`2_Database/`), with `KROMA_OFFLINE=1` by default.
+- **Python 3.13 & portability**: Added Python `>=3.13,<3.14` support, CWD-independent `paths.py`, CUDA/MPS/CPU device selection, and batched SciBERT encoding (`batch_size=64`).
+- **Project structure & provenance**: Organized into 5 directories (`1_SourceCode/`, `2_Database/`, `3_Tests/`, `4_TemporalCache/`, `5_Build/`) with SHA-256 source checksums and run signatures (`provenance.py`).
+- **Web GUI**: Added a standard-library `ThreadingHTTPServer` interface under `1_SourceCode/gui/`.
 
 ---
 
 ## 2. Component Comparison Table
 
-| Component | Original KROMA | Local KROMA | Modification reason |
+| Component | Original KROMA | Local KROMA | Reason |
 |---|---|---|---|
-| `algorithms/refinement.py` | `offline_refine`, `online_refine` | Copied verbatim | Preserve exact bisimilarity refinement |
-| `algorithms/utils.py` | `compute_node_ranks`, `merge_graphs` | Copied verbatim | Preserve exact DAG rank & merge semantics |
-| `algorithms/node2vec.py` | `Node2Vec` (`128d, 30w, 200n`) | Copied + `str(u)` graph nodes & empty-graph guard | Prevent tuple-node 2D array error in `np.random.choice` |
-| `metrics/scoring.py` | `calculate_metrics` | Copied + `confusion_counts` helper | Add TP/FP/FN/TN reporting without altering P/R/F1 |
-| `retrieval/vector_store.py` | `VectorStore` cosine top-k | Copied + zero-norm division guard | Prevent NaN on zero structural vectors |
-| `tasks/prompts/templates.py` | `SYSTEM_PROMPT`, `TASK_PROMPT`, `TASK_REASONING_PROMPT`, `ROUND_PROMPT`, `LAST_ROUND_PROMPT` | Copied verbatim | Preserve exact upstream prompt wording |
-| `tasks/prompts/builders.py` | `build_task_prompt`, `build_round_prompt`, `build_last_round_prompt` | Copied + wire `reasoning=True` to `TASK_REASONING_PROMPT` | Enable reasoning template cleanly |
-| `tasks/query_engine.py` | `DictionaryStrategy`, `SparqlStrategy`, `OntologyStrategy`, `ConceptNetStrategy` | Adapted with local `2_Database/knowledge/` snapshots & `KROMA_OFFLINE` | Support offline execution without removing strategies |
-| `tasks/builder.py` | `build_ontology_matching_task` | Fixed `pm/cm` child map + added disjoint `demo_pool` | Fix bug & eliminate test-label leakage |
-| `agents/utils.py` | `extract_yes_no`, `extract_confidence`, `majority_vote` | Added `parse_llm_decision` (`<think>` strip) & `evaluate_decision` (`tau=8.5`) | Enforce confidence threshold & malformed safety |
-| `agents/inference.py` | `SingleModelInference`, `DebateInference` | Fixed metric keys (`api_call_cnt`, `token_count`) & threshold return | Accurate token accounting & expert-review routing |
-| `model_providers/embedding_providers.py` | `HFEmbeddingProvider` (SciBERT CLS), `STEmbeddingProvider` | Added `4_TemporalCache/models/` offline load, MPS/CPU, `batch_size=64` | Offline execution & avoid OOM on >10K concepts |
-| `model_providers/ollama_provider.py` | *(none — OpenAI/TogetherAI only)* | New `OllamaProvider` + `inspect_ollama_model` (`<=4B` enforcement) | Replace cloud APIs with verified local Ollama inference |
-| `pipeline.py` & `cli.py` | `MatchingRun` & `kroma run` | Adapted for Ollama, 5-dir paths, caching, ablations, GUI callbacks | Unified CLI/GUI execution & reproducibility |
-| `gui/` | *(none)* | New stdlib `ThreadingHTTPServer` web GUI (`127.0.0.1:8765`) | Minimal cross-platform academic GUI |
+| `algorithms/refinement.py` | `offline_refine`, `online_refine` | Kept identical | Preserve bisimilarity refinement |
+| `algorithms/utils.py` | `compute_node_ranks`, `merge_graphs` | Kept identical | Preserve DAG rank & merge behavior |
+| `algorithms/node2vec.py` | `Node2Vec` (`128d, 30w, 200n`) | Added `str(u)` node conversion & empty-graph guard | Fix NumPy 2D array error on tuple keys |
+| `metrics/scoring.py` | `calculate_metrics` | Added `confusion_counts` helper | Report TP/FP/FN/TN cleanly |
+| `retrieval/vector_store.py` | `VectorStore` cosine top-k | Added zero-norm guard | Avoid NaN on zero structural vectors |
+| `tasks/prompts/templates.py` | All 5 prompt templates | Kept identical | Preserve original prompt wording |
+| `tasks/prompts/builders.py` | `build_task_prompt`, round builders | Wired `reasoning=True` to `TASK_REASONING_PROMPT` | Enable reasoning template properly |
+| `tasks/query_engine.py` | Dictionary, SPARQL, Ontology, ConceptNet | Added local `2_Database/knowledge/` snapshots & `KROMA_OFFLINE` | Support offline execution |
+| `tasks/builder.py` | `build_ontology_matching_task` | Fixed `pm/cm` child map + separate `demo_pool` | Fix bug & prevent test-label leakage |
+| `agents/utils.py` | `extract_yes_no`, `extract_confidence`, `majority_vote` | Added `parse_llm_decision` (`<think>` strip) & `evaluate_decision` (`tau=8.5`) | Enforce confidence cutoff & safe parsing |
+| `agents/inference.py` | `SingleModelInference`, `DebateInference` | Fixed metric keys (`api_call_cnt`, `token_count`) & threshold return | Accurate token counts & review routing |
+| `model_providers/embedding_providers.py` | `HFEmbeddingProvider` (SciBERT CLS), `STEmbeddingProvider` | Added `4_TemporalCache/models/` offline load, MPS/CPU, `batch_size=64` | Offline loading & lower memory use |
+| `model_providers/ollama_provider.py` | *(none — OpenAI/TogetherAI only)* | Added `OllamaProvider` + `inspect_ollama_model` (`<=4B`) | Verified local Ollama inference |
+| `pipeline.py` & `cli.py` | `MatchingRun` & `kroma run` | Adapted for Ollama, 5-dir paths, caching, ablations, GUI callbacks | Unified CLI/GUI execution |
+| `gui/` | *(none)* | Added stdlib `ThreadingHTTPServer` web GUI (`127.0.0.1:8765`) | Cross-platform browser UI |
 
 ---
 
 ## 3. Automated Test Results
 
-Command: `.venv/bin/pytest 3_Tests -v`
-Result: **25 passed in 4.86s** (0 failures, 0 skipped):
-- `3_Tests/compatibility/test_upstream_compatibility.py`: 1 passed (verifies `offline_refine`, `online_refine`, `compute_node_ranks`, `merge_graphs`, `calculate_metrics`, `extract_yes_no`, `extract_confidence`, and prompt templates match `ORIGINAL_KROMA_READONLY/`).
-- `3_Tests/unit/`: 21 passed (strict 4B verification, malformed/ambiguous rejection, `8.4`/`8.5` threshold boundaries, Node2Vec+VectorStore 896-d alignment, independent `demo_pool` isolation, portable paths, and ported upstream tests).
-- `3_Tests/integration/`: 3 passed (`MatchingRun` 4-phase order with socket guard blocking non-localhost connections, `no_kr`/`no_refinement` ablations, 2-agent debate, and live `ThreadingHTTPServer` GUI API + CSV export).
+Running `.\.venv\Scripts\python.exe -m pytest -q` passes **25 tests** (0 failures, 0 skipped):
+- `3_Tests/compatibility/test_upstream_compatibility.py` (1 test): Verifies `offline_refine`, `online_refine`, `compute_node_ranks`, `merge_graphs`, `calculate_metrics`, `extract_yes_no`, `extract_confidence`, and prompt templates match `kroma-main-original/src/`.
+- `3_Tests/unit/` (21 tests): Covers `<=4B` model enforcement, malformed/ambiguous reply handling, `8.4`/`8.5` threshold boundaries, Node2Vec + `VectorStore` 896-d alignment, separate `demo_pool` isolation, portable paths, and ported upstream tests.
+- `3_Tests/integration/` (3 tests): Covers `MatchingRun` phase order with non-localhost TCP blocked, `no_kr`/`no_refinement` ablations, 2-agent debate call counts, and live `ThreadingHTTPServer` GUI endpoints + CSV export.
 
 ---
 
-## 4. Actual Execution Results (Live Local Ollama, `KROMA_OFFLINE=1`, `τ = 8.5`)
+## 4. Execution Results (`KROMA_OFFLINE=1`, `tau = 8.5`)
 
-### Demonstration Dataset (`demo_small`, 12 evaluation pairs)
-| Run | Model | Pairs | Precision | Recall | F1 | TP / FP / FN / TN | Expert Reviews | Calls | Tokens (In / Out) | Time |
+### Windows `5_Build/` Saved Runs (`demo_small`, 12 evaluation pairs)
+These two runs are saved under `5_Build/` and `4_TemporalCache/checkpoints/`:
+
+| Run | Model (Verified Params) | Pairs | Precision | Recall | F1 | TP / FP / FN / TN | Expert Reviews | Calls | Tokens (In / Out) | Time |
 |---|---|---:|---:|---:|---:|---|---:|---:|---|---:|
-| Full KROMA | `qwen2.5:3b` | 12 | 1.0000 | 1.0000 | **1.0000** | 6 / 0 / 0 / 6 | 2 | 12 | 7,559 / 328 | 26.91s |
-| Full KROMA | `deepseek-r1:1.5b` | 12 | 1.0000 | 0.1667 | **0.2857** | 1 / 0 / 5 / 6 | 11 | 12 | 7,442 / 5,483 | 80.25s |
-| 2-Agent Debate (3R) | `qwen2.5:3b` + `deepseek-r1:1.5b` | 4 | 0.0000 | 0.0000 | **0.0000** | 0 / 0 / 2 / 2 | 4 | 24 | 12,096 / 6,270 | 93.47s |
-| Live GUI Run | `qwen2.5:3b` | 4 | 1.0000 | 0.5000 | **0.6667** | 1 / 0 / 1 / 2 | 0 | 4 | 2,522 / 61 | 8.48s |
+| Full KROMA | `qwen2.5:3b` (3.09B) | 12 | 1.0000 | 0.5000 | **0.6667** | 3 / 0 / 3 / 6 | 1 | 12 | 7,572 / 514 | 18.27s |
+| Full KROMA | `phi4-mini:latest` (3.84B) | 12 | 0.8571 | 1.0000 | **0.9231** | 6 / 1 / 0 / 5 | 0 | 12 | 7,308 / 175 | 9.64s |
 
-### Six OAEI Benchmark Tracks (`qwen2.5:3b`, `τ = 8.5`, `--max-pairs 40`)
-| Track | Variant | Eval Pairs (Total Pool) | Precision | Recall | F1 | TP / FP / FN / TN | Expert Reviews | Tokens (In / Out) | Time |
-|---|---|---|---:|---:|---:|---|---:|---|---:|
-| `mouse_human` | Full KROMA | 40 (1,000) | 0.9444 | 0.7727 | **0.8500** | 17 / 1 / 5 / 17 | 3 | 28,197 / 1,578 | 132.61s |
-| `mouse_human` | No Knowledge Retrieval (`kroma_nkr`) | 40 (1,000) | 0.6000 | 0.2727 | **0.3750** | 6 / 4 / 16 / 14 | 18 | 23,000 / 1,574 | 121.13s |
-| `mouse_human` | No Ontology Refinement (`kroma_nr`) | 40 (1,000) | 0.8462 | 0.5000 | **0.6286** | 11 / 2 / 11 / 16 | 6 | 28,086 / 1,982 | 133.46s |
-| `ncit_doid` | Full KROMA | 40 (1,000) | 0.9231 | 0.5455 | **0.6857** | 12 / 1 / 10 / 17 | 3 | 30,716 / 964 | 153.09s |
-| `envo_sweet` | Full KROMA | 40 (1,000) | 0.8421 | 0.7273 | **0.7805** | 16 / 3 / 6 / 15 | 13 | 25,980 / 1,885 | 171.00s |
-| `mi_matonto` | Full KROMA | 40 (588) | 0.9375 | 0.6250 | **0.7500** | 15 / 1 / 9 / 15 | 13 | 24,944 / 1,961 | 131.87s |
-| `nell_dbpedia` | Full KROMA | 40 (242) | 0.9375 | 0.8824 | **0.9091** | 15 / 1 / 2 / 22 | 10 | 24,559 / 1,092 | 118.82s |
-| `yago_wikidata` | Full KROMA | 40 (592) | 1.0000 | 0.7083 | **0.8293** | 17 / 0 / 7 / 16 | 11 | 24,570 / 1,006 | 144.50s |
+### Earlier macOS Development Runs (`demo_small` and 40-pair OAEI slices)
+Recorded during earlier macOS development (summary logs only; raw artifacts are not in `5_Build/`):
 
-### Live GUI Verification
-- Launched `gui.server` on `127.0.0.1:8766`, verified `GET /`, `GET /api/models` (`qwen2.5:3b` & `deepseek-r1:1.5b` eligible; `qwen3.5:4b*`, `gemma4:12b`, and embedding models excluded), `GET /api/datasets` (all 7 datasets ready), `POST /api/runs` (`demo_small`, 4 pairs), concurrent-job HTTP `409` rejection, polling to `completed`, and `GET /api/runs/<id>/export.csv` (5 CSV rows including header).
+| Dataset | Variant / Model | Pairs (Pool) | Precision | Recall | F1 | TP / FP / FN / TN | Expert Reviews | Tokens (In / Out) | Time |
+|---|---|---:|---:|---:|---:|---|---:|---|---:|
+| `demo_small` | Full (`qwen2.5:3b`) | 12 (12) | 1.0000 | 1.0000 | **1.0000** | 6 / 0 / 0 / 6 | 2 | 7,559 / 328 | 26.91s |
+| `demo_small` | Full (`deepseek-r1:1.5b`) | 12 (12) | 1.0000 | 0.1667 | **0.2857** | 1 / 0 / 5 / 6 | 11 | 7,442 / 5,483 | 80.25s |
+| `demo_small` | 2-Agent Debate 3R (`qwen2.5:3b` + `deepseek-r1:1.5b`) | 4 (12) | 0.0000 | 0.0000 | **0.0000** | 0 / 0 / 2 / 2 | 4 | 12,096 / 6,270 | 93.47s |
+| `demo_small` | Live GUI (`qwen2.5:3b`) | 4 (12) | 1.0000 | 0.5000 | **0.6667** | 1 / 0 / 1 / 2 | 0 | 2,522 / 61 | 8.48s |
+| `mouse_human` | Full (`qwen2.5:3b`) | 40 (1,000) | 0.9444 | 0.7727 | **0.8500** | 17 / 1 / 5 / 17 | 3 | 28,197 / 1,578 | 132.61s |
+| `mouse_human` | No Retrieval (`kroma_nkr`) | 40 (1,000) | 0.6000 | 0.2727 | **0.3750** | 6 / 4 / 16 / 14 | 18 | 23,000 / 1,574 | 121.13s |
+| `mouse_human` | No Refinement (`kroma_nr`) | 40 (1,000) | 0.8462 | 0.5000 | **0.6286** | 11 / 2 / 11 / 16 | 6 | 28,086 / 1,982 | 133.46s |
+| `ncit_doid` | Full (`qwen2.5:3b`) | 40 (1,000) | 0.9231 | 0.5455 | **0.6857** | 12 / 1 / 10 / 17 | 3 | 30,716 / 964 | 153.09s |
+| `envo_sweet` | Full (`qwen2.5:3b`) | 40 (1,000) | 0.8421 | 0.7273 | **0.7805** | 16 / 3 / 6 / 15 | 13 | 25,980 / 1,885 | 171.00s |
+| `mi_matonto` | Full (`qwen2.5:3b`) | 40 (588) | 0.9375 | 0.6250 | **0.7500** | 15 / 1 / 9 / 15 | 13 | 24,944 / 1,961 | 131.87s |
+| `nell_dbpedia` | Full (`qwen2.5:3b`) | 40 (242) | 0.9375 | 0.8824 | **0.9091** | 15 / 1 / 2 / 22 | 10 | 24,559 / 1,092 | 118.82s |
+| `yago_wikidata` | Full (`qwen2.5:3b`) | 40 (592) | 1.0000 | 0.7083 | **0.8293** | 17 / 0 / 7 / 16 | 11 | 24,570 / 1,006 | 144.50s |
 
 ---
 
-## 5. Remaining Limitations
+## 5. Known Limitations
 
-1. **ConceptNet HTTP 502**: Upstream `https://api.conceptnet.io` returned `HTTP 502 Bad Gateway` during provisioning, leaving `2_Database/knowledge/conceptnet_snapshot.jsonl` empty.
-2. **DBpedia SPARQL `skos:altLabel`**: Provisioning queries against `https://dbpedia.org/sparql` returned 0 `skos:altLabel` entries for the sampled `nell_dbpedia` classes (`dbpedia_sparql.jsonl` is empty; local `dbpedia_dict.jsonl` still supplies labels and hierarchy).
-3. **Sampled OAEI slices**: Due to local single-machine LLM inference latency (~2–3.5s/pair on 3B models), all 6 OAEI tracks and ablations were evaluated on 40-pair slices (`--max-pairs 40`) rather than full 1,000-pair splits. Full-split execution is supported by omitting `--max-pairs`.
-4. **Reasoning model truncation**: On `deepseek-r1:1.5b`, verbose `<think>` chains exceeded `max_tokens=1024` in 11/12 `demo_small` cases; those truncated responses were safely gated to `uncertain` (`expert_review=True`).
+1. **Empty ConceptNet snapshot**: `https://api.conceptnet.io` returned `HTTP 502 Bad Gateway` during provisioning, leaving `2_Database/knowledge/conceptnet_snapshot.jsonl` empty.
+2. **Empty DBpedia SPARQL snapshot**: Provisioning queries against `https://dbpedia.org/sparql` returned 0 `skos:altLabel` entries for the sampled `nell_dbpedia` classes (`dbpedia_sparql.jsonl` is empty; `dbpedia_dict.jsonl` still supplies labels).
+3. **40-pair OAEI slices**: Because local 3B LLM inference takes ~2–3.5s per pair on a single machine, the 6 OAEI tracks and ablations were tested on 40-pair slices (`--max-pairs 40`). Omitting `--max-pairs` runs the full split.
+4. **Reasoning model truncation**: On `deepseek-r1:1.5b`, long `<think>` chains exceeded `max_tokens=1024` in 11/12 `demo_small` pairs; those truncated replies were safely marked `uncertain` (`expert_review=True`).

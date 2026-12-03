@@ -6,7 +6,7 @@ def confusion_counts(
     y_pred: Sequence[int],
     positive_label: int = 1,
 ) -> Dict[str, int]:
-    """Compute TP, FP, FN, TN counts for binary labels."""
+    """Return TP, FP, FN, and TN counts for binary labels."""
     tp = fp = fn = tn = 0
     for yt, yp in zip(y_true, y_pred):
         if yp == positive_label:
@@ -27,17 +27,7 @@ def calculate_metrics(
     y_pred: Sequence[int],
     positive_label: int = 1,
 ) -> Tuple[float, float, float]:
-    """
-    Compute precision, recall, and F1 for binary labels in one pass.
-
-    Args:
-        y_true: ground-truth labels
-        y_pred: predicted labels
-        positive_label: the value considered "positive"
-
-    Returns:
-        (precision, recall, f1)
-    """
+    """Compute precision, recall, and F1 for binary labels."""
     counts = confusion_counts(y_true, y_pred, positive_label=positive_label)
     tp, fp, fn = counts["tp"], counts["fp"], counts["fn"]
 

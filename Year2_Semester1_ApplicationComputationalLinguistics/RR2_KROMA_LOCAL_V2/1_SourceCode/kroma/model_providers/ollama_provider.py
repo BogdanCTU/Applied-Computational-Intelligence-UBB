@@ -1,4 +1,4 @@
-"""Local Ollama chat provider and strict <=4B parameter verification."""
+"""Local Ollama chat provider and <=4B parameter check."""
 
 from dataclasses import asdict, dataclass
 import os
@@ -17,19 +17,19 @@ from kroma.model_providers.providers import ChatProvider
 
 
 class OllamaError(RuntimeError):
-    """Base error for local Ollama operations."""
+    """Base error for Ollama calls."""
 
 
 class OllamaConnectionError(OllamaError, ConnectionError):
-    """Raised when the local Ollama service cannot be reached."""
+    """Raised when Ollama cannot be reached."""
 
 
 class OllamaTransientError(OllamaError):
-    """Raised on transient HTTP 5xx / timeout errors from Ollama."""
+    """Raised on temporary HTTP 5xx or timeout errors."""
 
 
 class ModelEligibilityError(OllamaError, ValueError):
-    """Raised when a model violates the strict 4B parameter ceiling or is invalid."""
+    """Raised when a model is not allowed (over 4B params or non-chat)."""
 
 
 @dataclass
@@ -58,10 +58,7 @@ def resolve_ollama_url(base_url: Optional[str] = None) -> str:
 
 
 def _extract_parameter_count(show_payload: Dict[str, Any]) -> Optional[int]:
-    """Extract verified integer parameter count from Ollama /api/show metadata.
-
-    Never relies on the model name or details.parameter_size string tag.
-    """
+    """Read the exact parameter count from Ollama /api/show metadata."""
     model_info = show_payload.get("model_info") or {}
     if not isinstance(model_info, dict):
         return None
@@ -88,7 +85,7 @@ def _extract_context_length(show_payload: Dict[str, Any]) -> Optional[int]:
 
 
 def check_ollama_health(base_url: Optional[str] = None, timeout: int = 5) -> Dict[str, Any]:
-    """Verify connectivity to the local Ollama HTTP server."""
+    """Check if the local Ollama server is running."""
     url = resolve_ollama_url(base_url)
     try:
         tags_resp = requests.get(f"{url}/api/tags", timeout=timeout)
@@ -127,7 +124,7 @@ def inspect_ollama_model(
     timeout: int = 10,
     max_parameters: int = MAX_LOCAL_LLM_PARAMETERS,
 ) -> OllamaModelInfo:
-    """Query /api/show and verify parameter count and chat capability."""
+    """Check a model's parameter count and capabilities using /api/show."""
     url = resolve_ollama_url(base_url)
     try:
         resp = requests.post(
@@ -193,7 +190,7 @@ def list_ollama_models(
     timeout: int = 10,
     max_parameters: int = MAX_LOCAL_LLM_PARAMETERS,
 ) -> Tuple[List[OllamaModelInfo], List[OllamaModelInfo]]:
-    """Return (eligible_models, rejected_models) from the local Ollama server."""
+    """Return lists of eligible and rejected models from Ollama."""
     url = resolve_ollama_url(base_url)
     try:
         resp = requests.get(f"{url}/api/tags", timeout=timeout)
@@ -222,7 +219,7 @@ def verify_eligible_model(
     base_url: Optional[str] = None,
     max_parameters: int = MAX_LOCAL_LLM_PARAMETERS,
 ) -> OllamaModelInfo:
-    """Verify an Ollama model exists, supports completion, and has <= 4B parameters."""
+    """Make sure a model is installed, supports chat, and has <= 4B parameters."""
     info = inspect_ollama_model(model_name, base_url=base_url, max_parameters=max_parameters)
     if not info.eligible:
         raise ModelEligibilityError(f"Model '{model_name}' rejected: {info.rejection_reason}")
@@ -230,7 +227,7 @@ def verify_eligible_model(
 
 
 class OllamaProvider(ChatProvider):
-    """ChatProvider implementation for local Ollama (/api/chat)."""
+    """ChatProvider that talks to local Ollama via /api/chat."""
 
     def __init__(
         self,
@@ -265,7 +262,7 @@ class OllamaProvider(ChatProvider):
         max_tokens: int,
         response_format: Any = None,
     ) -> Dict[str, Any]:
-        """Send a chat completion request to local Ollama without forcing JSON."""
+        """Send a chat request to local Ollama."""
         target_model = model or self.model_name
         if self.model_info is None or self.model_info.name != target_model:
             self.model_info = verify_eligible_model(
@@ -285,8 +282,7 @@ class OllamaProvider(ChatProvider):
                 "seed": int(self.seed),
             },
         }
-        # Only honor explicit response_format if a caller specifically passes one;
-        # default KROMA prompts use XML tags (<answer>, <confidence>) and pass None.
+        # Keep response_format optional because KROMA prompts use XML tags
         if response_format is not None and isinstance(response_format, str):
             payload["format"] = response_format
 
@@ -315,7 +311,7 @@ class OllamaProvider(ChatProvider):
         response: Any,
         include_tokens: bool,
     ) -> Tuple[str, Optional[int], Optional[int]]:
-        """Extract assistant content and token counts from Ollama /api/chat JSON."""
+        """Read the reply text and token counts from Ollama's JSON response."""
         if not isinstance(response, dict):
             raise OllamaError(f"Unexpected Ollama response type: {type(response).__name__}")
         message = response.get("message") or {}

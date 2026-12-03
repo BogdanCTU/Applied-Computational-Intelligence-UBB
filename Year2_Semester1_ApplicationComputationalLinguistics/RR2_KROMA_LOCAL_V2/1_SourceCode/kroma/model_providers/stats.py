@@ -1,7 +1,5 @@
 from dataclasses import dataclass, fields
 
-# global token limit constant (adjust as needed)
-
 @dataclass
 class APIStats:
     total_cost: float = 0

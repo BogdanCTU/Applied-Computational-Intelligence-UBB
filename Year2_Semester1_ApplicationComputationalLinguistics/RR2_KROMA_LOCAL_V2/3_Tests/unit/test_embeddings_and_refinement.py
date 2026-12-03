@@ -1,4 +1,4 @@
-"""Tests for Node2Vec fusion, VectorStore dimensionality, refinement, and metrics."""
+"""Unit tests for Node2Vec embeddings, VectorStore, refinement, and metrics."""
 
 import numpy as np
 

@@ -1,4 +1,4 @@
-"""Query strategies for local dictionaries, SPARQL snapshots, ontology maps, and ConceptNet."""
+"""Context lookup strategies: local dictionaries, SPARQL, ontology maps, and ConceptNet."""
 
 import json
 import os
@@ -34,7 +34,7 @@ SPARQL_OPTS = {
 
 
 def _clean_uri_list(uri_list: List[str]) -> List[str]:
-    """Extract the final path or fragment segment from each URI."""
+    """Keep only the last part of each URI."""
     cleaned = []
     for uri in uri_list:
         for part in str(uri).split("|"):
@@ -85,7 +85,7 @@ def _load_snapshot_map(path: Path) -> Dict[str, Dict[str, List[str]]]:
 
 
 class DictionaryStrategy:
-    """Read parents, children, synonyms, and labels from a cached dictionary."""
+    """Look up parents, children, synonyms, and labels in a local dictionary."""
 
     def fetch(self, code, pcmap, dictionary, topk=DICT_QUERY_TOP_K):
         record = dictionary.get(code) or dictionary.get(str(code).lower()) or {}
@@ -95,7 +95,7 @@ class DictionaryStrategy:
 
 
 class SparqlStrategy:
-    """Read context from a local SPARQL snapshot first, or live endpoint when online."""
+    """Look up context from a local SPARQL snapshot, or online if allowed."""
 
     def __init__(self, endpoint: str, templates, snapshot_path: Optional[Path] = None):
         self.endpoint = endpoint
@@ -141,7 +141,7 @@ class SparqlStrategy:
 
 
 class OntologyStrategy:
-    """Read parents and children from the in-memory ontology maps."""
+    """Look up parents and children from the in-memory ontology maps."""
 
     def fetch(self, code, pcmap, dictionary, topk=DICT_QUERY_TOP_K):
         parents = list(pcmap.get("parent", {}).get(code, []))
@@ -150,7 +150,7 @@ class OntologyStrategy:
 
 
 class ConceptNetStrategy:
-    """Score ConceptNet neighbors from local snapshot or live ConceptNet API."""
+    """Get ConceptNet neighbors from a local snapshot or the online API."""
 
     def __init__(self, snapshot_path: Optional[Path] = None):
         self._embedder = None
@@ -261,12 +261,12 @@ QUERY_STRATEGIES["conceptnet"] = _CONCEPTNET
 
 
 def register_query_strategy(name: str, strategy) -> None:
-    """Register a named context source used by query()."""
+    """Register a named context lookup strategy."""
     QUERY_STRATEGIES[name] = strategy
 
 
 def bind_conceptnet_embedder(embedder) -> None:
-    """Share an already-loaded SciBERT embedder with ConceptNetStrategy."""
+    """Reuse an already-loaded SciBERT model inside ConceptNetStrategy."""
     _CONCEPTNET.bind(embedder)
 
 
@@ -276,7 +276,7 @@ def query(
     dictionary: Dict[str, Any],
     options: List[str],
 ) -> Tuple[List[str], List[str], List[str], List[str]]:
-    """Merge parents, children, synonyms, and labels from each requested source."""
+    """Collect and merge context from the requested strategies."""
     parents, children, synonyms, labels = [], [], [], []
     for option in options:
         strategy = QUERY_STRATEGIES.get(option)

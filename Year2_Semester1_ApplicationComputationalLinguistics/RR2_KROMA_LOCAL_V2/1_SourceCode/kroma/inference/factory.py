@@ -18,14 +18,12 @@ from kroma.model_providers.embedding_providers import HFEmbeddingProvider, STEmb
 from kroma.model_providers.ollama_provider import OllamaProvider, resolve_ollama_url
 from kroma.utils.env import get_env
 
-# Registry of available chat-completion backends (local Ollama is default)
 CHAT_BACKENDS: Dict[str, Type] = {
     "ollama": OllamaProvider,
     "openai": OpenAIProvider,
     "togetherai": TogetherProvider,
 }
 
-# Registry of available embedding backends
 EMBED_BACKENDS: Dict[str, Type] = {
     "huggingface": HFEmbeddingProvider,
     "sentence-transformers": STEmbeddingProvider,
@@ -33,12 +31,12 @@ EMBED_BACKENDS: Dict[str, Type] = {
 
 
 def register_chat_backend(name: str, provider_cls: Type) -> None:
-    """Register a chat backend plugin."""
+    """Register a chat backend."""
     CHAT_BACKENDS[name] = provider_cls
 
 
 def register_embedding_backend(name: str, provider_cls: Type) -> None:
-    """Register an embedding backend plugin."""
+    """Register an embedding backend."""
     EMBED_BACKENDS[name] = provider_cls
 
 
@@ -52,7 +50,7 @@ def create_inference_model(
     timeout: int = DEFAULT_OLLAMA_TIMEOUT,
     host_url: Optional[str] = None,
 ) -> BaseModel:
-    """Instantiate a ChatProvider and wrap it in BaseModel."""
+    """Create a chat provider wrapped in BaseModel."""
     ProviderCls = CHAT_BACKENDS.get(backend)
     if ProviderCls is None:
         raise ValueError(f"unsupported chat backend: {backend}")
@@ -109,7 +107,7 @@ def create_embedding_model(
     local_files_only: Optional[bool] = None,
     cache_dir: Optional[str] = None,
 ) -> BaseEmbeddingModel:
-    """Instantiate an EmbeddingProvider and wrap it in BaseEmbeddingModel."""
+    """Create an embedding provider wrapped in BaseEmbeddingModel."""
     ProviderCls = EMBED_BACKENDS.get(backend)
     if ProviderCls is None:
         raise ValueError(f"unsupported embedding backend: {backend}")
@@ -130,7 +128,7 @@ def generate_response(
     include_tokens: bool = False,
     **kwargs,
 ):
-    """Convenience wrapper: spins up a chat model and returns its generated reply."""
+    """Create a chat model and generate one reply."""
     model = create_inference_model(chat_backend, model_name)
     return model.generate(
         system_prompt=system_prompt,

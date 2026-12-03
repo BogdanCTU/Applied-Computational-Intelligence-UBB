@@ -7,12 +7,7 @@ from kroma.paths import checkpoints_dir, predictions_dir, resolve_project_path
 
 
 def load_config(filepath: str | Path) -> Any:
-    """
-    Load configuration from a JSON or JSONL file. Returns:
-      - dict for .json
-      - dict for single-line .jsonl
-      - list of dicts for multi-line .jsonl
-    """
+    """Load a JSON or JSONL config file."""
     path = resolve_project_path(filepath)
     if not path.exists():
         raise FileNotFoundError(f"Config file not found: {path}")
@@ -27,11 +22,7 @@ def load_config(filepath: str | Path) -> Any:
 
 
 def load_cache(filepath: str | Path, key_field: str = "concept_code") -> Dict[str, Dict[str, List[Any]]]:
-    """
-    Load a JSONL cache file, merging entries by the given key_field.
-    Each entry should have lists under 'parents', 'children', 'synonyms', 'labels'.
-    Returns a dict mapping key -> merged record with lists.
-    """
+    """Load a JSONL cache file and merge entries by key_field."""
     cache: Dict[str, Dict[str, Set[Any]]] = {}
     path = resolve_project_path(filepath)
     if not path.exists():
@@ -69,7 +60,7 @@ def get_predicted_pairs_and_file(
     run_id: str = None,
     checkpoint_key: str = None,
 ) -> Tuple[Set[Tuple[str, str]], List[Dict], TextIO]:
-    """Open checkpoint/prediction JSONL file under 4_TemporalCache/checkpoints/ or 5_Build/predictions/."""
+    """Load existing predictions from a JSONL file and open it for appending."""
     mode = "baseline" if baseline else "results"
     safe_agent = (agent_name or "ensemble").replace("/", "-").replace(":", "-")
 

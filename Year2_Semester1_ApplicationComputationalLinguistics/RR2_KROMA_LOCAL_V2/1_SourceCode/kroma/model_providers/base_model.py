@@ -18,11 +18,7 @@ from kroma.config.constants import (
 from kroma.decorators import retry
 
 class BaseModel:
-    """
-    Wraps a ChatProvider (OpenAI, Together, etc.) to provide:
-      - generate(...)
-      - built‑in token accounting and (optional) truncation
-    """
+    """Wraps a ChatProvider with retries, token counting, and optional truncation."""
 
     def __init__(
         self,
@@ -33,7 +29,7 @@ class BaseModel:
         self.provider = provider
         self.args = args
         self.metadata = metadata
-        self.stats = APIStats()  # your existing stats class
+        self.stats = APIStats()
 
     def generate(
         self,
@@ -45,31 +41,22 @@ class BaseModel:
         response_format: Any = None,
         truncate: bool = True,
     ) -> Any:
-        """
-        Build messages, optionally truncate, call the provider,
-        update costs, and return either (msg, in_t, out_t) or msg only.
-        """
-        # 1. construct message list
+        """Send prompts to the chat provider and return the reply (and token counts if requested)."""
         messages: List[Dict[str,str]] = [
             {"role": "system", "content": system_prompt},
             {"role": "user",   "content": prompt},
         ]
 
-        # 2. truncate if needed
         if truncate:
             messages = self._truncate_conversation(messages)
 
-        # 3. pick config
         temp = temperature if temperature is not None else self.args.temperature
         mtok = max_tokens if max_tokens is not None else self.args.max_tokens
 
-        # 4. send to provider, retrying transient API failures
         raw = self._complete(messages, temp, mtok, response_format)
 
-        # 5. parse response
         msg, in_tok, out_tok = self.provider.parse_response(raw, include_tokens)
 
-        # 6. update stats (if we know tokens)
         if include_tokens and in_tok is not None and out_tok is not None:
             cost = (
                 in_tok  * self.metadata.cost_per_input_token +
@@ -94,11 +81,7 @@ class BaseModel:
         )
 
     def _truncate_conversation(self, messages: List[Dict[str,str]]) -> List[Dict[str,str]]:
-        """
-        Keep the system prompt plus as many most recent messages
-        as fit under TOTAL_TOKENS_LIMIT - max_tokens.
-        """
-        # quick token estimate (1 token ~4 chars)
+        """Keep the system prompt and the latest messages that fit the token limit."""
         def est_tokens(text: str) -> int:
             return len(text) // CHARS_PER_TOKEN
 
@@ -106,7 +89,6 @@ class BaseModel:
         used = est_tokens(messages[0]["content"])
         allowed = TOTAL_TOKENS_LIMIT - self.args.max_tokens
 
-        # walk from the end backwards
         for msg in reversed(messages[1:]):
             tok = est_tokens(msg["content"])
             if used + tok <= allowed:
@@ -114,7 +96,6 @@ class BaseModel:
                 used += tok
         keep.reverse()
         if len(keep) < len(messages):
-            # insert a notice
             keep.insert(1, {
                 "role": "system",
                 "content": "⚠️ previous messages truncated due to length."
@@ -122,10 +103,7 @@ class BaseModel:
         return keep
 
 class BaseEmbeddingModel:
-    """
-    Wraps any EmbeddingProvider (HF, Ollama, etc.) to expose a
-    simple .encode(...) method.
-    """
+    """Wraps an EmbeddingProvider with a simple encode() method."""
 
     def __init__(
         self,
@@ -136,7 +114,5 @@ class BaseEmbeddingModel:
         self.args = args
 
     def encode(self, texts: List[str]) -> List[List[float]]:
-        """
-        Returns a list of embedding vectors, one per input string.
-        """
+        """Return one embedding vector per input string."""
         return self.provider.embed(texts)

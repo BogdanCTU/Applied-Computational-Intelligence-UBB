@@ -1,9 +1,4 @@
-"""Portable project-root path resolution for KROMA Local.
-
-All paths resolve relative to the repository root (containing 1_SourceCode/,
-2_Database/, 3_Tests/, 4_TemporalCache/, 5_Build/) or KROMA_ROOT if set,
-making execution independent of the caller's current working directory.
-"""
+"""Helper functions to find project folders from any working directory."""
 
 from pathlib import Path
 import os
@@ -13,7 +8,6 @@ def get_project_root() -> Path:
     env_root = os.environ.get("KROMA_ROOT")
     if env_root:
         return Path(env_root).expanduser().resolve()
-    # This file lives at <PROJECT_ROOT>/1_SourceCode/kroma/paths.py
     return Path(__file__).resolve().parents[2]
 
 
@@ -106,7 +100,7 @@ def metrics_dir() -> Path:
 
 
 def resolve_project_path(raw_path: str | Path) -> Path:
-    """Resolve a path relative to project root if not already absolute."""
+    """Turn a relative path into an absolute path under the project root."""
     path = Path(raw_path)
     if path.is_absolute():
         return path

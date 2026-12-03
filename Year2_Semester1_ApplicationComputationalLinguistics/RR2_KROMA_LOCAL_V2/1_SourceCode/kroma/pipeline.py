@@ -1,10 +1,4 @@
-"""Ontology matching run.
-
-MatchingRun preserves the original KROMA 4-stage pipeline:
-prepare (load, graph init, offline refinement, SciBERT+Node2Vec VectorStore) ->
-score_pairs (few-shot + context + RAG + LLM inference + online refinement + periodic snapshots) ->
-finish (final offline refinement, metrics, provenance, immutable 5_Build artifacts).
-"""
+"""Main ontology matching pipeline: prepare, score pairs, and save results."""
 
 import hashlib
 import json
@@ -62,7 +56,7 @@ from kroma.utils.file import load_cache, load_config
 
 
 class MatchingRun:
-    """One KROMA evaluation over a configured dataset and local model."""
+    """Runs one ontology matching experiment on a dataset and model."""
 
     def __init__(self, args, listener=None, progress_callback: Optional[Callable[[Dict[str, Any]], None]] = None):
         self.args = args
@@ -203,7 +197,6 @@ class MatchingRun:
         counts = confusion_counts(self.y_true, self.y_pred)
         mode = "baseline" if getattr(self.args, "baseline", False) else "results"
 
-        # Copy checkpointed predictions to immutable 5_Build/predictions/ artifact
         pred_dest = predictions_dir() / mode / self.task_key / f"{self.run_id}.jsonl"
         self.predictions.copy_to_build(pred_dest)
         self.predictions.close()
@@ -322,7 +315,6 @@ class MatchingRun:
         else:
             self.query_opts = list(self.dataset_cfg.get("default_query_options", ["ontology"]))
 
-        # Ablation and threshold configuration
         if getattr(self.args, "no_knowledge_retrieval", False):
             self.enable_knowledge_retrieval = False
         else:
@@ -372,7 +364,7 @@ class MatchingRun:
                 self.dictionary[key] = {}
 
     def _verify_models(self) -> None:
-        """Verify local Ollama models enforce strict <= 4B parameter limit."""
+        """Check that the selected Ollama model has at most 4B parameters."""
         if self.agent_type == "ollama" and not self.args.debate:
             info = verify_eligible_model(self.agent_name, base_url=self.ollama_url)
             self.model_metadata = info.to_dict()
@@ -570,12 +562,7 @@ class MatchingRun:
         return text, combined
 
     def _replay_checkpoint_refinement(self) -> None:
-        """Reconstruct online-refinement state before resuming a checkpoint.
-
-        Checkpoints store per-pair accepted decisions rather than a mutable graph.
-        Replaying only accepted rows makes a resumed run follow the same graph
-        transition sequence as an uninterrupted run without inventing new edges.
-        """
+        """Replay accepted decisions from an existing checkpoint before resuming."""
         if not self.enable_refinement:
             return
         for row in self.predictions.rows:

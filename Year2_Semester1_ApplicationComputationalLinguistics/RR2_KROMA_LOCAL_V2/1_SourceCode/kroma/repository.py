@@ -1,4 +1,4 @@
-"""Writers for prediction JSONL files, checkpoints, and expert-review CSV files."""
+"""Reads and writes prediction JSONL files and expert-review CSV files."""
 
 import csv
 import json
@@ -11,7 +11,7 @@ from kroma.utils.file import get_predicted_pairs_and_file
 
 
 class PredictionRepository:
-    """Append-only store of predicted alignment rows (checkpointed + persistent output)."""
+    """Stores predicted pairs in a JSONL file and exports final results."""
 
     def __init__(self, task_key, method_name, agent_name, **flags):
         self.keys, self.rows, self._handle = get_predicted_pairs_and_file(
@@ -38,7 +38,7 @@ class PredictionRepository:
         self.rows.append(row)
 
     def copy_to_build(self, dest_path: Path) -> Path:
-        """Persist a clean immutable copy of checkpointed rows into 5_Build/predictions/."""
+        """Copy the checkpoint file into 5_Build/predictions/."""
         dest_path.parent.mkdir(parents=True, exist_ok=True)
         with dest_path.open("w", encoding="utf-8") as handle:
             for row in self.rows:
@@ -55,7 +55,7 @@ class PredictionRepository:
 
 
 class ReviewRepository:
-    """CSV of pairs sent to an expert after online refinement or uncertain decisions."""
+    """Writes pairs that need expert review to a CSV file."""
 
     def __init__(self, subtask: str, mode: str = "baseline", run_id: Optional[str] = None):
         review_dir = reviews_dir() / mode / subtask

@@ -1,4 +1,4 @@
-"""Lightweight localhost HTTP server for the KROMA Local academic GUI."""
+"""Local HTTP server for the KROMA Local web GUI."""
 
 import argparse
 import csv
@@ -63,7 +63,7 @@ def _count_jsonl_lines(path: Path) -> int:
 
 
 def list_available_datasets() -> list[Dict[str, Any]]:
-    """Inspect configured datasets, concept counts, pair counts, and local resources."""
+    """Return info about configured datasets, concept counts, and local files."""
     ds_dir = configs_dir() / "datasets"
     dict_map = load_config(configs_dir() / "dictionary.json")
     items = []
@@ -119,7 +119,7 @@ def list_available_datasets() -> list[Dict[str, Any]]:
 
 
 class GuiRunManager:
-    """Thread-safe coordinator executing real MatchingRun jobs in the background."""
+    """Runs one MatchingRun job at a time in a background thread."""
 
     def __init__(self, ollama_url: str = DEFAULT_OLLAMA_URL):
         self.ollama_url = ollama_url

@@ -1,12 +1,8 @@
-"""In-process listener for token counts and refinement timings."""
+"""Tracks token counts, API calls, and refinement timings during a run."""
 
 
 class MetricsListener:
-    """Collects API counters and refinement timings for one run.
-
-    This is a local observer for the matching loop. It does not record
-    conversation traces.
-    """
+    """Collects API usage and timing stats for one matching run."""
 
     def __init__(self):
         self.api = {

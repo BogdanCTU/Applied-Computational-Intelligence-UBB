@@ -1,4 +1,4 @@
-"""Integration tests for full MatchingRun order, ablations, debate, resume, and strict offline execution."""
+"""Integration tests for MatchingRun, ablations, debate, resume, and offline mode."""
 
 from pathlib import Path
 import socket
@@ -26,7 +26,7 @@ class _FakeChatModel:
 
     def generate(self, system_prompt, prompt, include_tokens=True, truncate=False):
         self.calls += 1
-        # Deterministic reply based on presence of matching pair concepts
+        # Return Yes/No based on the pair concepts in the prompt
         is_match = (
             ("cardiac" in prompt and "myocardium" in prompt)
             or ("cerebrum" in prompt and "telencephalon" in prompt)
@@ -75,7 +75,7 @@ def _make_args(**overrides):
 
 @pytest.fixture(autouse=True)
 def _isolate_cache_and_build(monkeypatch, tmp_path):
-    """Prevent mocked tests from writing fake embeddings or results into workspace dirs."""
+    """Redirect cache and build folders to a temp dir during tests."""
     monkeypatch.setattr("kroma.paths.embeddings_cache_dir", lambda: tmp_path / "embeddings")
     monkeypatch.setattr("kroma.paths.checkpoints_dir", lambda: tmp_path / "checkpoints")
     monkeypatch.setattr("kroma.paths.results_dir", lambda: tmp_path / "results")
@@ -93,7 +93,7 @@ def _isolate_cache_and_build(monkeypatch, tmp_path):
 
 
 def test_matching_run_pipeline_order_and_offline_isolation(monkeypatch):
-    # Block all non-localhost TCP connections to verify strict offline execution
+    # Block non-localhost network calls to test offline mode
     real_create_conn = socket.create_connection
 
     def guarded_connection(address, *args, **kwargs):
@@ -139,7 +139,7 @@ def test_matching_run_ablations_and_debate_mode(monkeypatch):
     )
     monkeypatch.setattr("kroma.agents.factory.create_inference_model", lambda *a, **kw: _FakeChatModel())
 
-    # No knowledge retrieval & no refinement ablation
+    # Test without knowledge retrieval and without refinement
     ablation = MatchingRun(
         _make_args(no_knowledge_retrieval=True, no_refinement=True, max_pairs=2)
     ).execute()
@@ -148,7 +148,7 @@ def test_matching_run_ablations_and_debate_mode(monkeypatch):
     assert ablation["timings"]["offline_refinement"] == 0.0
     assert ablation["timings"]["online_refinement"] == 0.0
 
-    # Debate mode (2 agents x 3 rounds x 2 pairs = 12 LLM calls)
+    # Test debate mode (2 agents x 3 rounds x 2 pairs = 12 calls)
     debate_out = MatchingRun(
         _make_args(
             method_config="kroma_scibert_demo_small_debate_2A_3R",
