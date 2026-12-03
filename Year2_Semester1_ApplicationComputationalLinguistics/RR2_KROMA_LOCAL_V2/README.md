@@ -1,6 +1,6 @@
-# KROMA Local — Faithful Local Adaptation Using Ollama
+# KROMA Local — Local Adaptation Using Ollama
 
-A faithful, fully offline-capable local adaptation of **KROMA: Ontology Matching with Knowledge Retrieval and Large Language Models** (ISWC 2025), replacing hosted cloud LLM APIs with verified local Ollama inference (`<= 4B` parameters).
+Local adaptation of **KROMA: Ontology Matching with Knowledge Retrieval and Large Language Models** (ISWC 2025), replacing hosted cloud LLM APIs with verified local Ollama inference (`<= 4B` parameters).
 
 ## Scientific Attribution
 
