@@ -1,0 +1,97 @@
+### Example 1 (Successful Retrieval)
+
+**Query ID:** 22
+**Query Text:** I am interested in hidden-line and hidden-surface algorithms for cylinders, toroids, spheres, and cones. This is a rather specialized topic in computer graphics.
+
+**Query Processing:**
+- Original terms: ['i', 'am', 'interested', 'in', 'hidden', 'line', 'and', 'hidden', 'surface', 'algorithms', 'for', 'cylinders', 'toroids', 'spheres', 'and', 'cones', 'this', 'is', 'a', 'rather', 'specialized', 'topic', 'in', 'computer', 'graphics']
+- After preprocessing: ['hidden', 'line', 'hidden', 'surface', 'algorithms', 'cylinders', 'toroids', 'spheres', 'cones', 'specialized', 'topic', 'computer', 'graphics']
+- Terms used for retrieval: ['hidden', 'line', 'hidden', 'surface', 'algorithms', 'cylinders', 'spheres', 'cones', 'specialized', 'topic', 'computer', 'graphics']
+- Terms not found in the index: ['toroids']
+
+**Relevance Information:**
+- Number of relevant documents: 17
+- Relevant document IDs: [2369, 2384, 2441, 2473, 2564, 2637, 2638, 2678, 2692, 2751, 2760, 2761, 2827, 2828, 2829, 3116, 3149]
+
+**Retrieval Results:**
+- Total matching documents: 875
+
+**Top 3 Retrieved Documents:**
+| Rank | Document ID | Score | Relevance | Title |
+|---|---|---|---|---|
+| 1 | 2678 | 0.3417 | Relevant | Visible Surface Plotting Program [J6] (Algorithm A475) |
+| 2 | 2473 | 0.3360 | Relevant | Hidden-Line Plotting Program (Algorithm R420) |
+| 3 | 2384 | 0.3286 | Relevant | Hidden-Line Plotting Program [J6] (Algorithm A420) |
+
+**Top 10 Retrieved Documents:**
+| Rank | Document ID | Score | Relevance | Title |
+|---|---|---|---|---|
+| 1 | 2678 | 0.3417 | Relevant | Visible Surface Plotting Program [J6] (Algorithm A475) |
+| 2 | 2473 | 0.3360 | Relevant | Hidden-Line Plotting Program (Algorithm R420) |
+| 3 | 2384 | 0.3286 | Relevant | Hidden-Line Plotting Program [J6] (Algorithm A420) |
+| 4 | 2564 | 0.2572 | Relevant | Hidden-Line Plotting Program (Algorithm R420) |
+| 5 | 2637 | 0.2572 | Relevant | Hidden-Line Plotting Program (Algorithm R420) |
+| 6 | 2441 | 0.2527 | Relevant | Hidden-Line Plotting Program (Algorithm R420) |
+| 7 | 2638 | 0.2490 | Relevant | Hidden-Line Plotting Program (Algorithm R420) |
+| 8 | 2751 | 0.2282 | Relevant | Illumination for Computer Generated Pictures |
+| 9 | 266 | 0.2112 | Non-relevant | Fitting Spheres by the Method of Least Squares |
+| 10 | 2369 | 0.1824 | Relevant | Hidden Lines Elimination for a Rotating Object |
+
+**Evaluation Metrics:**
+- P@3: 1.0000 (3/3)
+- P@10: 0.9000 (9/10)
+- R-precision: 0.7059 (12/17)
+- Query time: 0.5745 ms
+
+**Remarks:**
+Query 22 performs strongly because 9 of the top 10 retrieved documents (including 3 of the top 3) are relevant, sharing specific technical terms such as hidden, line, surface, computer, graphics. The single non-relevant item in the top 10 (Doc 266: 'Fitting Spheres by the Method of Least Squares') ranks high because it matches query term(s) ['spheres'] in a different mathematical context. Although the term(s) ['toroids'] do not appear in the collection vocabulary, the remaining 12 indexed terms provide a clear signal.
+
+================================================================================
+
+### Example 2 (Retrieval Limitation)
+
+**Query ID:** 62
+**Query Text:** Results relating parallel complexity theory (both for PRAM's and uniform circuits).
+
+**Query Processing:**
+- Original terms: ['results', 'relating', 'parallel', 'complexity', 'theory', 'both', 'for', 'pram', 's', 'and', 'uniform', 'circuits']
+- After preprocessing: ['results', 'relating', 'parallel', 'complexity', 'theory', 'pram', 'uniform', 'circuits']
+- Terms used for retrieval: ['results', 'relating', 'parallel', 'complexity', 'theory', 'uniform', 'circuits']
+- Terms not found in the index: ['pram']
+
+**Relevance Information:**
+- Number of relevant documents: 8
+- Relevant document IDs: [950, 1601, 1811, 2289, 2664, 2714, 3075, 3156]
+
+**Retrieval Results:**
+- Total matching documents: 446
+
+**Top 3 Retrieved Documents:**
+| Rank | Document ID | Score | Relevance | Title |
+|---|---|---|---|---|
+| 1 | 1961 | 0.2979 | Non-relevant | An Efficient Search Algorithm to Find the Elementary Circuits of a Graph |
+| 2 | 2430 | 0.2129 | Non-relevant | The Elementary Circuits of a Graph [H] (Algorithm A459) |
+| 3 | 2790 | 0.2037 | Non-relevant | The Elementary Circuits of a Graph (Algorithm R459) |
+
+**Top 10 Retrieved Documents:**
+| Rank | Document ID | Score | Relevance | Title |
+|---|---|---|---|---|
+| 1 | 1961 | 0.2979 | Non-relevant | An Efficient Search Algorithm to Find the Elementary Circuits of a Graph |
+| 2 | 2430 | 0.2129 | Non-relevant | The Elementary Circuits of a Graph [H] (Algorithm A459) |
+| 3 | 2790 | 0.2037 | Non-relevant | The Elementary Circuits of a Graph (Algorithm R459) |
+| 4 | 2975 | 0.1807 | Non-relevant | Remark on Uniform Insertion in Structured Data Structures |
+| 5 | 1424 | 0.1760 | Non-relevant | Automatic Analysis of Electronic Digital Circuits Using List Processing |
+| 6 | 2932 | 0.1734 | Non-relevant | Complexity of Computations |
+| 7 | 1368 | 0.1682 | Non-relevant | Systematic Generation of Hamiltonian Circuits |
+| 8 | 1648 | 0.1527 | Non-relevant | Uniform Random (Algorithm 294 [G5]) |
+| 9 | 2333 | 0.1506 | Non-relevant | Random Vectors Uniform is Solid Angle (Algorithm R381) |
+| 10 | 3007 | 0.1479 | Non-relevant | Complexity of Computations (Corrigendum) |
+
+**Evaluation Metrics:**
+- P@3: 0.0000 (0/3)
+- P@10: 0.0000 (0/10)
+- R-precision: 0.0000 (0/8)
+- Query time: 0.2589 ms
+
+**Remarks:**
+Query 62 misses important domain terminology because ['pram'] is not in the collection vocabulary. Meanwhile, non-relevant documents such as Doc 1961 ('An Efficient Search Algorithm to Find the Elementary Circuits of a Graph') score highly because they repeat general or ambiguous query words like ['relating', 'complexity', 'theory', 'circuits'] in a different topic. Because keyword TF-IDF has no stemming or semantic understanding, relevant papers such as Doc 950 ('Parallel Methods for Integrating Ordinary Differential Equations', sharing only ['results', 'parallel']) rank outside the top 10.
