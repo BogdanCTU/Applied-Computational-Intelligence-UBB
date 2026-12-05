@@ -29,7 +29,7 @@ Top 10 Retrieved Documents:
 | 9 | 266 | 0.2112 | Non-relevant | Fitting Spheres by the Method of Least Squares |
 | 10 | 2369 | 0.1824 | Relevant | Hidden Lines Elimination for a Rotating Object |
 
-P@3: 1.0000 (3/3) | P@10: 0.9000 (9/10) | R-precision: 0.7059 (12/17) | Time: 0.5739 ms
+P@3: 1.0000 (3/3) | P@10: 0.9000 (9/10) | R-precision: 0.7059 (12/17) | Time: 0.6694 ms
 Remarks: Query 22 finds 9 relevant documents in the top 10 (3 in the top 3) because relevant papers share exact terms like hidden, line, surface, computer. Only Doc 266 in the top 10 is non-relevant because it matches 'spheres' in another topic.
 
 ### Example 2 (Retrieval Limitation)
@@ -63,5 +63,5 @@ Top 10 Retrieved Documents:
 | 9 | 2333 | 0.1506 | Non-relevant | Random Vectors Uniform is Solid Angle (Algorithm R381) |
 | 10 | 3007 | 0.1479 | Non-relevant | Complexity of Computations (Corrigendum) |
 
-P@3: 0.0000 (0/3) | P@10: 0.0000 (0/10) | R-precision: 0.0000 (0/8) | Time: 0.2663 ms
+P@3: 0.0000 (0/3) | P@10: 0.0000 (0/10) | R-precision: 0.0000 (0/8) | Time: 0.2735 ms
 Remarks: Query 62 fails to place any relevant paper in the top 10 because 'pram' is missing from the index and general words like relating, complexity, theory, circuits match unrelated documents such as Doc 1961. Without stemming or synonyms, relevant papers like Doc 950 (sharing only results, parallel) receive lower scores.
