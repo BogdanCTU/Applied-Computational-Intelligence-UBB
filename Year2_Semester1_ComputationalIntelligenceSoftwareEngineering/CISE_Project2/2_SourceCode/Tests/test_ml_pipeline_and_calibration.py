@@ -6,9 +6,12 @@ import numpy as np
 
 from bug_detector.config import AppConfig
 from bug_detector.ml import (
+    apply_binary_decision,
     apply_three_way_decision,
     build_repository_splits,
+    calibrate_binary_threshold,
     calibrate_three_way_thresholds,
+    compute_binary_metrics_with_ci,
     load_model_bundle,
     save_model_bundle,
     train_random_forest_with_cv,
@@ -25,6 +28,22 @@ def test_three_way_threshold_calibration_and_decisions() -> None:
     assert apply_three_way_decision(0.05, res.threshold_low, res.threshold_high)[0] == "CLEAN"
     assert apply_three_way_decision(0.95, res.threshold_low, res.threshold_high)[0] == "BUG"
     assert apply_three_way_decision(res.threshold_center, res.threshold_low, res.threshold_high)[0] == "UNCERTAIN"
+
+
+def test_binary_threshold_calibration_and_metrics_with_ci() -> None:
+    y = np.array([0, 0, 0, 0, 0, 1, 1, 1, 1, 1] * 4)
+    p = np.array([0.05, 0.12, 0.20, 0.38, 0.42, 0.58, 0.65, 0.80, 0.90, 0.96] * 4)
+    res = calibrate_binary_threshold(y, p, target_precision=0.75, min_recall=0.25)
+    assert 0.20 <= res.decision_threshold <= 0.90
+    assert res.oof_precision >= 0.75
+    v_bug, c_bug = apply_binary_decision(0.95, res.decision_threshold)
+    v_cln, c_cln = apply_binary_decision(0.05, res.decision_threshold)
+    assert v_bug == "BUG" and 0.0 <= c_bug <= 1.0
+    assert v_cln == "CLEAN" and 0.0 <= c_cln <= 1.0
+    m = compute_binary_metrics_with_ci(y, p, res.decision_threshold, n_bootstrap=50)
+    assert m["coverage"] == 1.0
+    assert m["uncertain_count"] == 0
+    assert m["confidence_intervals_95"]["precision"] is not None
 
 
 def test_random_forest_training_and_bundle_reload_parity(temp_config: AppConfig) -> None:

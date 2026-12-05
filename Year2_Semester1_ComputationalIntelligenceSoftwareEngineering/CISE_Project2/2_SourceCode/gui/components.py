@@ -50,6 +50,8 @@ def format_metrics_table(metrics: dict[str, Any]) -> pd.DataFrame:
         ("repository_count", "Repositories"),
         ("bug_count", "BUG (1)"),
         ("clean_count", "CLEAN (0)"),
+        ("decision_threshold", "Decision Threshold"),
+        ("coverage", "Coverage"),
         ("accuracy", "Accuracy"),
         ("precision", "Precision"),
         ("recall", "Recall"),
@@ -60,9 +62,7 @@ def format_metrics_table(metrics: dict[str, Any]) -> pd.DataFrame:
         ("roc_auc", "ROC-AUC"),
         ("pr_auc", "PR-AUC"),
         ("brier_score", "Brier Score"),
-        ("uncertain_rate", "Uncertain Rate"),
-        ("selective_f1", "Selective F1"),
-        ("selective_fpr", "Selective FPR"),
+        ("ece", "ECE"),
     ]
     rows = [{"Metric": label, "Value": metrics.get(k)} for k, label in keys if k in metrics]
     return pd.DataFrame(rows)

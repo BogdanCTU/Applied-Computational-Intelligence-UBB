@@ -12,6 +12,11 @@ from typing import Any
 
 import requests
 
+from bug_detector.collection.filters import (
+    classify_diff_defect_category,
+    is_test_or_generated_method,
+    strip_comments_and_attributes_body,
+)
 from bug_detector.collection.inferredbugs_ingestor import _build_feature_payload
 from bug_detector.collection.models import DatasetSampleRecord, ExclusionRecord
 from bug_detector.config.settings import AppConfig, load_config
@@ -196,6 +201,8 @@ class GitHubBugFixCollector:
         max_pairs_per_repo: int | None = None,
         exclude_repo_ids: set[str] | None = None,
         exclude_short_names: set[str] | None = None,
+        include_repo_ids: set[str] | None = None,
+        strict_v6_validation: bool = False,
         resume: bool = False,
         dataset_version: str | None = None,
         roslyn_client: RoslynPreprocessorClient | None = None,
@@ -214,6 +221,8 @@ class GitHubBugFixCollector:
             exclude_repo_ids=exclude_repo_ids,
             exclude_short_names=exclude_short_names,
         )
+        if include_repo_ids is not None:
+            candidates = [c for c in candidates if c[0] in include_repo_ids]
         selected = [c for c in candidates if c[0] not in completed][:repo_limit]
         logger.info("Mining GitHub bug-fix pairs from %d local repository mirrors", len(selected))
 
@@ -301,7 +310,8 @@ class GitHubBugFixCollector:
                         status, fpath = fparts[0], fparts[-1]
                         all_changed_count += 1
                         if status == "M" and fpath.endswith(".cs") and not _TEST_OR_GEN_PATH_RE.search(fpath):
-                            changed_cs.append(fpath)
+                            if not strict_v6_validation or not is_test_or_generated_method(fpath, ""):
+                                changed_cs.append(fpath)
 
                     if not changed_cs or len(changed_cs) > cfg_c.github_max_changed_files or all_changed_count > 6:
                         exclusions.append(
@@ -382,6 +392,52 @@ class GitHubBugFixCollector:
                                 )
                                 continue
 
+                            if strict_v6_validation:
+                                if is_test_or_generated_method(rel_path, mb.raw_source) or is_test_or_generated_method(rel_path, ma.raw_source):
+                                    exclusions.append(
+                                        ExclusionRecord(
+                                            source_origin="github_bugfix",
+                                            repository_id=repo_id,
+                                            external_ref=sha[:12],
+                                            file_path=rel_path,
+                                            method_name=mb.method_name,
+                                            exclusion_reason="test_or_nonprod_file",
+                                        )
+                                    )
+                                    continue
+                                if strip_comments_and_attributes_body(mb.raw_source) == strip_comments_and_attributes_body(ma.raw_source):
+                                    exclusions.append(
+                                        ExclusionRecord(
+                                            source_origin="github_bugfix",
+                                            repository_id=repo_id,
+                                            external_ref=sha[:12],
+                                            file_path=rel_path,
+                                            method_name=mb.method_name,
+                                            exclusion_reason="identical_body_after_strip",
+                                        )
+                                    )
+                                    continue
+                                if re.search(r"\b(?:add\s+support|wip|sample|example|demo)\b", subject, re.I) and not re.search(
+                                    r"\b(?:bug|null|crash|regression|exception|race|deadlock|leak|nre|fix(?:es|ed)?\s+#?\d+)\b",
+                                    subject,
+                                    re.I,
+                                ):
+                                    exclusions.append(
+                                        ExclusionRecord(
+                                            source_origin="github_bugfix",
+                                            repository_id=repo_id,
+                                            external_ref=sha[:12],
+                                            file_path=rel_path,
+                                            method_name=mb.method_name,
+                                            exclusion_reason="weak_commit_signal",
+                                            details=subject[:120],
+                                        )
+                                    )
+                                    continue
+                                pair_bug_type, _ = classify_diff_defect_category(subject, mb.raw_source, ma.raw_source)
+                            else:
+                                pair_bug_type = bug_type
+
                             b_loc = mb.structural_metrics.get("struct_logical_loc", 0)
                             b_stmts = mb.structural_metrics.get("struct_statement_count", 0)
                             if b_loc < 4 or b_stmts < 2:
@@ -433,7 +489,7 @@ class GitHubBugFixCollector:
                                     label=1,
                                     label_source="github_bugfix_commit",
                                     verification_status="commit_verified_bugfix",
-                                    bug_type=bug_type,
+                                    bug_type=pair_bug_type,
                                     bug_fix_reference=bug_fix_ref,
                                     source_hash=sha256_text(mb.normalized_source or mb.raw_source),
                                     collection_timestamp=now_ts,

@@ -280,4 +280,26 @@ public static class AstExtractor
             ["ast_exception_density"] = (tryStmtCount + catchClauseCount + throwStmtOrExprCount) / denom
         };
     }
+
+    public static List<string> ExtractAstPatterns(SyntaxNode methodNode, int maxPatterns = 128)
+    {
+        var patterns = new List<string>();
+        var bodyOrExpr = methodNode is BaseMethodDeclarationSyntax bmd
+            ? ((SyntaxNode?)bmd.Body ?? bmd.ExpressionBody)
+            : methodNode;
+        if (bodyOrExpr == null) return patterns;
+
+        foreach (var node in bodyOrExpr.DescendantNodes())
+        {
+            if (node.Parent == null) continue;
+            string pKind = node.Parent.Kind().ToString();
+            string cKind = node.Kind().ToString();
+            if (cKind is "Block" or "IdentifierName" or "PredefinedType" or "ArgumentList" or "ParameterList")
+                continue;
+            patterns.Add($"{pKind}->{cKind}");
+            if (patterns.Count >= maxPatterns)
+                break;
+        }
+        return patterns;
+    }
 }

@@ -14,6 +14,16 @@ class SyntaxErrorDetail(BaseModel):
     message: str = ""
 
 
+class DeterministicFinding(BaseModel):
+    """Single deterministic Roslyn defect pattern finding with line localization."""
+
+    rule_id: str
+    category: str = ""
+    severity: str = "WARNING"
+    line: int = 1
+    message: str = ""
+
+
 class MethodAnalysis(BaseModel):
     """Roslyn-extracted C# method representation and feature dictionaries."""
 
@@ -34,11 +44,14 @@ class MethodAnalysis(BaseModel):
     structural_hash: str = ""
     tokens_normalized: list[str] = Field(default_factory=list)
     api_calls: list[str] = Field(default_factory=list)
+    ast_patterns: list[str] = Field(default_factory=list)
     lexical_metrics: dict[str, float] = Field(default_factory=dict)
     ast_metrics: dict[str, float] = Field(default_factory=dict)
     cfg_metrics: dict[str, float] = Field(default_factory=dict)
     dfg_metrics: dict[str, float] = Field(default_factory=dict)
     structural_metrics: dict[str, float] = Field(default_factory=dict)
+    defect_pattern_metrics: dict[str, float] = Field(default_factory=dict)
+    deterministic_findings: list[DeterministicFinding] = Field(default_factory=list)
     extraction_warnings: list[str] = Field(default_factory=list)
 
 

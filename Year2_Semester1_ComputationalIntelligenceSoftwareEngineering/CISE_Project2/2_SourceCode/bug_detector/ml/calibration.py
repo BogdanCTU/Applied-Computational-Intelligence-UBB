@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from typing import Literal
+from dataclasses import dataclass, field
+from typing import Any, Literal
 
 import numpy as np
-from sklearn.metrics import brier_score_loss, f1_score
+from sklearn.metrics import accuracy_score, brier_score_loss, f1_score, precision_score, recall_score
 
 
 @dataclass(frozen=True)
@@ -137,3 +137,159 @@ def apply_three_way_decision(
     if probability < threshold_low:
         return "CLEAN", "confident_clean"
     return "UNCERTAIN", f"within_uncertainty_band_[{threshold_low:.3f}, {threshold_high:.3f}]"
+
+
+@dataclass(frozen=True)
+class BinaryThresholdCalibrationResult:
+    """Validation-calibrated binary decision threshold and precision/coverage diagnostics."""
+
+    decision_threshold: float
+    calibration_method: str
+    target_precision: float
+    min_recall: float
+    oof_precision: float
+    oof_recall: float
+    oof_accuracy: float
+    oof_f1: float
+    oof_specificity: float
+    oof_fpr: float
+    oof_brier: float
+    oof_ece: float
+    target_precision_met: bool
+    threshold_sweep: list[dict[str, Any]] = field(default_factory=list)
+
+
+def compute_ece(y_true: np.ndarray, y_prob: np.ndarray, n_bins: int = 10) -> float:
+    """Compute Expected Calibration Error (ECE) over equal-width probability bins."""
+    y_true = np.asarray(y_true, dtype=float)
+    y_prob = np.asarray(y_prob, dtype=float)
+    if len(y_true) == 0:
+        return 0.0
+    edges = np.linspace(0.0, 1.0, n_bins + 1)
+    ece = 0.0
+    n = len(y_true)
+    for i in range(n_bins):
+        lo, hi = edges[i], edges[i + 1]
+        if i == n_bins - 1:
+            mask = (y_prob >= lo) & (y_prob <= hi)
+        else:
+            mask = (y_prob >= lo) & (y_prob < hi)
+        if np.any(mask):
+            acc_bin = float(np.mean(y_true[mask]))
+            conf_bin = float(np.mean(y_prob[mask]))
+            ece += (float(np.sum(mask)) / n) * abs(acc_bin - conf_bin)
+    return round(float(ece), 6)
+
+
+def calibrate_binary_threshold(
+    y_true: np.ndarray,
+    y_prob: np.ndarray,
+    target_precision: float = 0.75,
+    min_recall: float = 0.25,
+    calibration_method: str = "none",
+) -> BinaryThresholdCalibrationResult:
+    """
+    Select a single binary decision threshold strictly from validation OOF probabilities:
+      - Tier 1: thresholds achieving precision >= target_precision and recall >= min_recall -> max accuracy
+        (tie-break: highest F1, then highest precision).
+      - Tier 2 (if Tier 1 empty): thresholds with recall >= 0.20 and specificity >= 0.50 -> max F0.5.
+      - Tier 3 (fallback): maximize balanced accuracy.
+    """
+    y_true = np.asarray(y_true, dtype=int)
+    y_prob = np.asarray(y_prob, dtype=float)
+
+    sweep: list[dict[str, Any]] = []
+    tier1: list[dict[str, Any]] = []
+    tier2: list[dict[str, Any]] = []
+    all_rows: list[dict[str, Any]] = []
+
+    for idx_t, cand in enumerate(np.linspace(0.20, 0.90, 141)):
+        t = round(float(cand), 4)
+        preds = (y_prob >= t).astype(int)
+        tp = int(np.sum((preds == 1) & (y_true == 1)))
+        tn = int(np.sum((preds == 0) & (y_true == 0)))
+        fp = int(np.sum((preds == 1) & (y_true == 0)))
+        fn = int(np.sum((preds == 0) & (y_true == 1)))
+        prec = float(precision_score(y_true, preds, zero_division=0)) if (tp + fp) > 0 else 0.0
+        rec = float(recall_score(y_true, preds, zero_division=0)) if (tp + fn) > 0 else 0.0
+        acc = float(accuracy_score(y_true, preds))
+        f1 = float(f1_score(y_true, preds, zero_division=0))
+        spec = tn / (tn + fp) if (tn + fp) > 0 else 0.0
+        fpr = fp / (fp + tn) if (fp + tn) > 0 else 0.0
+        beta2 = 0.25  # F0.5 weights precision 2x recall
+        f05 = ((1.0 + beta2) * prec * rec / (beta2 * prec + rec)) if (prec + rec) > 0 else 0.0
+        bal_acc = 0.5 * (rec + spec)
+        row = {
+            "threshold": t,
+            "precision": round(prec, 4),
+            "recall": round(rec, 4),
+            "accuracy": round(acc, 4),
+            "f1": round(f1, 4),
+            "f05": round(f05, 4),
+            "specificity": round(spec, 4),
+            "fpr": round(fpr, 4),
+            "balanced_accuracy": round(bal_acc, 4),
+            "tp": tp,
+            "fp": fp,
+            "tn": tn,
+            "fn": fn,
+        }
+        all_rows.append(row)
+        if idx_t % 5 == 0:
+            sweep.append(row)
+        if prec >= target_precision and rec >= min_recall and (tp + fp) >= 5:
+            tier1.append(row)
+        if rec >= 0.20 and spec >= 0.50:
+            tier2.append(row)
+
+    if tier1:
+        chosen = max(tier1, key=lambda r: (r["accuracy"], r["f1"], r["precision"]))
+        target_met = True
+    elif tier2:
+        chosen = max(tier2, key=lambda r: (r["f05"], r["accuracy"], r["precision"]))
+        target_met = False
+    else:
+        chosen = max(all_rows, key=lambda r: (r["balanced_accuracy"], r["f05"]))
+        target_met = False
+
+    brier = (
+        float(brier_score_loss(y_true, y_prob))
+        if len(np.unique(y_true)) >= 2
+        else float(np.mean((y_prob - y_true) ** 2))
+    )
+    ece = compute_ece(y_true, y_prob)
+
+    return BinaryThresholdCalibrationResult(
+        decision_threshold=float(chosen["threshold"]),
+        calibration_method=calibration_method,
+        target_precision=float(target_precision),
+        min_recall=float(min_recall),
+        oof_precision=float(chosen["precision"]),
+        oof_recall=float(chosen["recall"]),
+        oof_accuracy=float(chosen["accuracy"]),
+        oof_f1=float(chosen["f1"]),
+        oof_specificity=float(chosen["specificity"]),
+        oof_fpr=float(chosen["fpr"]),
+        oof_brier=round(brier, 6),
+        oof_ece=ece,
+        target_precision_met=target_met,
+        threshold_sweep=sweep,
+    )
+
+
+def apply_binary_decision(
+    probability: float,
+    decision_threshold: float,
+) -> tuple[Literal["BUG", "CLEAN"], float]:
+    """
+    Map predicted defect probability P(BUG | method) into strictly binary BUG or CLEAN
+    with a threshold-relative decision confidence margin in [0.0, 1.0].
+    Note: confidence reflects normalized distance from decision_threshold, not empirical precision.
+    """
+    p = min(1.0, max(0.0, float(probability)))
+    t = min(0.9999, max(0.0001, float(decision_threshold)))
+    if p >= t:
+        conf = (p - t) / (1.0 - t)
+        return "BUG", round(min(1.0, max(0.0, conf)), 4)
+    conf = (t - p) / t
+    return "CLEAN", round(min(1.0, max(0.0, conf)), 4)

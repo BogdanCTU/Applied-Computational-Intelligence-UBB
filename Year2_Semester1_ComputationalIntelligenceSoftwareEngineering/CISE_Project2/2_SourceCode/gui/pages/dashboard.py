@@ -34,8 +34,7 @@ def render() -> None:
         st.caption(
             f"Algorithm: {active_model['algorithm']} | Experiment: {active_model['experiment_code']} | "
             f"Groups: {', '.join(safe_json_loads(active_model['feature_groups_json'], []))} | "
-            f"Thresholds (low / center / high): {active_model['threshold_low']:.3f} / "
-            f"{active_model['threshold_center']:.3f} / {active_model['threshold_high']:.3f}"
+            f"Binary Decision Threshold: {active_model['threshold_center']:.4f} | Calibration: {active_model['calibration_method']}"
         )
         with repo.db.connect() as conn:
             eval_rows = conn.execute(
@@ -59,9 +58,8 @@ def render() -> None:
                     "Model Version": m["model_version"],
                     "Experiment": m["experiment_code"],
                     "Dataset": m["dataset_version"],
-                    "Low": m["threshold_low"],
-                    "Center": m["threshold_center"],
-                    "High": m["threshold_high"],
+                    "Decision Threshold": m["threshold_center"],
+                    "Calibration": m["calibration_method"],
                     "Active": bool(m["is_active"]),
                     "Created": m["created_at"],
                 }
@@ -84,7 +82,6 @@ def render() -> None:
                     "Methods": r["method_count"],
                     "BUG": r["bug_count"],
                     "CLEAN": r["clean_count"],
-                    "UNCERTAIN": r["uncertain_count"],
                     "Timestamp": r["created_at"],
                 }
                 for r in runs

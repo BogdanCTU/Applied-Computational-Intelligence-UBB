@@ -48,7 +48,8 @@ def load_dataset_records_from_db(dataset_version: str, config: AppConfig | None 
             SELECT s.*, b.raw_source, b.normalized_source,
                    f.semantic_model_available, f.cfg_available, f.dfg_available, f.extraction_failed,
                    f.tokens_json, f.api_calls_json, f.lexical_json, f.ast_json,
-                   f.cfg_json, f.dfg_json, f.structural_json
+                   f.cfg_json, f.dfg_json, f.structural_json,
+                   f.defect_patterns_json, f.ast_patterns_json, f.deterministic_findings_json
             FROM dataset_samples s
             JOIN source_blobs b ON b.source_hash = s.source_hash
             LEFT JOIN feature_extractions f ON f.sample_id = s.sample_id
@@ -73,6 +74,9 @@ def load_dataset_records_from_db(dataset_version: str, config: AppConfig | None 
         d["cfg_metrics"] = json.loads(d.pop("cfg_json") or "{}")
         d["dfg_metrics"] = json.loads(d.pop("dfg_json") or "{}")
         d["structural_metrics"] = json.loads(d.pop("structural_json") or "{}")
+        d["defect_pattern_metrics"] = json.loads(d.pop("defect_patterns_json", None) or "{}")
+        d["ast_patterns"] = json.loads(d.pop("ast_patterns_json", None) or "[]")
+        d["deterministic_findings"] = json.loads(d.pop("deterministic_findings_json", None) or "[]")
         records.append(d)
     return records, dict(drow)
 

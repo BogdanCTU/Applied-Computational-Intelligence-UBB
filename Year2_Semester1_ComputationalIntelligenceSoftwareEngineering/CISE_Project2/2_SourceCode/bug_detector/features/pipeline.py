@@ -6,11 +6,13 @@ from typing import Any
 
 from scipy import sparse
 
-from bug_detector.config.settings import EXPERIMENT_DEFINITIONS, FeatureConfig
+from bug_detector.config.settings import EXPERIMENT_DEFINITIONS, V6_EXPERIMENT_DEFINITIONS, FeatureConfig
 from bug_detector.features.ast_features import AstFeatureExtractor
+from bug_detector.features.ast_patterns import AstPatternFeatureExtractor
 from bug_detector.features.base import BaseFeatureExtractor, ExtractionStats
 from bug_detector.features.control_flow import ControlFlowFeatureExtractor
 from bug_detector.features.data_flow import DataFlowFeatureExtractor
+from bug_detector.features.defect_patterns import DefectPatternFeatureExtractor
 from bug_detector.features.lexical import LexicalFeatureExtractor
 from bug_detector.features.structural import StructuralFeatureExtractor
 
@@ -29,8 +31,9 @@ class FeaturePipeline:
         if groups is not None:
             self.groups = list(groups)
         else:
+            all_defs = {**EXPERIMENT_DEFINITIONS, **V6_EXPERIMENT_DEFINITIONS}
             self.groups = list(
-                EXPERIMENT_DEFINITIONS.get(
+                all_defs.get(
                     self.feature_config.experiment_code,
                     self.feature_config.enabled_groups,
                 )
@@ -54,6 +57,13 @@ class FeaturePipeline:
             return DataFlowFeatureExtractor()
         if group_name == "structural":
             return StructuralFeatureExtractor()
+        if group_name == "defect_patterns":
+            return DefectPatternFeatureExtractor()
+        if group_name == "ast_patterns":
+            return AstPatternFeatureExtractor(
+                max_features=self.feature_config.tfidf_max_ast_pattern_features,
+                min_df=self.feature_config.tfidf_min_df,
+            )
         raise ValueError(f"Unknown feature group: {group_name}")
 
     def fit(self, train_records: list[dict[str, Any]]) -> "FeaturePipeline":

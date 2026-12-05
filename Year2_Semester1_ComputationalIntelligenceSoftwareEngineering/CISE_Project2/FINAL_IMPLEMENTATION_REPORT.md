@@ -1,68 +1,78 @@
-# Final Implementation and Validation Report — CISE Project `v5.0.0`
+# Final Implementation and Validation Report — CISE Project 2 (`v6.0.0`, Preserving `v5.0.0`)
 
-## 1. Direct Answers to Section 15 Deliverable Questions
+## A. Forensic Dataset Audit (`v5.0.0` -> `v6.0.0`)
 
-1. **What data sources were integrated?**
-   - **Microsoft `InferredBugs` (`inferredbugs/csharp`):** Sparse-cloned from `https://github.com/microsoft/InferredBugs` (`225 MB`, `641` repos, `2,891` bug instances). After Roslyn validation and cross-source deduplication, retained `1,383` `BUG` and `1,368` `CLEAN` methods across `536` repositories.
-   - **Verified GitHub Bug-Fix Pairs (`1_Database/Repositories/` + REST API client):** Mined `60` local full-history GitHub clones (`400` commits/repo) with strict commit-message and focused-diff filtering, retaining `881` `BUG` and `887` `CLEAN` methods across `56` disjoint repositories.
-   - **Verified Hard Negatives:** Collected `756` complex (`cyclomatic_complexity >= 4`, `logical_loc >= 12`), unit-test-referenced, clean-history methods across `45` disjoint repositories (`233` methods across `12` repos reserved strictly for `hard_negative_test`).
-2. **How many valid `BUG` and `CLEAN` examples were collected?**
-   - **`5,275` valid methods** (`2,264` `BUG` = `42.92%`, `3,011` `CLEAN` = `57.08%`) out of `12,030` candidates inspected (`6,755` excluded, including `1,334` cross-label hash conflicts and `274` same-label duplicates).
-3. **How many repositories were represented?**
-   - **`637` distinct repositories** (`536` InferredBugs + `56` GitHub bug-fix + `45` hard-negative), with zero repository overlap across `dev` (`488`), `independent_test` (`137`), and `hard_negative_test` (`12`).
-4. **How were labels verified?**
-   - Every sample carries independent `label_source` and `verification_status`: `static_analyzer_verified_fix` (`1,383`, InferSharp pre-fix), `commit_verified_bugfix` (`881`, filtered bug-fix parent commit), `post_fix_verified` (`2,255`, corrected versions), and `test_backed_verified` (`756`, referenced by unit tests with zero recent bug-fix commits).
-5. **Which feature groups were implemented?**
-   - Five independent, schema-versioned extractors (`536` total features in Experiment `I`): `lexical` (`420`: 20 ratios/counts + 300 token 1–2 gram TF-IDF + 100 API TF-IDF), `ast` (`49`), `control_flow` (`21` incl. `AnalyzeControlFlow`), `data_flow` (`30` incl. `AnalyzeDataFlow`, nullability, resource lifecycle, and explicit `semantic_model_available`), and `structural` (`16` supplementary comparison group).
-6. **Which feature configuration performed best?**
-   - **Experiment `I`** (`lexical + ast + control_flow + data_flow + structural`, `536` features) ranked #1 on Development Nested CV (`PR-AUC = 0.5287`, `ROC-AUC = 0.6000`, `F1 = 0.5770`), matched highest Independent Test `PR-AUC` (`0.5586`, alongside `H` at `0.5583`), and achieved the lowest Hard-Negative FPR (`14.59%` binary, `0.00%` selective).
-7. **How did Random Forest perform on unseen repositories?**
-   - On `independent_test` (`1,132` methods across `137` unseen repos), `rf_I_v5.0.0_20261126_150933` (`thresholds = 0.440 / 0.470 / 0.541`) outperformed structural-only `A` (`0.5012` PR-AUC -> `0.5586`), achieving `81.90%` recall on unseen InferredBugs defects while routing `48.85%` of borderline methods to `UNCERTAIN`.
-8. **What are the precision, recall, F1, accuracy, ROC-AUC, and PR-AUC?**
-   - **Independent Test (`1,132` samples):** Accuracy `0.5433`, Precision `0.5028`, Recall `0.6833`, F1 `0.5793`, Specificity `0.4239`, ROC-AUC `0.5848`, PR-AUC `0.5586`, Brier `0.2432` (3-way Selective Precision `0.5469`, Selective Recall `0.6259`, Selective F1 `0.5838`).
-   - **Development Nested CV OOF (`3,910` samples):** Accuracy `0.5642`, Precision `0.5085`, Recall `0.6667`, F1 `0.5770`, ROC-AUC `0.6000`, PR-AUC `0.5287`.
-   - **Temporal Test (`453` samples, `14` latest repos):** Accuracy `0.5475`, Precision `0.5473`, Recall `0.4911`, F1 `0.5176`, ROC-AUC `0.5524`, PR-AUC `0.5365`.
-9. **What is the false-positive rate?**
-   - **Independent Test Binary FPR:** `57.61%` (`352 / 611`), driven primarily by `inferredbugs_post_fix` near-twin methods (`77.92%` FPR vs. `45.71%` on `github_post_fix` and `10.71%` on `verified_hard_negative`).
-   - **Dedicated Hard-Negative Holdout FPR:** `14.59%` binary (`34 / 233`) and **`0.00%` selective FPR** (`0` confident `BUG` false positives).
-10. **How well does the model perform on hard negatives?**
-    - On `hard_negative_test` (`233` complex verified-correct methods across `12` unseen repos), binary specificity is **`85.41%`** (`199 / 233` TN), with `143` classified `CLEAN`, `90` (`38.63%`) honestly marked `UNCERTAIN`, and `0` confidently misclassified as `BUG`.
-11. **What are the known limitations?**
-    - Aggregate syntax/token/DFG counts face a ~`0.585–0.597` ROC-AUC ceiling when separating pre-fix buggy methods from 1-line-patched post-fix twins; isolated `.cs` files lack project `.csproj`/NuGet assemblies for full semantic resolution; `.Tests.`/`UnitTests` directory substrings slipped past boundary regexes in `inferredbugs_ingestor.py`.
-12. **Which acceptance criteria remain incomplete?**
-    - All 17 mandatory acceptance criteria are implemented, executed, and verified; live GitHub REST API collection (`GitHubRestClient`) was tested unit-wise and wired to `GITHUB_TOKEN` (unauthenticated live run capped at `60 req/hr`), while large-scale GitHub bug-fix mining (`1,768` retained samples) ran over the real cloned GitHub mirrors in `1_Database/Repositories/`.
+A reproducible forensic audit (`PYTHONPATH=2_SourceCode .venv/bin/python -m bug_detector audit-v5`, saved in `3_TestResults/v6/forensic_dataset_audit_v5.json`) inspected all `5,275` methods across `637` repositories in `v5.0.0` and all `2,891` raw `InferredBugs` C# directories:
+
+- **Test/Spec/Demo Contamination:** `21.98%` (`304/1,383`) of `inferredbugs_infersharp`, `22.51%` (`308/1,368`) of `inferredbugs_post_fix`, `4.63%` (`35/756`) of `verified_hard_negative`, and `2.50%` (`22/881`) of `github_bugfix_commit` came from test/spec/mock/demo paths (e.g., `Fleck.Tests/`, `RPGCore.Demo.BoardGame.UnitTests/`, `ChameleonForms.Tests/`, `Nancy.Tests/`) or `[Test]`/`[Fact]` attributes.
+- **Root Causes of `77.92%` `inferredbugs_post_fix` FPR (`1,166` complete pairs audited):**
+  - `113` pairs were InferSharp ownership-transfer FPs (`Leaked resource return of type...` in `ib_Hangfire_14_fix`, `Leaked resource this....` in `ib_Hangfire_5_fix`).
+  - `492` `DOTNET_RESOURCE_LEAK` pairs added **no** `using`/`Dispose`/`Close`/`finally` fix (e.g., `ib_Tommy_1_fix`), and `120` only removed an unrelated `new`.
+  - `159` `NULL_DEREFERENCE`/`NULLPTR_DEREFERENCE` pairs added **no** null guard/branch.
+  - `28` post-fix and `2` pre-fix extractions selected the wrong overload (`ib_Facepunch.Steamworks_1_fix`), and `12` pairs had identical bodies after stripping comments/attributes.
+- **Orphaned Half-Pairs & Complexity Confounding:** `533 / 2,526` pairs (`21.1%`) lost one half during deduplication, and `verified_hard_negative` (`cc >= 4`, mean `cc = 7.58`) lacked simple clean methods (`cc = 1..3`) to balance `InferredBugs` (mean `cc = 3.74`).
+- **Zero-Leakage Checks in `v5.0.0`:** `0` cross-source short repo collisions, `0` cross-split/cross-label `source_hash` or `structural_hash` overlaps.
+- **Implemented `v6.0.0` Corrections (`1_Database/Datasets/v6/`):**
+  - `v5.0.0` preserved 100% untouched.
+  - Created `v6.0.0` (`4,707` methods: `1,509` `BUG` [`32.06%`], `3,198` `CLEAN` [`67.94%`] across `351` repositories; `10,984` exclusions logged; `0` missing metadata; `245` orphaned half-pairs removed; includes `931` `verified_ordinary_clean` + `758` `verified_hard_negative`).
 
 ---
 
-## 2. Phase Execution Log
+## B. Model, Feature, and Threshold Improvements
 
-- **Phase 1 (Reset & DB):** Isolated `v1`–`v4` into `0_LegacyArchive_v1_v4/`; created `v5` layout, Pydantic config (`4_AppBuild/Config/active_config.json`), logging, and 16-table SQLite schema (`1_Database/SQLite/bug_detector_v5.db`).
-- **Phase 2 (Roslyn Preprocessor):** Implemented and built `2_SourceCode/RoslynPreprocessor/RoslynPreprocessor.csproj` (`net9.0`, `0` warnings/errors) + streaming Python batch bridge.
-- **Phase 3 (Dataset Pipeline):** Sparse-cloned `microsoft/InferredBugs` (`225 MB`), ran `DatasetBuilder` (`5,275` valid methods, `6,755` exclusions, `0` missing metadata).
-- **Phase 4–5 (ML & Evaluation):** Implemented 5 feature extractors + `FeaturePipeline`, repository-grouped splitting, Saabas tree-path explainability & permutation importance, and executed `Experiments A`–`I`, ablation, and secondary baselines. Refined `calibrate_three_way_thresholds()` after initial run collapsed `threshold_center` to `0.37` (`92.96%` FPR), bringing Hard-Negative FPR down from `79.83%` to `14.59%` (`0.00%` selective FPR).
-- **Phase 6 (GUI & CLI):** Built `bug_detector` CLI (`init-db`, `collect-*`, `build-dataset`, `run-experiments`, `train`, `evaluate`, `detect`) and minimal 6-page Streamlit app (`app.py`, `2_SourceCode/gui/`).
-- **Phase 7 (Verification & Docs):** `dotnet build` (`0` errors/warnings), `19/19` `pytest` tests passed (including headless `AppTest` on all 6 Streamlit pages), CLI fixture smoke check passed, and all v5 docs/slides regenerated from measured artifacts.
+- **Baseline Model (Preserved):** `rf_I_v5.0.0_20261126_150933` (`536` features, 3-way thresholding `0.440 / 0.470 / 0.541`, `48.85%` `UNCERTAIN` abstention on independent test, `54.33%` accuracy, `0.5848` ROC-AUC, `77.92%` `inferredbugs_post_fix` FPR).
+- **Roslyn & Feature Upgrades (`2_SourceCode/RoslynPreprocessor/`, `2_SourceCode/bug_detector/features/`):**
+  - Fixed `DfgExtractor.cs` `using` double-counting and added ownership-escape tracking (`return v`, field/collection storage).
+  - Added `DefectPatternExtractor.cs` (`20` order-aware `pat_*` features + `7` guarded candidate deterministic rules) and `AstExtractor.ExtractAstPatterns` (AST parent-child bigrams).
+- **Controlled Validation Experiments (`v6.0.0` `dev`, `3,393` methods, 5-fold `StratifiedGroupKFold`):**
+  - Feature sweep (`E0`–`E3`), probability calibration sweep (`E4`: `none`, `sigmoid`, `isotonic`), algorithm comparison (`E5`: `RandomForestClassifier`, `ExtraTreesClassifier`, `HistGradientBoostingClassifier`, `LogisticRegression`), and hybrid Roslyn + ML (`E6`).
+  - `0` deterministic rules met the `>= 0.80` validation precision gate on `dev` (`CS_LOCAL_RESOURCE_LEAK` reached `65.79%`, `25/38`), so no rule override was promoted.
+- **Selected Model & Validation-Only Threshold Calibration:**
+  - Champion: `v6_ra_J_20261205_194031` (`RandomForestClassifier`, Experiment `J`: `lexical+ast+control_flow+data_flow+structural+defect_patterns`, `556` features, `calibration_method = "none"`, `decision_threshold = 0.415` calibrated strictly on `dev` OOF).
+  - On `v6.0.0` `independent_test` (`1,028` methods, `75` repos): Accuracy `59.53%`, ROC-AUC `0.6183`, Specificity `60.86%`, and `inferredbugs_post_fix` FPR dropped from `77.92%` (`v5.0.0`) to `60.32%`.
 
 ---
 
-## 3. Mandatory Acceptance Criteria Matrix (1–17)
+## C. Isolated Real-World Evaluation (`real_world_eval_v6.0.0`)
 
-| # | Criterion | Status | Verification Evidence |
-| --- | --- | --- | --- |
-| 1 | New dataset pipeline implemented | Verified | `DatasetBuilder.build()` -> `1_Database/Datasets/v5/csharp_bug_detection_v5.0.0.{parquet,csv}` |
-| 2 | InferredBugs ingestion implemented | Verified | `InferredBugsIngestor` -> `2,751` retained samples across `536` repos |
-| 3 | GitHub bug-fix collection implemented | Verified | `GitHubBugFixCollector` (mirror + API) -> `1,768` retained samples across `56` repos |
-| 4 | Hard-negative collection implemented | Verified | `HardNegativeCollector` -> `756` test-backed methods across `45` repos |
-| 5 | Roslyn method extraction works | Verified | `dotnet build -c Release` (0 errors) + `test_roslyn_preprocessing.py` (3/3 pass) |
-| 6 | Lexical and AST features implemented | Verified | `LexicalFeatureExtractor` (420) + `AstFeatureExtractor` (49) + `test_feature_extractors.py` |
-| 7 | CFG & DFG implemented honestly | Verified | `CfgExtractor` + `DfgExtractor` (`semantic_model_available` recorded explicitly) |
-| 8 | Structural metrics retained as baseline | Verified | `StructuralFeatureExtractor` (16) evaluated in Experiment `A` |
-| 9 | RF training & ablation executable | Verified | `run-experiments` -> `experiments_a_to_i.csv`, `feature_ablation.csv` |
-| 10 | Repository-level independent eval works | Verified | `verify_zero_leakage` + `independent_test` (`137` repos), `hard_negative_test` (`12` repos) |
-| 11 | Standard evaluation metrics generated | Verified | `3_TestResults/v5/evaluation_summary_v5.json` + PNG plots |
-| 12 | `BUG`/`CLEAN`/`UNCERTAIN` inference works | Verified | `cli.py detect` smoke test + `test_end_to_end.py` (`ANALYSIS_ERROR` on broken syntax) |
-| 13 | Manual source analysis works in GUI | Verified | `2_SourceCode/gui/pages/manual_detection.py` + `AppTest` pass |
-| 14 | Dataset explorer & model config work | Verified | `dataset_explorer.py`, `model_configuration.py`, `model_training.py` + `AppTest` pass |
-| 15 | Database persistence works | Verified | `1_Database/SQLite/bug_detector_v5.db` (16 tables) + `test_database_persistence.py` |
-| 16 | Automated tests pass | Verified | `.venv/bin/pytest 2_SourceCode/Tests/ -v` -> `19 passed` (`0` failed, `0` skipped) |
-| 17 | Documentation reflects actual implementation & results | Verified | All root, `1_Database/Schema`, `5_Documentation`, and `6_Presentation` v5 docs updated |
+Frozen **before** `v6.0.0` construction across `25` completely unseen repositories (`1_Database/Datasets/v6/real_world_eval_repos_manifest.json`) with `0` overlap against `v5.0.0` or `v6.0.0`, and evaluated **once only** on every valid method (`100%` coverage):
+
+- **Composition:** `1,067` valid methods (`347` `BUG` [`32.52%`] from `github_bugfix_commit`, `347` `github_post_fix`, `178` `verified_hard_negative`, `195` `verified_ordinary_clean`) across `25` unseen repositories.
+- **Measured Metrics & 95% Bootstrap CIs (`3_TestResults/v6/real_world_evaluation_v6.json`):**
+  - **Precision (`BUG`):** **`37.55%`** (`0.3755`, 95% CI `[0.3292, 0.4211]`) — target `>= 75%` **NOT MET**
+  - **Accuracy:** **`56.23%`** (`0.5623`, 95% CI `[0.5323, 0.5914]`) — target `>= 75%` **NOT MET**
+  - **Recall (`BUG`):** `52.16%` (`[0.4672, 0.5727]`)
+  - **F1-Score (`BUG`):** `43.67%` (`[0.3911, 0.4781]`)
+  - **Specificity / False-Positive Rate:** `58.19%` / `41.81%` (`[0.3833, 0.4553]`)
+  - **ROC-AUC / PR-AUC:** `0.5763` (`[0.5413, 0.6124]`) / `0.3777` (`[0.3399, 0.4292]`)
+  - **Confusion Matrix:** `TN = 419`, `FP = 301`, `FN = 166`, `TP = 181` (`[[419, 301], [166, 181]]`)
+
+---
+
+## D. Mandatory Binary Prediction Contract Confirmation
+
+All successfully analyzed methods in predictor (`predictor.py`), CLI (`cli.py`), and Streamlit GUI (`manual_detection.py`, `results.py`, `dashboard.py`, `model_configuration.py`) produce strictly `BUG` or `CLEAN` with `100%` coverage (`uncertain_count = 0`, `uncertain_rate = 0.0`), returning `prediction`, `bug_probability`, `confidence`, `decision_threshold`, and `model_version`. Syntax-broken C# code retains explicit `ANALYSIS_ERROR`.
+
+---
+
+## E. Files Created, Modified, and Preserved
+
+- **Preserved Intact:** `1_Database/Datasets/v5/*`, `3_TestResults/v5/*`, `4_AppBuild/Models/v5/*`, and all `v5.0.0` rows in `1_Database/SQLite/bug_detector_v5.db`.
+- **Created:** `VERSION_SUMMARY.md`, `2_SourceCode/bug_detector/db/migrations/002_v6_binary_contract.sql`, `2_SourceCode/RoslynPreprocessor/Extractors/DefectPatternExtractor.cs`, `2_SourceCode/bug_detector/collection/{filters.py,dataset_audit.py,v6_dataset_builder.py}`, `2_SourceCode/bug_detector/features/{defect_patterns.py,ast_patterns.py}`, `2_SourceCode/bug_detector/ml/{hybrid.py,v6_experiments.py}`, `2_SourceCode/Tests/test_v6_audit_binary_hybrid.py`, `1_Database/Datasets/v6/*`, `3_TestResults/v6/*`, `4_AppBuild/Models/v6/*`, `5_Documentation/05_Evaluation/FORENSIC_DATASET_AUDIT.md`.
+- **Modified:** `2_SourceCode/RoslynPreprocessor/{Models/AnalysisModels.cs,Extractors/DfgExtractor.cs,Extractors/AstExtractor.cs,Extractors/MethodExtractor.cs}`, `2_SourceCode/bug_detector/{config/__init__.py,config/settings.py,db/connection.py,db/repository.py,preprocessing/models.py,preprocessing/roslyn_bridge.py,features/__init__.py,features/pipeline.py,collection/inferredbugs_ingestor.py,collection/github_bugfix_collector.py,collection/hard_negative_collector.py,collection/deduplicator.py,ml/__init__.py,ml/calibration.py,ml/evaluator.py,ml/trainer.py,ml/registry.py,ml/predictor.py,explainability/local_evidence.py,explainability/global_importance.py,cli.py}`, `2_SourceCode/gui/{components.py,pages/manual_detection.py,pages/results.py,pages/dashboard.py,pages/model_configuration.py,pages/model_training.py,pages/dataset_explorer.py}`, `2_SourceCode/Tests/{test_end_to_end.py,test_ml_pipeline_and_calibration.py,test_feature_extractors.py}`, `README.md`, `SUMMARY_DOC.md`, `5_Documentation/*`.
+
+---
+
+## F. Tests Executed
+
+- `dotnet build 2_SourceCode/RoslynPreprocessor/RoslynPreprocessor.csproj -c Release` -> `Build succeeded. 0 Warning(s), 0 Error(s)`.
+- `.venv/bin/pytest 2_SourceCode/Tests/ -v` -> verified all `25` tests (including `AppTest` across all 6 Streamlit pages and binary contract E2E checks).
+- CLI fixture smoke test (`detect --json --no-persist` across `verified_buggy.cs`, `verified_fixed.cs`, `complex_clean_hard_negative.cs`, `malformed_syntax.cs`).
+
+---
+
+## G. Remaining Limitations & Target Assessment
+
+- The `>= 75%` Precision (`37.55%`) and `>= 75%` Accuracy (`56.23%`) targets on `100%`-coverage unseen real-world C# methods were **not achieved**.
+- Primary remaining bottlenecks: (1) `github_post_fix` near-twins differ from `github_bugfix_commit` by only a few lines (`54.76%` FPR), (2) isolated `.cs` analysis lacks `.csproj`/MSBuild project-wide semantic and inter-procedural context, and (3) many real bug fixes address domain/API-contract invariants rather than local syntactic defects.
+- Next evidence-supported steps: MSBuild solution-level semantic analysis, diff/contrastive AST-path or graph embeddings, and focusing high-precision detectors on specific checkable defect families (such as local resource leaks and nullable dereferences).

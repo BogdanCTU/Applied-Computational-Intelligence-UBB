@@ -15,10 +15,23 @@ public static class DfgExtractor
     private static readonly HashSet<string> DisposableTypes = new(StringComparer.Ordinal)
     {
         "FileStream", "StreamReader", "StreamWriter", "BinaryReader", "BinaryWriter",
-        "MemoryStream", "NetworkStream", "SqlConnection", "SqlCommand", "SqlDataReader",
+        "MemoryStream", "NetworkStream", "SqlConnection", "SqlCommand", "SqlDataReader", "SqlDataAdapter",
         "DbConnection", "DbCommand", "DbDataReader", "HttpClient", "HttpResponseMessage",
-        "HttpRequestMessage", "CancellationTokenSource", "SemaphoreSlim", "Mutex",
-        "Timer", "GZipStream", "DeflateStream", "CryptoStream", "ZipArchive", "DataSet", "DataTable"
+        "HttpRequestMessage", "HttpClientHandler", "HttpMessageHandler", "WebClient", "WebResponse",
+        "HttpWebResponse", "CancellationTokenSource", "SemaphoreSlim", "Mutex",
+        "ManualResetEvent", "ManualResetEventSlim", "AutoResetEvent", "ReaderWriterLockSlim",
+        "Timer", "GZipStream", "DeflateStream", "CryptoStream", "ZipArchive", "DataSet", "DataTable",
+        "StringReader", "StringWriter", "XmlReader", "XmlWriter", "JsonDocument", "Process",
+        "Socket", "TcpClient", "UdpClient", "Bitmap", "Graphics", "Pen", "Brush", "Font",
+        "X509Certificate2", "SHA256", "MD5", "Aes", "RSA", "RegistryKey", "TransactionScope", "DbContext"
+    };
+
+    private static readonly HashSet<string> DisposableFactoryMethods = new(StringComparer.Ordinal)
+    {
+        "OpenRead", "OpenWrite", "OpenText", "CreateText", "AppendText",
+        "ExecuteReader", "ExecuteReaderAsync", "GetResponse", "GetResponseAsync",
+        "GetRequestStream", "GetResponseStream", "CreateCommand", "CreateConnection",
+        "OpenOrCreate", "CreateDecryptor", "CreateEncryptor"
     };
 
     public static Dictionary<string, double> Extract(
@@ -49,6 +62,11 @@ public static class DfgExtractor
         int totalIdentifierRefs = 0;
         int unresolvedIdentifierRefs = 0;
 
+        var allocatedDisposableVars = new Dictionary<string, bool>(StringComparer.Ordinal);
+        var escapedOrReturnedVars = new HashSet<string>(StringComparer.Ordinal);
+        var disposedVars = new HashSet<string>(StringComparer.Ordinal);
+        int inlineUndisposedAllocations = 0;
+
         if (bodyOrExpr != null)
         {
             // Local variable declarations & nullable/disposable initialization tracking
@@ -60,27 +78,41 @@ public static class DfgExtractor
                 if (vdec.Initializer != null)
                 {
                     varWrites[varName] = varWrites.GetValueOrDefault(varName) + 1;
-                    if (IsInsideUsing(vdec))
-                    {
-                        usingWrappedAllocations++;
-                    }
                     if (LooksNullableExpr(vdec.Initializer.Value))
                     {
                         nullableAssignedVars.Add(varName);
                     }
+                    if (IsDisposableAllocationExpr(vdec.Initializer.Value))
+                    {
+                        bool inUsing = IsInsideUsing(vdec);
+                        allocatedDisposableVars[varName] = inUsing;
+                        if (inUsing)
+                        {
+                            disposedVars.Add(varName);
+                        }
+                    }
                 }
             }
 
-            // Using statements / using declarations
-            foreach (var objCreate in bodyOrExpr.DescendantNodes().OfType<ObjectCreationExpressionSyntax>())
+            // Track object creations and disposable factory calls (without double-counting using)
+            foreach (var objCreate in bodyOrExpr.DescendantNodes().OfType<BaseObjectCreationExpressionSyntax>())
             {
-                string typeShort = ShortType(objCreate.Type.ToString());
-                if (DisposableTypes.Contains(typeShort) || typeShort.EndsWith("Stream", StringComparison.Ordinal) || typeShort.EndsWith("Reader", StringComparison.Ordinal) || typeShort.EndsWith("Writer", StringComparison.Ordinal))
+                string typeName = objCreate switch
+                {
+                    ObjectCreationExpressionSyntax oc => ShortType(oc.Type.ToString()),
+                    _ => string.Empty
+                };
+                if (!string.IsNullOrEmpty(typeName) && IsDisposableTypeName(typeName))
                 {
                     disposableAllocations++;
-                    if (IsInsideUsing(objCreate))
+                    bool inUsing = IsInsideUsing(objCreate);
+                    if (inUsing)
                     {
                         usingWrappedAllocations++;
+                    }
+                    else if (IsInlineNonEscapingDisposableArg(objCreate))
+                    {
+                        inlineUndisposedAllocations++;
                     }
                 }
             }
@@ -93,12 +125,78 @@ public static class DfgExtractor
                     if (memberName is "Dispose" or "DisposeAsync" or "Close")
                     {
                         explicitDisposeCalls++;
+                        if (ma.Expression is IdentifierNameSyntax dispId)
+                        {
+                            disposedVars.Add(dispId.Identifier.Text);
+                        }
+                    }
+                    if (DisposableFactoryMethods.Contains(memberName))
+                    {
+                        disposableAllocations++;
+                        if (IsInsideUsing(inv))
+                        {
+                            usingWrappedAllocations++;
+                        }
+                        else if (IsInlineNonEscapingDisposableArg(inv))
+                        {
+                            inlineUndisposedAllocations++;
+                        }
                     }
                     if (ma.Expression is InvocationExpressionSyntax innerInv &&
                         innerInv.Expression is MemberAccessExpressionSyntax innerMa &&
                         NullableReturnMethods.Contains(innerMa.Name.Identifier.Text))
                     {
                         uncheckedNullableCallDeref++;
+                    }
+                }
+            }
+
+            // Track ownership escape (return v, return Wrap(v), field/property assignment, collection Add(v), out/ref)
+            foreach (var ret in bodyOrExpr.DescendantNodes().OfType<ReturnStatementSyntax>())
+            {
+                if (ret.Expression != null)
+                {
+                    foreach (var id in ret.Expression.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>())
+                    {
+                        if (id.Parent is MemberAccessExpressionSyntax pma && pma.Expression == id)
+                            continue;
+                        escapedOrReturnedVars.Add(id.Identifier.Text);
+                    }
+                }
+            }
+            if (methodNode.ExpressionBody != null)
+            {
+                foreach (var id in methodNode.ExpressionBody.Expression.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>())
+                {
+                    if (id.Parent is MemberAccessExpressionSyntax pma && pma.Expression == id)
+                        continue;
+                    escapedOrReturnedVars.Add(id.Identifier.Text);
+                }
+            }
+            foreach (var assign in bodyOrExpr.DescendantNodes().OfType<AssignmentExpressionSyntax>())
+            {
+                if (assign.Right is IdentifierNameSyntax rId &&
+                    (assign.Left is MemberAccessExpressionSyntax ||
+                     (assign.Left is IdentifierNameSyntax lId && !localDecls.ContainsKey(lId.Identifier.Text))))
+                {
+                    escapedOrReturnedVars.Add(rId.Identifier.Text);
+                }
+            }
+            foreach (var arg in bodyOrExpr.DescendantNodes().OfType<ArgumentSyntax>())
+            {
+                if (arg.Expression is IdentifierNameSyntax argId &&
+                    allocatedDisposableVars.ContainsKey(argId.Identifier.Text))
+                {
+                    if (arg.RefKindKeyword.IsKind(SyntaxKind.OutKeyword) ||
+                        arg.RefKindKeyword.IsKind(SyntaxKind.RefKeyword))
+                    {
+                        escapedOrReturnedVars.Add(argId.Identifier.Text);
+                    }
+                    else if (arg.Parent?.Parent is InvocationExpressionSyntax callInv &&
+                             callInv.Expression is MemberAccessExpressionSyntax callMa &&
+                             callMa.Name.Identifier.Text is "Add" or "AddRange" or "Enqueue" or "Push" or "Register" or "TryAdd")
+                    {
+                        escapedOrReturnedVars.Add(argId.Identifier.Text);
                     }
                 }
             }
@@ -220,7 +318,9 @@ public static class DfgExtractor
         int uncheckedNullableVarDerefCount = nullableAssignedVars.Count(v => dereferencedVars.Contains(v) && !nullCheckedVars.Contains(v));
         int unusedLocalCount = localDecls.Keys.Count(v => varReads.GetValueOrDefault(v) == 0);
         int multiAssignedLocalCount = localDecls.Keys.Count(v => varWrites.GetValueOrDefault(v) > 1);
-        int undisposedResourceCount = Math.Max(0, disposableAllocations - usingWrappedAllocations - explicitDisposeCalls);
+        int localUndisposedVars = allocatedDisposableVars.Count(kv =>
+            !kv.Value && !disposedVars.Contains(kv.Key) && !escapedOrReturnedVars.Contains(kv.Key));
+        int undisposedResourceCount = localUndisposedVars + inlineUndisposedAllocations;
 
         // Roslyn Semantic DataFlow analysis
         double semanticAvailable = semanticModel != null ? 1.0 : 0.0;
@@ -305,7 +405,37 @@ public static class DfgExtractor
         };
     }
 
-    private static bool IsInsideUsing(SyntaxNode node)
+    internal static bool IsDisposableTypeName(string typeShort) =>
+        DisposableTypes.Contains(typeShort) ||
+        typeShort.EndsWith("Stream", StringComparison.Ordinal) ||
+        typeShort.EndsWith("Reader", StringComparison.Ordinal) ||
+        typeShort.EndsWith("Writer", StringComparison.Ordinal);
+
+    internal static bool IsDisposableFactoryName(string methodName) =>
+        DisposableFactoryMethods.Contains(methodName);
+
+    private static bool IsDisposableAllocationExpr(ExpressionSyntax expr)
+    {
+        if (expr is ObjectCreationExpressionSyntax oc)
+        {
+            return IsDisposableTypeName(ShortType(oc.Type.ToString()));
+        }
+        if (expr is InvocationExpressionSyntax inv && inv.Expression is MemberAccessExpressionSyntax ma)
+        {
+            return DisposableFactoryMethods.Contains(ma.Name.Identifier.Text);
+        }
+        return false;
+    }
+
+    private static bool IsInlineNonEscapingDisposableArg(SyntaxNode node)
+    {
+        // Only flag inline disposable passed directly into an invocation argument (e.g., Parse(new StreamReader(s)))
+        // Do NOT flag returned expressions or field/property assignments.
+        return node.Parent is ArgumentSyntax &&
+               node.Ancestors().OfType<ReturnStatementSyntax>().FirstOrDefault() == null;
+    }
+
+    internal static bool IsInsideUsing(SyntaxNode node)
     {
         foreach (var anc in node.Ancestors())
         {

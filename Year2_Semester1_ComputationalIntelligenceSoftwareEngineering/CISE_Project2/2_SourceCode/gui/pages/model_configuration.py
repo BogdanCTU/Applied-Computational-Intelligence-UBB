@@ -5,7 +5,7 @@ from __future__ import annotations
 import streamlit as st
 from pydantic import ValidationError
 
-from bug_detector.config import EXPERIMENT_DEFINITIONS, AppConfig, save_config
+from bug_detector.config import EXPERIMENT_DEFINITIONS, V6_EXPERIMENT_DEFINITIONS, AppConfig, save_config
 from gui.components import get_app_context
 
 
@@ -20,18 +20,17 @@ def render() -> None:
     with st.form("config_form"):
         st.subheader("Active Model & Feature Configuration")
         sel_model = st.selectbox("Active Model Version", model_names, index=current_idx)
-        exp_keys = list(EXPERIMENT_DEFINITIONS.keys())
+        exp_keys = list(V6_EXPERIMENT_DEFINITIONS.keys())
         sel_exp = st.selectbox(
             "Default Experiment Code",
             exp_keys,
             index=exp_keys.index(cfg.features.experiment_code),
         )
 
-        st.subheader("Classification Thresholds & Uncertainty Band")
-        c1, c2, c3 = st.columns(3)
-        t_low = float(c1.number_input("Threshold Low (CLEAN < low)", min_value=0.01, max_value=0.95, value=float(cfg.thresholds.threshold_low), step=0.01))
-        t_center = float(c2.number_input("Threshold Center (Binary)", min_value=0.02, max_value=0.96, value=float(cfg.thresholds.threshold_center), step=0.01))
-        t_high = float(c3.number_input("Threshold High (BUG > high)", min_value=0.03, max_value=0.99, value=float(cfg.thresholds.threshold_high), step=0.01))
+        st.subheader("Binary Decision Threshold & Precision Target")
+        c1, c2 = st.columns(2)
+        dec_thr = float(c1.number_input("Binary Decision Threshold (BUG >= thr)", min_value=0.05, max_value=0.95, value=float(cfg.thresholds.decision_threshold), step=0.01))
+        tgt_prec = float(c2.number_input("Target Precision (Validation Calibration)", min_value=0.50, max_value=0.95, value=float(cfg.thresholds.target_precision), step=0.05))
 
         st.subheader("Training & Inference Settings")
         t1, t2, t3 = st.columns(3)
@@ -46,10 +45,12 @@ def render() -> None:
         try:
             updated_dict = cfg.model_dump()
             updated_dict["features"]["experiment_code"] = sel_exp
-            updated_dict["features"]["enabled_groups"] = list(EXPERIMENT_DEFINITIONS[sel_exp])
-            updated_dict["thresholds"]["threshold_low"] = t_low
-            updated_dict["thresholds"]["threshold_center"] = t_center
-            updated_dict["thresholds"]["threshold_high"] = t_high
+            updated_dict["features"]["enabled_groups"] = list(V6_EXPERIMENT_DEFINITIONS[sel_exp])
+            updated_dict["thresholds"]["decision_threshold"] = dec_thr
+            updated_dict["thresholds"]["target_precision"] = tgt_prec
+            updated_dict["thresholds"]["threshold_low"] = dec_thr
+            updated_dict["thresholds"]["threshold_center"] = dec_thr
+            updated_dict["thresholds"]["threshold_high"] = dec_thr
             updated_dict["random_forest"]["n_estimators"] = n_est
             updated_dict["random_forest"]["max_depth"] = None if max_depth == 0 else max_depth
             updated_dict["inference"]["require_clean_syntax"] = require_clean_syntax

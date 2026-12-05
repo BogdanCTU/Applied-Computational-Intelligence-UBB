@@ -16,6 +16,8 @@ def _unwrap_forest(estimator: Any) -> Any:
         inner = estimator.calibrated_classifiers_[0].estimator
         if hasattr(inner, "feature_importances_"):
             return inner
+    if hasattr(estimator, "estimator") and hasattr(estimator.estimator, "feature_importances_"):
+        return estimator.estimator
     return None
 
 

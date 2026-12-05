@@ -18,7 +18,7 @@ class DatabaseManager:
     def __init__(self, db_path: Path) -> None:
         self.db_path = Path(db_path)
 
-    def connect(self) -> sqlite3.Connection:
+    def _open_connection(self) -> sqlite3.Connection:
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         conn = sqlite3.connect(str(self.db_path), timeout=30.0)
         conn.row_factory = sqlite3.Row
@@ -28,8 +28,16 @@ class DatabaseManager:
         return conn
 
     @contextmanager
+    def connect(self) -> Iterator[sqlite3.Connection]:
+        conn = self._open_connection()
+        try:
+            yield conn
+        finally:
+            conn.close()
+
+    @contextmanager
     def transaction(self) -> Iterator[sqlite3.Connection]:
-        conn = self.connect()
+        conn = self._open_connection()
         try:
             yield conn
             conn.commit()

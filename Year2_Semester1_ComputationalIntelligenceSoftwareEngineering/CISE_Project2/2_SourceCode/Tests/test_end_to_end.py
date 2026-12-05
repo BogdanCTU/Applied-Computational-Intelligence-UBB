@@ -50,15 +50,18 @@ def test_end_to_end_fixtures_classification_and_error_guards(
     assert res_bad["has_syntax_errors"] is True
     assert all(m["classification"] == "ANALYSIS_ERROR" for m in res_bad["methods"])
 
-    # 2. Valid multi-method files produce structured BUG/CLEAN/UNCERTAIN outputs with local evidence
+    # 2. Valid multi-method files produce strictly binary BUG/CLEAN outputs (never UNCERTAIN)
     for fname in ["verified_buggy.cs", "verified_fixed.cs", "complex_clean_hard_negative.cs", "diverse_constructs.cs"]:
         src = (fixtures_dir / fname).read_text(encoding="utf-8")
         res = predictor.predict_source(src, file_name=fname, input_mode="cli")
         assert res["analysis_status"] == "OK"
         assert len(res["methods"]) >= 1
         for m in res["methods"]:
-            assert m["classification"] in {"BUG", "CLEAN", "UNCERTAIN"}
-            assert 0.0 <= m["probability"] <= 1.0
+            assert m["prediction"] in {"BUG", "CLEAN"}
+            assert m["classification"] == m["prediction"]
+            assert 0.0 <= m["bug_probability"] <= 1.0
+            assert 0.0 <= m["confidence"] <= 1.0
+            assert 0.0 < m["decision_threshold"] < 1.0
             assert m["model_version"] == "rf_e2e_v5"
             assert m["suspicious_rank"] is not None
             assert m["local_evidence"]["method"] == "tree_path_saabas_decomposition"

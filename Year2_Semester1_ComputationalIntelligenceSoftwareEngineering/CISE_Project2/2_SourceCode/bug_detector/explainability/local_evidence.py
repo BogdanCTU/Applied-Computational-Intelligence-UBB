@@ -9,7 +9,7 @@ from scipy import sparse
 
 
 def _extract_forests(estimator: Any) -> list[Any]:
-    if hasattr(estimator, "estimators_"):
+    if hasattr(estimator, "estimators_") and not hasattr(estimator, "coef_"):
         return [estimator]
     if hasattr(estimator, "calibrated_classifiers_") and estimator.calibrated_classifiers_:
         return [cc.estimator for cc in estimator.calibrated_classifiers_ if hasattr(cc.estimator, "estimators_")]
@@ -25,15 +25,58 @@ def compute_tree_path_contributions(
 ) -> dict[str, Any]:
     """
     Compute exact additive Saabas / TreeInterpreter path contributions for the BUG class (class 1)
-    across all trees in a Random Forest:
-        raw_forest_prob = bias + sum(contributions)
+    across tree-ensemble estimators, or linear feature contributions for LogisticRegression.
     """
     X_vec = X_row.toarray()[0] if sparse.issparse(X_row) else np.asarray(X_row).ravel()
     forests = _extract_forests(estimator)
     if not forests:
+        # Handle linear models (or calibrated / pipeline-wrapped linear models)
+        lin = estimator
+        if hasattr(estimator, "calibrated_classifiers_") and estimator.calibrated_classifiers_:
+            lin = estimator.calibrated_classifiers_[0].estimator
+        if hasattr(lin, "steps") and lin.steps:
+            # Scale feature vector through preceding steps if present (e.g., MaxAbsScaler)
+            if len(lin.steps) > 1:
+                from sklearn.pipeline import Pipeline
+                prep = Pipeline(lin.steps[:-1])
+                X_scaled = prep.transform(X_vec.reshape(1, -1))
+                X_vec_lin = X_scaled.toarray()[0] if sparse.issparse(X_scaled) else np.asarray(X_scaled).ravel()
+            else:
+                X_vec_lin = X_vec
+            lin = lin.steps[-1][1]
+        else:
+            X_vec_lin = X_vec
+        if hasattr(lin, "coef_") and hasattr(lin, "intercept_"):
+            coef = np.asarray(lin.coef_, dtype=np.float64).ravel()
+            contribs = coef * X_vec_lin
+            bias = float(np.asarray(lin.intercept_, dtype=np.float64).ravel()[0])
+            group_contributions = {
+                gname: round(float(np.sum(contribs[idxs])), 6)
+                for gname, idxs in group_map.items()
+                if idxs
+            }
+            order = np.argsort(np.abs(contribs))[::-1][:top_k]
+            top_features = [
+                {
+                    "feature": feature_names[idx],
+                    "feature_value": round(float(X_vec[idx]), 4),
+                    "contribution": round(float(contribs[idx]), 6),
+                    "direction": "increases_bug_score" if contribs[idx] > 0 else "decreases_bug_score",
+                }
+                for idx in order
+                if abs(float(contribs[idx])) >= 1e-6
+            ]
+            return {
+                "method": "linear_log_odds_contributions",
+                "disclaimer": "Linear log-odds contributions reflect statistical feature weights, not causal proof.",
+                "base_rate_bias": round(bias, 6),
+                "raw_forest_probability": None,
+                "group_contributions": group_contributions,
+                "top_feature_contributions": top_features,
+            }
         return {
             "method": "unavailable",
-            "disclaimer": "Local tree-path decomposition is only available for tree-ensemble estimators.",
+            "disclaimer": "Local path decomposition is only available for Random Forest, ExtraTrees, or linear estimators.",
             "base_rate_bias": None,
             "raw_forest_probability": None,
             "top_feature_contributions": [],

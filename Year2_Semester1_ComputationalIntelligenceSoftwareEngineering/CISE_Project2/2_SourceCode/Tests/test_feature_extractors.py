@@ -6,11 +6,13 @@ from pathlib import Path
 
 import numpy as np
 
-from bug_detector.config import EXPERIMENT_DEFINITIONS, FeatureConfig
+from bug_detector.config import EXPERIMENT_DEFINITIONS, V6_EXPERIMENT_DEFINITIONS, FeatureConfig
 from bug_detector.features import (
     AstFeatureExtractor,
+    AstPatternFeatureExtractor,
     ControlFlowFeatureExtractor,
     DataFlowFeatureExtractor,
+    DefectPatternFeatureExtractor,
     FeaturePipeline,
     LexicalFeatureExtractor,
     StructuralFeatureExtractor,
@@ -35,6 +37,8 @@ def test_all_five_extractors_deterministic_and_handle_empty_missing(fixtures_dir
         "cfg_metrics": {},
         "dfg_metrics": {},
         "structural_metrics": {},
+        "defect_pattern_metrics": {},
+        "ast_patterns": [],
     }
 
     for ext in [
@@ -43,6 +47,8 @@ def test_all_five_extractors_deterministic_and_handle_empty_missing(fixtures_dir
         ControlFlowFeatureExtractor(),
         DataFlowFeatureExtractor(),
         StructuralFeatureExtractor(),
+        DefectPatternFeatureExtractor(),
+        AstPatternFeatureExtractor(max_features=30, min_df=1),
     ]:
         ext.fit(recs)
         m1, s1 = ext.transform(recs)
@@ -66,8 +72,8 @@ def test_feature_pipeline_matches_all_experiments_and_train_infer_consistency(fi
     train_recs = [_method_to_feature_record(m) for m in buggy.methods]
     infer_recs = [_method_to_feature_record(m) for m in fixed.methods]
 
-    for code, groups in EXPERIMENT_DEFINITIONS.items():
-        pipe = FeaturePipeline(groups=groups, feature_config=FeatureConfig(experiment_code=code, min_df=1))
+    for code, groups in V6_EXPERIMENT_DEFINITIONS.items():
+        pipe = FeaturePipeline(groups=groups, feature_config=FeatureConfig(experiment_code=code, tfidf_min_df=1))
         X_tr, _ = pipe.fit_transform(train_recs)
         X_inf, _ = pipe.transform(infer_recs)
         assert X_tr.shape[1] == X_inf.shape[1] == len(pipe.get_feature_names())

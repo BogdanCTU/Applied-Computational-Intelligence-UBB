@@ -309,8 +309,9 @@ class BugDetectorRepository:
                         INSERT INTO feature_extractions (
                             sample_id, extractor_version, semantic_model_available, cfg_available,
                             dfg_available, extraction_failed, tokens_json, api_calls_json,
-                            lexical_json, ast_json, cfg_json, dfg_json, structural_json, warnings_json
-                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                            lexical_json, ast_json, cfg_json, dfg_json, structural_json, warnings_json,
+                            defect_patterns_json, ast_patterns_json, deterministic_findings_json
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                         """,
                         (
                             s["sample_id"],
@@ -327,6 +328,9 @@ class BugDetectorRepository:
                             json.dumps(fp.get("dfg_metrics", {})),
                             json.dumps(fp.get("structural_metrics", {})),
                             json.dumps(fp.get("extraction_warnings", [])),
+                            json.dumps(fp.get("defect_pattern_metrics", {})),
+                            json.dumps(fp.get("ast_patterns", [])),
+                            json.dumps(fp.get("deterministic_findings", [])),
                         ),
                     )
 
@@ -534,8 +538,9 @@ class BugDetectorRepository:
                         threshold_low, threshold_center, threshold_high,
                         uncertainty_status, feature_extraction_status, suspicious_rank,
                         historical_match_sample_id, historical_provenance_json,
-                        local_evidence_json, method_source_hash
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        local_evidence_json, method_source_hash,
+                        confidence, decision_threshold, deterministic_findings_json
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         run_id,
@@ -547,16 +552,19 @@ class BugDetectorRepository:
                         int(p["end_line"]),
                         p["classification"],
                         p.get("probability"),
-                        float(p["threshold_low"]),
-                        float(p["threshold_center"]),
-                        float(p["threshold_high"]),
-                        p["uncertainty_status"],
+                        float(p.get("threshold_low", p.get("decision_threshold", 0.5))),
+                        float(p.get("threshold_center", p.get("decision_threshold", 0.5))),
+                        float(p.get("threshold_high", p.get("decision_threshold", 0.5))),
+                        p.get("uncertainty_status", "binary_decision"),
                         p["feature_extraction_status"],
                         p.get("suspicious_rank"),
                         p.get("historical_match_sample_id"),
                         json.dumps(p["historical_provenance"]) if p.get("historical_provenance") else None,
                         json.dumps(p["local_evidence"]) if p.get("local_evidence") else None,
                         p["method_source_hash"],
+                        p.get("confidence"),
+                        p.get("decision_threshold"),
+                        json.dumps(p["deterministic_findings"]) if p.get("deterministic_findings") else None,
                     ),
                 )
 

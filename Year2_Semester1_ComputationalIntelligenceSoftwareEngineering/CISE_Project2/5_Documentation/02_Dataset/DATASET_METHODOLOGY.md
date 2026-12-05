@@ -1,61 +1,31 @@
-# Dataset Methodology — CISE Bug Detector v5.0.0
+# Dataset Methodology — CISE Bug Detector (`v5.0.0` Preserved & `v6.0.0` Corrected)
 
-## 1. Corpus Overview (`v5.0.0`)
+## 1. Preserved `v5.0.0` vs. Corrected `v6.0.0`
 
-| Metric | Value |
-| --- | --- |
-| Total candidate records/commits inspected | `12,030` |
-| Excluded records (with documented reasons) | `6,755` |
-| Retained valid methods | `5,275` |
-| `BUG` (`1`) methods | `2,264` (`42.92%`) |
-| `CLEAN` (`0`) methods | `3,011` (`57.08%`) |
-| Distinct repositories | `637` (`536` InferredBugs + `56` GitHub bug-fix + `45` hard-negative) |
-| Missing required metadata fields | `0` across all `18` required columns |
-| Export SHA-256 (`csharp_bug_detection_v5.0.0.csv`) | `923bec441606b003c85dc4d7f9333f080b0b1d30937417d4f1a0a7fe5a9da8a6` |
+The original `v5.0.0` corpus (`5,275` methods across `637` repositories) is preserved intact in `1_Database/Datasets/v5/`. A forensic audit (`3_TestResults/v6/forensic_dataset_audit_v5.json`) uncovered test/mock contamination, unfixed InferredBugs commits, InferSharp ownership-transfer false positives, wrong-overload extraction, orphaned half-pairs, and complexity confounding. To address these without altering `v5.0.0`, `v6.0.0` was built in `1_Database/Datasets/v6/`:
 
-## 2. Data Sources & Verification Status
+| Metric | `v5.0.0` (Preserved) | `v6.0.0` (Cleaned Dev/Test) | `real_world_eval_v6.0.0` (Locked Unseen Eval) |
+| --- | ---: | ---: | ---: |
+| Candidate records inspected | `12,030` | `15,691` | `3,356` |
+| Excluded records (logged) | `6,755` | `10,984` | `2,284` |
+| Valid methods retained | `5,275` | `4,707` | `1,067` |
+| `BUG` (`1`) methods | `2,264` (`42.92%`) | `1,509` (`32.06%`) | `347` (`32.52%`) |
+| `CLEAN` (`0`) methods | `3,011` (`57.08%`) | `3,198` (`67.94%`) | `720` (`67.48%`) |
+| Distinct repositories | `637` | `351` | `25` |
+| Missing metadata fields | `0` | `0` | `0` |
+| CSV SHA-256 | `923bec441606...` | `21b77609ba91...` | `e4c7051baba4...` |
 
-### 2.1 Primary Source: Microsoft InferredBugs (`inferredbugs/csharp`)
-- **Repository:** `https://github.com/microsoft/InferredBugs` (MIT License), sparse-cloned (`225 MB`) to `1_Database/External/InferredBugs/`.
-- **Raw Scale:** `641` C# repositories, `2,891` bug instances (`DOTNET_RESOURCE_LEAK`: `1,727`; `NULL_DEREFERENCE`: `911`; `NULLPTR_DEREFERENCE`: `159`; `PULSE_UNINITIALIZED_VALUE`: `77`; `THREAD_SAFETY_VIOLATION`: `15`; `STACK_VARIABLE_ADDRESS_ESCAPE`: `2`).
-- **Validation Findings:** Inspection confirmed real records where `method_after.txt` refactored the body into a 1–2 line delegation stub (e.g., `AADConnectConfigDocumenter/1`), or pointed to unit tests/generated files. Strict Roslyn filtering retained `4,074` raw samples (`2,037` pairs) and logged `854` exclusions before cross-source deduplication.
-- **Final Retained After Deduplication:** `1,383` `BUG` (`static_analyzer_verified_fix`) and `1,368` `CLEAN` (`post_fix_verified`) across `536` repositories.
+## 2. Label Sources & Verification Evidence (`v6.0.0`)
 
-### 2.2 Secondary Source: Verified GitHub Bug-Fix Pairs
-- **Pipeline:** `2_SourceCode/bug_detector/collection/github_bugfix_collector.py` (dual-mode: local full-history GitHub clones in `1_Database/Repositories/` and rate-limit-aware GitHub REST API v3 client).
-- **Filtering:** Positive correctness-fix commit message classifier (`fix`, `null`, `crash`, `leak`, `race`, `exception`, etc.) paired with explicit rejection of merge/revert (`74`), dependency updates (`1,225`), documentation (`709`), CI/build (`446`), pure refactoring (`346`), formatting (`120` message + `82` normalization-identical diffs), performance-only (`96`), unfocused (`693`), and multi-method ambiguous (`405`) changes.
-- **Final Retained After Deduplication:** `881` `BUG` (`commit_verified_bugfix`) and `887` `CLEAN` (`post_fix_verified`) across `56` disjoint repositories.
+1. **Verified Microsoft InferredBugs (`inferredbugs_infersharp` `287`, `inferredbugs_post_fix` `287`, `192` repos):**
+   - Excluded all test/spec/mock/demo/sample files (`is_test_or_generated_method`), InferSharp ownership-transfer FPs (`return` / `this.`), wrong-overload matches (`_pick_matching_method_by_snippet`), and pairs where the method diff lacked a concrete disposal or null-guard fix (`is_inferredbugs_diff_verified`).
+2. **Verified GitHub Bug-Fix Pairs (`github_bugfix_commit` `1,222`, `github_post_fix` `1,222`, `89` repos):**
+   - Mined from full-history local GitHub repository mirrors in `1_Database/Repositories/` with strict commit-message filtering, focused diff limits (`<= 3` `.cs` files, `<= 2` changed methods/file), test/generated exclusion, body-identical rejection, and diff-based bug categorization (`classify_diff_defect_category`).
+3. **Test-Backed Clean Production Methods (`verified_hard_negative` `758`, `verified_ordinary_clean` `931`, `70` disjoint repos):**
+   - Production methods from files with zero recent bug-fix commits whose class/method is referenced by unit tests in the same repository.
+   - Including both complex (`cc >= 4`, `lloc >= 12`) and ordinary (`1 <= cc < 4`, `4 <= lloc <= 25`) clean methods prevents the model from equating high complexity with `CLEAN`.
 
-### 2.3 Hard Negatives: Verified Complex Correct Methods
-- **Pipeline:** `2_SourceCode/bug_detector/collection/hard_negative_collector.py`.
-- **Criteria:** Production C# methods with `cyclomatic_complexity >= 4` and `logical_loc >= 12` whose enclosing class/method is referenced by repository unit tests (`*Test*.cs`) and whose file had zero bug-fix commits in the last `200` commits.
-- **Final Retained After Deduplication:** `756` `CLEAN` (`test_backed_verified`) across `45` disjoint repositories, with `233` methods across `12` repositories strictly isolated in `hard_negative_test`.
+## 3. Deduplication & Zero-Leakage Isolation
 
-## 3. Defect-Category & Verification Breakdown
-
-| Category / Verification | Count |
-| --- | --- |
-| `NONE` (`CLEAN`) | `3,011` |
-| `DOTNET_RESOURCE_LEAK` | `956` |
-| `LOGIC_OR_CORRECTNESS_DEFECT` | `727` |
-| `NULL_DEREFERENCE` | `360` |
-| `NULLPTR_DEREFERENCE` | `67` |
-| `EXCEPTION_HANDLING` | `58` |
-| `RESOURCE_LEAK` | `36` |
-| `PULSE_UNINITIALIZED_VALUE` | `22` |
-| `CONCURRENCY_DEFECT` | `15` |
-| `THREAD_SAFETY_VIOLATION` | `14` |
-| `BOUNDARY_OR_INDEX_ERROR` | `9` |
-
-| Verification Status | Count |
-| --- | --- |
-| `post_fix_verified` | `2,255` |
-| `static_analyzer_verified_fix` | `1,383` |
-| `commit_verified_bugfix` | `881` |
-| `test_backed_verified` | `756` |
-
-## 4. Deduplication & Contamination Protection
-
-- Exact `source_hash` (SHA-256 of Roslyn-normalized method text) and `structural_hash` deduplication (`2_SourceCode/bug_detector/collection/deduplicator.py`):
-  - **Cross-label hash conflicts (`1,334` excluded):** Whenever identical normalized or structural hashes appear under both `BUG=1` and `CLEAN=0`, **both** conflicting sides are removed.
-  - **Same-label duplicates (`274` removed):** Redundant identical copies within the same label are collapsed to a single canonical sample.
+- `deduplicate_and_validate_records(..., drop_orphaned_pairs=True)` removes cross-label hash collisions (`578`), same-label duplicates (`172`), and orphaned half-pairs (`245`), guaranteeing every bug-fix pair in `v6.0.0` is complete and balanced.
+- `real_world_eval_v6.0.0` was frozen across `25` completely unused local C# repositories (`1_Database/Datasets/v6/real_world_eval_repos_manifest.json`) **before** building `v6.0.0`, with programmatic assertions guaranteeing `0` shared repositories, `0` shared lowercase repo names, and `0` shared `source_hash` values across `v5.0.0`, `v6.0.0`, and `real_world_eval_v6.0.0`.

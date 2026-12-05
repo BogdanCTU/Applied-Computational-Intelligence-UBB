@@ -1,30 +1,43 @@
-# Application User Guide (CLI & Streamlit GUI)
+# Application User Guide (`v6.0.0` Binary Detector — CLI & Streamlit GUI)
 
 ## 1. Command-Line Interface (`python -m bug_detector`)
 
-All workflows run without the GUI using `PYTHONPATH=2_SourceCode .venv/bin/python -m bug_detector <subcommand>`:
+Run all commands from the project root using the local `.venv` and `PYTHONPATH=2_SourceCode`:
 
-- `init-db` — Initialize `1_Database/SQLite/bug_detector_v5.db` and run pending SQL migrations.
-- `collect-inferredbugs` — Sparse-clone and validate Microsoft InferredBugs C# bug-fix pairs.
-- `collect-github [--repos owner/repo ...] [--resume]` — Collect verified GitHub bug-fix pairs from local mirrors or GitHub REST API.
-- `collect-hard-negatives` — Mine complex, unit-test-backed C# methods with clean recent git history.
-- `build-dataset` — Run all collectors, deduplicate, generate audit report, export Parquet/CSV, and populate SQLite.
-- `run-experiments` — Execute Experiments `A`–`I`, leave-one-group-out ablation, secondary baselines, and independent/hard-negative/temporal evaluation.
-- `train --experiment I --activate` — Train a custom Random Forest model.
-- `evaluate --split independent_test` — Re-evaluate a registered model bundle.
-- `detect <file1.cs> [file2.cs ...] [--json]` — Classify every method in `.cs` files into `BUG`, `CLEAN`, `UNCERTAIN`, or `ANALYSIS_ERROR`.
+```bash
+# 1. Detect bugs in one or more C# files (strict binary BUG / CLEAN, plus ANALYSIS_ERROR on broken syntax)
+PYTHONPATH=2_SourceCode .venv/bin/python -m bug_detector detect 2_SourceCode/Tests/fixtures/verified_buggy.cs
+PYTHONPATH=2_SourceCode .venv/bin/python -m bug_detector detect 2_SourceCode/Tests/fixtures/verified_buggy.cs --json --no-persist
 
-## 2. Minimal Streamlit GUI
+# 2. Re-run reproducible v5 forensic audit (outputs 3_TestResults/v6/forensic_dataset_audit_v5.json)
+PYTHONPATH=2_SourceCode .venv/bin/python -m bug_detector audit-v5
 
-Launch from repository root:
+# 3. Build cleaned v6.0.0 + locked 25-repo real_world_eval_v6.0.0 datasets
+PYTHONPATH=2_SourceCode .venv/bin/python -m bug_detector build-v6-dataset
+
+# 4. Run controlled v6 experiments + single-pass real-world evaluation
+PYTHONPATH=2_SourceCode .venv/bin/python -m bug_detector run-v6-experiments
+```
+
+### Binary Prediction Output Fields (`detect --json`)
+Every successfully analyzed method includes:
+- `prediction`: `"BUG"` or `"CLEAN"` (strictly binary, `100%` coverage, never `"UNCERTAIN"`).
+- `bug_probability`: calibrated/forest probability `P(BUG | method)` in `[0.0, 1.0]`.
+- `confidence`: threshold-relative margin in `[0.0, 1.0]` (`(p - t)/(1 - t)` for `BUG`, `(t - p)/t` for `CLEAN`).
+- `decision_threshold`: active validation-calibrated threshold (`0.415` for `v6_ra_J_20261205_194031`).
+- `model_version`: active model identifier.
+- Malformed C# syntax returns `analysis_status = "ANALYSIS_ERROR"` and `prediction = "ANALYSIS_ERROR"`.
+
+## 2. Live Streamlit GUI Demo
+
 ```bash
 .venv/bin/streamlit run app.py
 ```
 
 ### Navigation Pages
-1. **Dashboard:** Active model status, dataset totals, independent/hard-negative/temporal metrics, registered models, recent detection runs.
-2. **Manual Detection:** Paste C# source or upload `.cs` files, inspect `BUG`/`CLEAN`/`UNCERTAIN`/`ANALYSIS_ERROR` verdicts, navigate line-highlighted method source, inspect tree-path evidence and historical matches, and export JSON/CSV.
-3. **Results:** Filter and sort persisted prediction records across runs and inspect source excerpts and local evidence.
-4. **Dataset Explorer:** Browse paginated dataset samples, BUG/CLEAN distributions, defect categories, label provenance, verification status, and exclusion audit reports.
-5. **Model Training:** Configure feature experiments (`A`–`I`) and Random Forest hyperparameters, train models or run the full suite, compare experiments, and activate a model.
-6. **Model Configuration:** Edit and Pydantic-validate active model, feature groups, thresholds (`threshold_low < threshold_center < threshold_high`), and inference settings.
+1. **Dashboard:** Active model (`v6_ra_J_20261205_194031`), binary decision threshold, evaluation tabs (`dev_nested_cv_oof`, `independent_test`, `hard_negative_test`, `real_world_eval`), registered models, and recent runs.
+2. **Manual Detection:** Paste C# code or upload `.cs` files, view binary `BUG` / `CLEAN` predictions (`Bug Probability`, `Confidence`, `Decision Threshold`, `Model`), inspect line-highlighted code, Roslyn deterministic findings (when triggered), and Saabas local feature evidence.
+3. **Results:** Filter persisted predictions (`ALL`, `BUG`, `CLEAN`, `ANALYSIS_ERROR`), sort by probability, and inspect source excerpts.
+4. **Dataset Explorer:** Browse `v5.0.0`, `v6.0.0`, and `real_world_eval_v6.0.0`, label distributions, and exclusion audits.
+5. **Model Training:** Train custom models (`A`–`L`) or compare recorded experiments.
+6. **Model Configuration:** Inspect and save active model, `decision_threshold`, and `target_precision`.

@@ -54,6 +54,9 @@ def save_model_bundle(
         "feature_groups": bundle["feature_groups"],
         "feature_schema": bundle["feature_schema"],
         "hyperparameters": bundle["hyperparameters"],
+        "decision_threshold": bundle.get("decision_threshold", bundle["threshold_center"]),
+        "binary_mode": bool(bundle.get("binary_mode", False)),
+        "validated_hybrid_rules": bundle.get("validated_hybrid_rules", {}),
         "threshold_low": bundle["threshold_low"],
         "threshold_center": bundle["threshold_center"],
         "threshold_high": bundle["threshold_high"],
@@ -62,6 +65,7 @@ def save_model_bundle(
         "independent_test_metrics": bundle.get("independent_test_metrics"),
         "hard_negative_metrics": bundle.get("hard_negative_metrics"),
         "temporal_metrics": bundle.get("temporal_metrics"),
+        "real_world_eval_metrics": bundle.get("real_world_eval_metrics"),
         "dependency_versions": bundle.get("dependency_versions") or get_dependency_versions(),
         "trained_at": bundle.get("trained_at") or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "artifact_path": str(artifact_path),
@@ -94,9 +98,12 @@ def save_model_bundle(
     if activate:
         cfg.inference.active_model_version = model_version
         cfg.inference.active_model_path = str(artifact_path)
+        dec_t = float(manifest.get("decision_threshold", manifest["threshold_center"]))
+        cfg.thresholds.decision_threshold = dec_t
         cfg.thresholds.threshold_low = float(manifest["threshold_low"])
         cfg.thresholds.threshold_center = float(manifest["threshold_center"])
         cfg.thresholds.threshold_high = float(manifest["threshold_high"])
+        cfg.thresholds.calibration_method = str(manifest.get("calibration_method", "none"))
         save_config(cfg)
 
     return artifact_path, manifest_path
@@ -112,9 +119,22 @@ def load_model_bundle(model_path_or_version: str | Path | None = None, config: A
         if p.exists():
             target_path = p
         else:
-            cand = cfg.models_dir / str(model_path_or_version) / "model.joblib"
-            if cand.exists():
-                target_path = cand
+            ver_str = str(model_path_or_version)
+            candidates = [
+                cfg.models_dir / ver_str / "model.joblib",
+                cfg.project_root / "4_AppBuild" / "Models" / "v6" / ver_str / "model.joblib",
+                cfg.project_root / "4_AppBuild" / "Models" / "v5" / ver_str / "model.joblib",
+            ]
+            for cand in candidates:
+                if cand.exists():
+                    target_path = cand
+                    break
+            if target_path is None:
+                repo = BugDetectorRepository(DatabaseManager(cfg.db_path))
+                for m in repo.list_models():
+                    if m["model_version"] == ver_str and Path(m["artifact_path"]).exists():
+                        target_path = Path(m["artifact_path"])
+                        break
     else:
         if cfg.inference.active_model_path and Path(cfg.inference.active_model_path).exists():
             target_path = Path(cfg.inference.active_model_path)

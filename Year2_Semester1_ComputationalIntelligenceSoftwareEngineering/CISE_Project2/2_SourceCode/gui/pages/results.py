@@ -14,7 +14,7 @@ def render() -> None:
     runs = repo.list_detection_runs(limit=100)
 
     c1, c2, c3, c4 = st.columns(4)
-    cls_filter = c1.selectbox("Classification", ["ALL", "BUG", "CLEAN", "UNCERTAIN", "ANALYSIS_ERROR"])
+    cls_filter = c1.selectbox("Prediction", ["ALL", "BUG", "CLEAN", "ANALYSIS_ERROR"])
     run_options = ["ALL"] + [r["run_id"] for r in runs]
     run_filter = c2.selectbox("Run ID", run_options)
     file_filter = c3.text_input("File Name Contains", value="")
@@ -44,9 +44,10 @@ def render() -> None:
                 "Class": p["class_name"],
                 "Method": p["method_name"],
                 "Lines": f"{p['start_line']}-{p['end_line']}",
-                "Classification": p["classification"],
-                "Probability": p["probability"],
-                "Uncertainty": p["uncertainty_status"],
+                "Prediction": p["classification"],
+                "Bug Probability": p["probability"],
+                "Confidence": p.get("confidence"),
+                "Decision Threshold": p.get("decision_threshold", p["threshold_center"]),
                 "Rank": p["suspicious_rank"],
                 "Model": p["model_version"],
             }
@@ -77,8 +78,11 @@ def render() -> None:
         render_source_excerpt(raw_src, sel["start_line"], sel["end_line"])
     with col_b:
         st.write(f"**Signature:** `{sel['method_signature']}`")
-        st.write(f"**Classification:** `{sel['classification']}` | **Probability:** `{sel['probability']}`")
-        st.write(f"**Feature Status:** `{sel['feature_extraction_status']}`")
+        st.write(
+            f"**Prediction:** `{sel['classification']}` | **Bug Probability:** `{sel['probability']}` | "
+            f"**Confidence:** `{sel.get('confidence')}` | **Threshold:** `{sel.get('decision_threshold', sel['threshold_center'])}`"
+        )
+        st.write(f"**Feature Status:** `{sel['feature_extraction_status']}` | **Model:** `{sel['model_version']}`")
         if ev and ev.get("top_feature_contributions"):
             st.markdown("**Local Evidence**")
             st.dataframe(pd.DataFrame(ev["top_feature_contributions"]), width="stretch", hide_index=True)

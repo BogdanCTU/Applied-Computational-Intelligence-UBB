@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from bug_detector.collection.filters import is_test_or_generated_method
 from bug_detector.collection.github_bugfix_collector import (
     _parse_github_repo_id,
     classify_commit_message,
@@ -80,10 +81,14 @@ class HardNegativeCollector:
         max_per_repo: int | None = None,
         exclude_repo_ids: set[str] | None = None,
         exclude_short_names: set[str] | None = None,
+        include_repo_ids: set[str] | None = None,
+        include_ordinary_clean: bool = False,
+        ordinary_max_per_repo: int = 15,
+        strict_v6_validation: bool = False,
         dataset_version: str | None = None,
         roslyn_client: RoslynPreprocessorClient | None = None,
     ) -> tuple[list[DatasetSampleRecord], list[ExclusionRecord], list[dict[str, Any]]]:
-        """Collect complex, test-referenced, clean-history methods as verified hard negatives."""
+        """Collect complex, test-referenced, clean-history methods as verified hard negatives (plus optional ordinary clean)."""
         cfg_c = self.config.collection
         repo_limit = max_repos if max_repos is not None else cfg_c.hard_negatives_max_repos
         per_repo_limit = max_per_repo if max_per_repo is not None else cfg_c.hard_negatives_max_per_repo
@@ -111,6 +116,8 @@ class HardNegativeCollector:
                     check=False,
                 ).stdout.strip()
                 repo_id, repo_url = _parse_github_repo_id(remote, repo_dir)
+                if include_repo_ids is not None and repo_id not in include_repo_ids:
+                    continue
                 if repo_id in excluded or repo_id.split("/")[-1].lower() in excluded_short:
                     continue
                 candidate_repos.append((repo_id, repo_url, repo_dir))
@@ -151,11 +158,14 @@ class HardNegativeCollector:
                     for p in sorted(repo_dir.rglob("*.cs"))
                     if not _TEST_FILE_RE.search(str(p.relative_to(repo_dir)))
                     and not _GEN_OR_NONPROD_RE.search(str(p.relative_to(repo_dir)))
+                    and (not strict_v6_validation or not is_test_or_generated_method(str(p.relative_to(repo_dir)), ""))
                 ]
 
-                repo_samples = 0
+                repo_hn = 0
+                repo_ord = 0
+                total_cap = per_repo_limit + (ordinary_max_per_repo if include_ordinary_clean else 0)
                 for cs_path in prod_files[:120]:
-                    if repo_samples >= per_repo_limit:
+                    if (repo_hn + repo_ord) >= total_cap:
                         break
                     rel_path = str(cs_path.relative_to(repo_dir))
                     if rel_path in bugfix_files:
@@ -171,12 +181,21 @@ class HardNegativeCollector:
                         continue
 
                     for m in res.methods:
-                        if repo_samples >= per_repo_limit:
+                        if (repo_hn + repo_ord) >= total_cap:
                             break
+                        if strict_v6_validation and is_test_or_generated_method(rel_path, m.raw_source):
+                            continue
                         cc = m.structural_metrics.get("struct_cyclomatic_complexity", 1)
                         lloc = m.structural_metrics.get("struct_logical_loc", 0)
-                        if cc < min_cc or lloc < min_loc:
+                        is_hard = cc >= min_cc and lloc >= min_loc
+                        is_ordinary = include_ordinary_clean and (not is_hard) and (1 <= cc < min_cc) and (4 <= lloc <= 25)
+                        if is_hard and repo_hn < per_repo_limit:
+                            lsrc = "verified_hard_negative"
+                        elif is_ordinary and repo_ord < ordinary_max_per_repo:
+                            lsrc = "verified_ordinary_clean"
+                        else:
                             continue
+
                         # Verify test suite references the enclosing class or method name
                         base_class = m.class_name.split(".")[-1]
                         if base_class not in test_text and m.method_name not in test_text:
@@ -196,7 +215,7 @@ class HardNegativeCollector:
                                 method_signature=m.method_signature,
                                 source_code=m.raw_source,
                                 label=0,
-                                label_source="verified_hard_negative",
+                                label_source=lsrc,
                                 verification_status="test_backed_verified",
                                 bug_type="NONE",
                                 bug_fix_reference=f"UnitTestBacked:{repo_url}/blob/{head_sha[:12]}/{rel_path}",
@@ -220,9 +239,12 @@ class HardNegativeCollector:
                                 features_payload=_build_feature_payload(m),
                             )
                         )
-                        repo_samples += 1
+                        if is_hard:
+                            repo_hn += 1
+                        else:
+                            repo_ord += 1
 
-                if repo_samples > 0:
+                if (repo_hn + repo_ord) > 0:
                     selected_count += 1
                     repos_meta.append(
                         {

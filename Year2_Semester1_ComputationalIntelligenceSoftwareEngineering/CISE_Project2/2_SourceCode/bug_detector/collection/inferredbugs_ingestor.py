@@ -9,6 +9,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from bug_detector.collection.filters import (
+    is_inferredbugs_diff_verified,
+    is_test_or_generated_method,
+)
 from bug_detector.collection.models import DatasetSampleRecord, ExclusionRecord
 from bug_detector.config.settings import AppConfig, load_config
 from bug_detector.db.repository import sha256_text
@@ -85,20 +89,70 @@ def _pick_matching_method(
     return None
 
 
+def _ws_norm(text: str) -> str:
+    return re.sub(r"\s+", " ", text or "").strip()
+
+
+def _matches_snippet(candidate: MethodAnalysis, snippet_raw: str) -> bool:
+    """Verify extracted file method actually corresponds to InferredBugs' method_before/after snippet."""
+    c_norm = _ws_norm(candidate.raw_source)
+    s_norm = _ws_norm(snippet_raw)
+    if not c_norm or not s_norm:
+        return True
+    # Compare core body (after opening brace or arrow) or prefix/substring
+    return (
+        s_norm[:80] in c_norm
+        or c_norm[:80] in s_norm
+        or s_norm[-80:] in c_norm
+    )
+
+
+def _pick_matching_method_by_snippet(
+    methods: list[MethodAnalysis],
+    target_class: str | None,
+    target_method: str | None,
+    snippet_raw: str,
+    target_line: int | None,
+) -> MethodAnalysis | None:
+    """Pick method matching target_class/method AND matching the raw method snippet."""
+    if not methods:
+        return None
+    candidates = methods
+    if target_method:
+        by_name = [
+            m for m in methods
+            if m.method_name == target_method
+            and (not target_class or target_class in m.class_name.split("."))
+        ]
+        if not by_name:
+            by_name = [m for m in methods if m.method_name == target_method]
+        if by_name:
+            candidates = by_name
+    matched = [m for m in candidates if _matches_snippet(m, snippet_raw)]
+    if len(matched) == 1:
+        return matched[0]
+    if matched:
+        candidates = matched
+    return _pick_matching_method(candidates, target_class, target_method, target_line)
+
+
 def _build_feature_payload(m: MethodAnalysis) -> dict[str, Any]:
     return {
-        "extractor_version": "1.0.0",
+        "extractor_version": "2.0.0",
         "semantic_model_available": bool(m.dfg_metrics.get("semantic_model_available", 0.0) > 0.5),
         "cfg_available": bool(m.cfg_metrics.get("cfg_available", 0.0) > 0.5),
         "dfg_available": bool(m.dfg_metrics.get("dfg_available", 0.0) > 0.5),
         "extraction_failed": bool(m.has_syntax_errors),
         "tokens_normalized": m.tokens_normalized,
         "api_calls": m.api_calls,
+        "ast_patterns": m.ast_patterns,
         "lexical_metrics": m.lexical_metrics,
         "ast_metrics": m.ast_metrics,
         "cfg_metrics": m.cfg_metrics,
         "dfg_metrics": m.dfg_metrics,
         "structural_metrics": m.structural_metrics,
+        "defect_pattern_metrics": m.defect_pattern_metrics,
+        "deterministic_findings": [f.model_dump() for f in m.deterministic_findings],
         "extraction_warnings": m.extraction_warnings,
     }
 
@@ -163,6 +217,7 @@ class InferredBugsIngestor:
         max_records: int | None = None,
         dataset_version: str | None = None,
         roslyn_client: RoslynPreprocessorClient | None = None,
+        strict_v6_validation: bool = False,
     ) -> tuple[list[DatasetSampleRecord], list[ExclusionRecord], list[dict[str, Any]]]:
         """Ingest validated BUG/CLEAN pairs from InferredBugs C# records."""
         if not self.csharp_root.exists():
@@ -250,12 +305,28 @@ class InferredBugsIngestor:
 
                 bug_type = str(bug_info.get("bug_type") or "UNKNOWN_INFERSHARP_BUG")
                 severity = str(bug_info.get("severity") or "ERROR")
+                qualifier = str(bug_info.get("qualifier") or "")
                 procedure = str(bug_info.get("procedure") or "")
                 target_line = bug_info.get("procedure_start_line") or bug_info.get("line")
                 target_cls, target_meth = _extract_proc_name(procedure)
 
                 mb_raw = meth_before_path.read_text(encoding="utf-8", errors="replace").strip()
                 ma_raw = meth_after_path.read_text(encoding="utf-8", errors="replace").strip()
+                if strict_v6_validation and (
+                    is_test_or_generated_method(file_rel, mb_raw)
+                    or is_test_or_generated_method(file_rel, ma_raw)
+                ):
+                    exclusions.append(
+                        ExclusionRecord(
+                            source_origin="inferredbugs",
+                            repository_id=repo_id,
+                            external_ref=ext_ref,
+                            file_path=file_rel,
+                            method_name=target_meth,
+                            exclusion_reason="test_or_nonprod_file",
+                        )
+                    )
+                    continue
                 if not mb_raw or not ma_raw:
                     exclusions.append(
                         ExclusionRecord(
@@ -294,15 +365,32 @@ class InferredBugsIngestor:
                         fb_res = client.analyze_source(fb_raw, file_path=file_rel, mode="file")
                         fa_res = client.analyze_source(fa_raw, file_path=file_rel, mode="file")
                         if fb_res.success and fa_res.success:
-                            cand_b = _pick_matching_method(
-                                fb_res.methods, target_cls, target_meth, int(target_line) if target_line else None
-                            )
-                            cand_a = _pick_matching_method(
-                                fa_res.methods, target_cls, target_meth, int(target_line) if target_line else None
-                            )
-                            if cand_b is not None and cand_a is not None and cand_b.method_name == cand_a.method_name:
-                                before_method = cand_b
-                                after_method = cand_a
+                            if strict_v6_validation:
+                                cand_b = _pick_matching_method_by_snippet(
+                                    fb_res.methods, target_cls, target_meth, mb_raw, int(target_line) if target_line else None
+                                )
+                                cand_a = _pick_matching_method_by_snippet(
+                                    fa_res.methods, target_cls, target_meth, ma_raw, int(target_line) if target_line else None
+                                )
+                                if (
+                                    cand_b is not None
+                                    and cand_a is not None
+                                    and cand_b.method_name == cand_a.method_name
+                                    and _matches_snippet(cand_b, mb_raw)
+                                    and _matches_snippet(cand_a, ma_raw)
+                                ):
+                                    before_method = cand_b
+                                    after_method = cand_a
+                            else:
+                                cand_b = _pick_matching_method(
+                                    fb_res.methods, target_cls, target_meth, int(target_line) if target_line else None
+                                )
+                                cand_a = _pick_matching_method(
+                                    fa_res.methods, target_cls, target_meth, int(target_line) if target_line else None
+                                )
+                                if cand_b is not None and cand_a is not None and cand_b.method_name == cand_a.method_name:
+                                    before_method = cand_b
+                                    after_method = cand_a
 
                 if before_method is None or after_method is None:
                     extraction_mode = "method_snippet"
@@ -401,6 +489,24 @@ class InferredBugsIngestor:
                         )
                     )
                     continue
+
+                if strict_v6_validation:
+                    ok_diff, diff_reason = is_inferredbugs_diff_verified(
+                        bug_type, before_method.raw_source, after_method.raw_source, qualifier
+                    )
+                    if not ok_diff:
+                        exclusions.append(
+                            ExclusionRecord(
+                                source_origin="inferredbugs",
+                                repository_id=repo_id,
+                                external_ref=ext_ref,
+                                file_path=file_rel,
+                                method_name=before_method.method_name,
+                                exclusion_reason=diff_reason,
+                                details=qualifier[:140],
+                            )
+                        )
+                        continue
 
                 fix_sha = str(commit_info.get("hash") or f"inferredbugs_{repo_name}_{bug_id}")
                 commit_msg = str(commit_info.get("message") or "")

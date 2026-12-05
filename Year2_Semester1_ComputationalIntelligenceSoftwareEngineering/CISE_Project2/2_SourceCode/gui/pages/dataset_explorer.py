@@ -60,7 +60,10 @@ def render() -> None:
         lbl_val = 1 if lbl_opt == "BUG (1)" else (0 if lbl_opt == "CLEAN (0)" else None)
         src_opts = ["ALL"] + sorted({r["label_source"] for r in breakdown["by_source"]})
         src_val = f2.selectbox("Label Source", src_opts)
-        part_val = f3.selectbox("Split Partition", ["ALL", "dev", "independent_test", "hard_negative_test", "unassigned"])
+        part_val = f3.selectbox(
+            "Split Partition",
+            ["ALL", "dev", "independent_test", "hard_negative_test", "real_world_eval", "unassigned"],
+        )
         repo_q = f4.text_input("Repository Contains", value="")
 
         page_size = 25

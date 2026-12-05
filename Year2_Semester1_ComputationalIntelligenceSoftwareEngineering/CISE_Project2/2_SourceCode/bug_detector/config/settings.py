@@ -22,7 +22,22 @@ EXPERIMENT_DEFINITIONS: dict[str, list[str]] = {
     "I": ["lexical", "ast", "control_flow", "data_flow", "structural"],
 }
 
-ALL_FEATURE_GROUPS = ("lexical", "ast", "control_flow", "data_flow", "structural")
+V6_EXPERIMENT_DEFINITIONS: dict[str, list[str]] = {
+    **EXPERIMENT_DEFINITIONS,
+    "J": ["lexical", "ast", "control_flow", "data_flow", "structural", "defect_patterns"],
+    "K": ["lexical", "ast", "control_flow", "data_flow", "structural", "defect_patterns", "ast_patterns"],
+    "L": ["ast", "control_flow", "data_flow", "defect_patterns", "ast_patterns"],
+}
+
+ALL_FEATURE_GROUPS = (
+    "lexical",
+    "ast",
+    "control_flow",
+    "data_flow",
+    "structural",
+    "defect_patterns",
+    "ast_patterns",
+)
 
 
 def get_project_root() -> Path:
@@ -64,12 +79,15 @@ class NormalizationConfig(BaseModel):
 class FeatureConfig(BaseModel):
     """Feature group selection and lexical vectorizer settings."""
 
-    experiment_code: Literal["A", "B", "C", "D", "E", "F", "G", "H", "I"] = "I"
-    enabled_groups: list[Literal["lexical", "ast", "control_flow", "data_flow", "structural"]] = Field(
-        default_factory=lambda: list(ALL_FEATURE_GROUPS)
+    experiment_code: Literal["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"] = "I"
+    enabled_groups: list[
+        Literal["lexical", "ast", "control_flow", "data_flow", "structural", "defect_patterns", "ast_patterns"]
+    ] = Field(
+        default_factory=lambda: ["lexical", "ast", "control_flow", "data_flow", "structural"]
     )
     tfidf_max_token_features: int = Field(default=300, ge=20, le=5000)
     tfidf_max_api_features: int = Field(default=100, ge=10, le=1000)
+    tfidf_max_ast_pattern_features: int = Field(default=150, ge=10, le=1000)
     tfidf_ngram_min: int = Field(default=1, ge=1, le=3)
     tfidf_ngram_max: int = Field(default=2, ge=1, le=4)
     tfidf_min_df: int = Field(default=2, ge=1, le=50)
@@ -97,8 +115,11 @@ class RandomForestConfig(BaseModel):
 
 
 class ThresholdConfig(BaseModel):
-    """Three-way classification thresholds defining BUG / UNCERTAIN / CLEAN."""
+    """Binary decision threshold (and backward-compatible threshold bounds)."""
 
+    decision_threshold: float = Field(default=0.50, gt=0.0, lt=1.0)
+    target_precision: float = Field(default=0.75, gt=0.1, lt=1.0)
+    min_recall: float = Field(default=0.25, gt=0.0, lt=1.0)
     threshold_low: float = Field(default=0.40, gt=0.0, lt=1.0)
     threshold_center: float = Field(default=0.50, gt=0.0, lt=1.0)
     threshold_high: float = Field(default=0.60, gt=0.0, lt=1.0)
@@ -107,9 +128,9 @@ class ThresholdConfig(BaseModel):
 
     @model_validator(mode="after")
     def validate_ordering(self) -> "ThresholdConfig":
-        if not (self.threshold_low < self.threshold_center < self.threshold_high):
+        if not (self.threshold_low <= self.threshold_center <= self.threshold_high):
             raise ValueError(
-                "Thresholds must satisfy 0.0 < threshold_low < threshold_center < threshold_high < 1.0"
+                "Thresholds must satisfy 0.0 < threshold_low <= threshold_center <= threshold_high < 1.0"
             )
         return self
 

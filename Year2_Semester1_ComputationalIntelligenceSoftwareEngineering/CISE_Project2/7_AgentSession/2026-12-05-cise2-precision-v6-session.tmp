@@ -1,0 +1,114 @@
+# Session: 2026-12-05
+
+**Started:** Resumed from `v5.0.0` session on 2026-12-05
+**Last Updated:** 2026-12-05 21:55 +02:00
+**Project:** `/Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_ComputationalIntelligenceSoftwareEngineering/CISE_Project2`
+**Topic:** Precision-oriented `v6.0.0` upgrade of the C# ML bug detector (forensic dataset audit, strict binary `BUG`/`CLEAN` contract, Roslyn/feature upgrades, controlled experiments, locked real-world evaluation)
+
+---
+
+## What We Are Building
+
+We upgraded CISE Project 2 from `v5.0.0` to `v6.0.0`, focusing on precision-oriented C# method-level bug detection while 100% preserving all existing `v5.0.0` datasets (`1_Database/Datasets/v5/`), evaluation artifacts (`3_TestResults/v5/`), trained models (`4_AppBuild/Models/v5/`), and SQLite records (`1_Database/SQLite/bug_detector_v5.db`). The upgrade began with a forensic audit of the `v5.0.0` dataset—especially why `inferredbugs_post_fix` suffered a `77.92%` false-positive rate—and produced a strictly validated `v6.0.0` dataset plus a frozen, non-overlapping real-world evaluation set drawn from unseen C# repositories.
+
+We also enforced a mandatory strict binary prediction contract across the ML predictor, SQLite schema, CLI, and all 6 Streamlit GUI pages: every successfully analyzed C# method receives strictly `BUG` (`bug_probability >= decision_threshold`) or `CLEAN` (`bug_probability < decision_threshold`) at `100%` coverage, eliminating `UNCERTAIN` and abstention while preserving explicit `ANALYSIS_ERROR` handling for malformed or unparseable syntax. Every prediction reports `prediction`, `bug_probability`, `confidence`, `decision_threshold`, and `model_version`.
+
+The acceptance goals were `>= 75%` Precision and `>= 75%` Accuracy on genuinely unseen real-world C# code, under strict experimental hygiene (repository-grouped splits, validation-only threshold/model selection, single-use locked evaluation set, and zero fabricated or selective reporting).
+
+---
+
+## What WORKED (with evidence)
+
+- **`v5.0.0` baseline preservation** — confirmed by: `1_Database/Datasets/v5/`, `3_TestResults/v5/`, `4_AppBuild/Models/v5/`, and all `v5.0.0` rows (`5,275` samples, `637` repos, `rf_I_v5.0.0_20261126_150933`) in `1_Database/SQLite/bug_detector_v5.db` remain untouched.
+- **SQLite migration `002_v6_binary_contract.sql` and connection lifecycle** — confirmed by: `PYTHONPATH=2_SourceCode .venv/bin/python -W default -m bug_detector init-db` exited `0` with `0` warnings; `connect()` and `transaction()` use `@contextmanager` closing.
+- **Forensic audit of `v5.0.0`** — confirmed by: `run_forensic_dataset_audit()` generated `3_TestResults/v6/forensic_dataset_audit_v5.json` and `5_Documentation/05_Evaluation/FORENSIC_DATASET_AUDIT.md`, auditing `1,166` complete InferredBugs pairs and explaining the `77.92%` `inferredbugs_post_fix` FPR (`492` leak pairs with no disposal fix, `159` null pairs with no null guard, `120` leak pairs removing only an unrelated allocation, `113` InferSharp ownership-transfer FPs, `28` post-fix / `2` pre-fix wrong overloads, `12` identical stripped bodies, `533` orphaned half-pairs, `~22%` test/spec/mock/demo path contamination in InferredBugs, and complexity skew between `InferredBugs` mean `cc = 3.74` and `verified_hard_negative` mean `cc = 7.58`), while confirming `0` cross-source short-repo collisions and `0` cross-split/cross-label hash leaks.
+- **Roslyn preprocessor Release build & order-aware feature pipeline** — confirmed by: `dotnet build 2_SourceCode/RoslynPreprocessor/RoslynPreprocessor.csproj -c Release` succeeded with `0 Warning(s), 0 Error(s)`. Added `DefectPatternExtractor.cs` (`20` `pat_*` features + `7` guarded rules), `ExtractAstPatterns` in `AstExtractor.cs`, fixed `usingWrappedAllocations` double-counting and expanded disposable types/ownership-escape tracking in `DfgExtractor.cs`.
+- **`v6.0.0` cleaned dataset & locked unseen real-world evaluation set** — confirmed by: `PYTHONPATH=2_SourceCode .venv/bin/python -m bug_detector build-v6-dataset` exited `0`, creating:
+  - `1_Database/Datasets/v6/csharp_bug_detection_v6.0.0.{parquet,csv}` (`4,707` methods: `1,509` BUG `32.06%` / `3,198` CLEAN `67.94%` across `351` repos, `10,984` logged exclusions, `0` missing metadata, SHA-256 `21b77609ba9143a2dcfa7aad6ba57cce59d71fff69f9fa17b0aa3a04662c4bd3`).
+  - `1_Database/Datasets/v6/real_world_eval_v6.0.0.{parquet,csv}` + `real_world_eval_repos_manifest.json` (`1,067` methods: `347` BUG `32.52%` / `720` CLEAN `67.48%` across `25` frozen unseen repos, `0` overlap with `v5.0.0` or `v6.0.0`, SHA-256 `e4c7051baba4f89136af01d9beda51fdcc342081c9ccf072feda55137c10698c`).
+- **Controlled 5-fold repository-grouped experiments & internal test improvement** — confirmed by: `PYTHONPATH=2_SourceCode .venv/bin/python -m bug_detector run-v6-experiments` exited `0`, logging all `V6_E0`–`V6_E6` runs in `3_TestResults/v6/v6_experiments.csv`, selecting `v6_ra_J_20261205_194031` (RF + defect patterns `J`, `556` feats, dev OOF Prec `0.4027`, Acc `0.5735`, ECE `0.0482`, validation-only thr `0.415`), and activating it in `4_AppBuild/Config/active_config.json`. On `v6.0.0` internal `independent_test` (`1,028` methods, `75` repos), Accuracy improved from `54.33%` (`v5.0.0`) to `59.53%`, ROC-AUC from `0.5848` to `0.6183`, and `inferredbugs_post_fix` FPR dropped from `77.92%` to `60.32%` (`hard_negative_test` Specificity `70.98%`, `203/286`).
+- **End-to-end binary contract, automated test suite & CLI verification** — confirmed by:
+  - `.venv/bin/pytest 2_SourceCode/Tests/ -v` -> **`25 passed in 35.59s`** (`0` failed, `0` skipped), including headless Streamlit `AppTest` across all 6 GUI pages.
+  - `PYTHONPATH=2_SourceCode .venv/bin/python -W default -m bug_detector detect 2_SourceCode/Tests/fixtures/{verified_buggy,verified_fixed,complex_clean_hard_negative,malformed_syntax}.cs --no-persist` -> exited `0`, `0` warnings: `ReadFirstLineLeak` -> `BUG` (`p=0.4844, conf=0.1186, thr=0.4150`), all 3 `verified_fixed.cs` methods -> `CLEAN`, `complex_clean_hard_negative.cs` -> `CLEAN`, `malformed_syntax.cs` -> `ANALYSIS_ERROR`.
+- **Complete documentation update** — confirmed by: created `VERSION_SUMMARY.md` and `5_Documentation/05_Evaluation/FORENSIC_DATASET_AUDIT.md`, and updated `README.md`, `SUMMARY_DOC.md`, `FINAL_IMPLEMENTATION_REPORT.md`, and `5_Documentation/` guides (`02_Dataset`, `03_PreprocessingAndFeatures`, `04_MachineLearning`, `05_Evaluation`, `07_UserAndDeveloperGuide`).
+
+---
+
+## What Did NOT Work (and why)
+
+- **Real-world target (`>= 75%` Precision and `>= 75%` Accuracy) on `real_world_eval_v6.0.0`** — failed because: standalone method-isolated syntax/tabular features cannot reliably separate minimal single-line bug fixes from their buggy counterparts (`github_post_fix` FPR `54.76%`, Spec `45.24%`), capping ranking performance around `ROC-AUC 0.5763` across tree and linear model families. Measured once-off unseen results (`1,067` methods across `25` repos, `100%` coverage): **Precision `37.55%`** (`[32.92%, 42.11%]`), **Accuracy `56.23%`** (`[53.23%, 59.14%]`), Recall `52.16%`, F1 `43.67%`, Specificity `58.19%`, FPR `41.81%`, PR-AUC `0.3777`, Brier `0.2206`, ECE `0.0668`, Confusion Matrix `TN=419, FP=301, FN=166, TP=181`.
+- **Post-hoc probability calibration (`sigmoid` and `isotonic` in `V6_E4`)** — failed because: both degraded fold-level validation performance on feature set `L` (`sigmoid` Acc `0.4556`, ROC-AUC `0.3937`; `isotonic` Acc `0.3681`, Spec `0.0465`) compared to uncalibrated (`none`, Brier `0.2211`, Acc `0.5659`).
+- **Deterministic Roslyn static-rule overrides (`V6_E6`)** — failed because: `0/7` guarded syntax rules met the `>= 0.80` dev precision gate (highest: `CS_LOCAL_RESOURCE_LEAK` at `65.79%` [`25/38`] on `dev` and `40.0%` [`2/5`] on real-world eval) due to lack of inter-procedural semantic/ownership context, so no deterministic override was promoted.
+- **SQLite `UNIQUE constraint failed: dataset_samples.sample_id` on initial `build_all()` (resolved)** — failed initially because `sample_id` is a global primary key across dataset versions and `v6.0.0` IDs collided with preserved `v5.0.0` rows; fixed by prefixing `v6.0.0__` and `rwe__` in `v6_dataset_builder.py`.
+- **`ImportError: V6_EXPERIMENT_DEFINITIONS` & `ExtractionStats` kwarg mismatch (resolved)** — fixed by exporting `V6_EXPERIMENT_DEFINITIONS` in `config/__init__.py` and passing `extractor_version`, `failed_items`, `missing_semantic_items` in `ast_patterns.py`.
+- **False ownership escape on `return sr.ReadLine();` in Roslyn (resolved)** — failed initially because scanning `ReturnStatementSyntax` descendants matched `sr` when it was the receiver of `MemberAccessExpressionSyntax`; fixed by skipping `id.Parent is MemberAccessExpressionSyntax pma && pma.Expression == id` in `DfgExtractor.cs` and `DefectPatternExtractor.cs`.
+- **Streamlit `AppTest` failure (`ValueError: 'J' is not in list`) & `ResourceWarning: unclosed file` (resolved)** — fixed by updating `gui/pages/model_training.py` to use `V6_EXPERIMENT_DEFINITIONS` and closing `stdin`/`stdout`/`stderr` pipes in `RoslynPreprocessorClient.close()`.
+
+---
+
+## What Has NOT Been Tried Yet
+
+- **Compilation-backed Roslyn `SemanticModel` & inter-procedural analysis:** Load full `.sln`/`.csproj` compilation references and run Roslyn semantic/dataflow analysis or Roslyn analyzers (e.g., `CA2000` disposable tracking, nullable flow state) where project context exists.
+- **Defect-category-specific models with manually adjudicated labels:** Train narrower detectors (e.g., dedicated resource-lifecycle or null-dereference detectors) on verified analyzer/human-confirmed defects rather than heterogeneous commit-mined diffs.
+- **Order-preserving / structural deep representations (if project constraints are relaxed):** Evaluate AST-path, CFG-graph, or pretrained code-encoder representations capable of distinguishing single-line semantic invariants (e.g., `x != null` vs `x == null`, `i < n` vs `i <= n`).
+
+---
+
+## Current State of Files
+
+| File | Status | Notes |
+| --- | --- | --- |
+| `2_SourceCode/bug_detector/db/connection.py` | PASS: Complete | `@contextmanager` closing on `connect()` / `transaction()` |
+| `2_SourceCode/bug_detector/db/migrations/002_v6_binary_contract.sql` | PASS: Complete | Adds `defect_patterns_json`, `ast_patterns_json`, `deterministic_findings_json`, `confidence`, `decision_threshold` |
+| `2_SourceCode/bug_detector/db/repository.py` | PASS: Complete | Stores/queries `v6.0.0` binary predictions and pattern JSON columns |
+| `2_SourceCode/bug_detector/config/{settings.py,__init__.py}` | PASS: Complete | `V6_EXPERIMENT_DEFINITIONS`, paths, `v6.0.0` defaults |
+| `2_SourceCode/bug_detector/ml/registry.py` | PASS: Complete | Model registration and active-config switching |
+| `2_SourceCode/bug_detector/collection/{filters.py,dataset_audit.py,v6_dataset_builder.py}` | PASS: Complete | Forensic audit, exclusion logging, `v6.0.0` & unseen eval builders |
+| `2_SourceCode/bug_detector/collection/{inferredbugs_ingestor.py,github_bugfix_collector.py,hard_negative_collector.py,deduplicator.py}` | PASS: Complete | Strict validation, snippet overload matching, ordinary clean methods, orphan pruning |
+| `2_SourceCode/RoslynPreprocessor/Models/AnalysisModels.cs` | PASS: Complete | Serialized `v6.0.0` pattern/AST/finding fields |
+| `2_SourceCode/RoslynPreprocessor/Extractors/{DfgExtractor.cs,AstExtractor.cs,MethodExtractor.cs,DefectPatternExtractor.cs}` | PASS: Complete | Built Release (`0` warnings/errors); 20 `pat_*` features + 7 guarded rules + ownership escape fix |
+| `2_SourceCode/bug_detector/preprocessing/{models.py,roslyn_bridge.py}` | PASS: Complete | `v6.0.0` dataclasses + explicit pipe cleanup (`0` `ResourceWarning`s) |
+| `2_SourceCode/bug_detector/features/{defect_patterns.py,ast_patterns.py,pipeline.py,__init__.py}` | PASS: Complete | Feature extraction up to 556+ features (`J`, `K`, `L`) |
+| `2_SourceCode/bug_detector/ml/{calibration.py,evaluator.py,hybrid.py,v6_experiments.py,trainer.py,predictor.py,__init__.py}` | PASS: Complete | Binary thresholding, bootstrap CIs, hybrid rule gating, controlled experiments, active `BUG`/`CLEAN` predictor |
+| `2_SourceCode/bug_detector/explainability/{local_evidence.py,global_importance.py}` | PASS: Complete | Pattern-aware local evidence and global importance outputs |
+| `2_SourceCode/bug_detector/cli.py` | PASS: Complete | `audit-v5`, `build-v6-dataset`, `run-v6-experiments`, strictly binary `detect` |
+| `2_SourceCode/gui/{components.py,pages/*.py}` | PASS: Complete | Strictly binary `BUG`/`CLEAN` across all 6 Streamlit pages |
+| `2_SourceCode/Tests/{test_v6_audit_binary_hybrid.py,test_end_to_end.py,test_ml_pipeline_and_calibration.py,test_feature_extractors.py}` | PASS: Complete | `25 passed in 35.59s` (`pytest`) |
+| `1_Database/Datasets/v6/*` & `4_AppBuild/Models/v6/v6_ra_J_20261205_194031/*` & `4_AppBuild/Config/active_config.json` | PASS: Complete | `v6.0.0` + `real_world_eval_v6.0.0` parquets/audits + active champion `v6_ra_J_20261205_194031` (`thr=0.415`) |
+| `3_TestResults/v6/*` | PASS: Complete | Audit JSON, `v6_experiments.csv`, evaluation & error-analysis JSONs, hybrid validation JSON, 5 PNG plots |
+| `VERSION_SUMMARY.md`, `README.md`, `SUMMARY_DOC.md`, `FINAL_IMPLEMENTATION_REPORT.md`, `5_Documentation/*` | PASS: Complete | Updated for `v6.0.0` audit, architecture, real-world eval, binary contract, and limitations |
+
+---
+
+## Decisions Made
+
+- **Preserve `v5.0.0` untouched:** All `v5.0.0` datasets, models, results, and SQLite rows (`sample_id` prefixed `v6.0.0__`/`rwe__` for new rows) remain unmodified for side-by-side reproducibility.
+- **Strict binary contract (`BUG` / `CLEAN`):** `UNCERTAIN` and abstention removed completely; `bug_probability >= 0.415` -> `BUG`, `< 0.415` -> `CLEAN`; malformed C# returns `ANALYSIS_ERROR`.
+- **Validation-only model & threshold selection:** Selected `v6_ra_J_20261205_194031` (RF + `defect_patterns`, uncalibrated raw probabilities, `thr = 0.415`) strictly on 5-fold repository-grouped `dev` CV, without touching `real_world_eval_v6.0.0`.
+- **Single-use unseen real-world evaluation:** Evaluated `real_world_eval_v6.0.0` (`1,067` methods / `25` unseen repos) once and reported the unvarnished `37.55%` Precision / `56.23%` Accuracy results honestly without post-hoc re-tuning.
+- **Hybrid rule gating (`>= 0.80` dev precision):** Left deterministic rule overrides disabled in production because `0/7` rules cleared the precision gate (`CS_LOCAL_RESOURCE_LEAK` reached `65.79%` dev).
+- **Zero Git mutations:** No `git commit`, `push`, `pull`, `checkout`, `branch`, `merge`, or `reset` commands were run.
+
+---
+
+## Blockers & Open Questions
+
+- The `>= 75%` Precision and `>= 75%` Accuracy targets on unseen real-world C# repositories remain **unmet** (`37.55%` Precision, `56.23%` Accuracy) under standalone syntax/tabular ML constraints.
+- Pre-existing absence on disk: `0_LegacyArchive_v1_v4/` does not exist in the workspace (noted during earlier `/resume-session`).
+- Open product decision: whether `v6.0.0` serves as the final honest empirical baseline for submission or whether to scope a `v7` effort that relaxes constraints (compilation-backed `SemanticModel` or order-preserving/deep representations).
+
+---
+
+## Exact Next Step
+
+If concluding `v6.0.0`, inspect the final metrics in `3_TestResults/v6/real_world_evaluation_v6.json` and `FINAL_IMPLEMENTATION_REPORT.md` as the deliverable baseline. If continuing into a future `v7` iteration, begin by building a solution-level Roslyn `SemanticModel` / `CA2000` + nullable-flow prototype on a dedicated `v7` development split without reusing `real_world_eval_v6.0.0` for tuning.
+
+---
+
+## Environment & Setup Notes
+
+- Python environment: project-local `.venv` (Python 3.13); always run with `PYTHONPATH=2_SourceCode`.
+- Roslyn preprocessor build: `dotnet build 2_SourceCode/RoslynPreprocessor/RoslynPreprocessor.csproj -c Release`.
+- Full test suite: `.venv/bin/pytest 2_SourceCode/Tests/ -v` (`25 passed`).
+- CLI commands: `PYTHONPATH=2_SourceCode .venv/bin/python -W default -m bug_detector <init-db|audit-v5|build-v6-dataset|run-v6-experiments|detect ...>`.
+- **Constraint:** Never run mutating Git commands (`commit`, `push`, `pull`, `checkout`, `branch`, `merge`, `reset`) in this repository.

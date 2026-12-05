@@ -77,6 +77,12 @@ class RoslynPreprocessorClient:
             except Exception:
                 self._proc.kill()
             finally:
+                for stream in (self._proc.stdin, self._proc.stdout, self._proc.stderr):
+                    if stream and not stream.closed:
+                        try:
+                            stream.close()
+                        except Exception:
+                            pass
                 self._proc = None
 
     def __enter__(self) -> "RoslynPreprocessorClient":

@@ -22,8 +22,8 @@ def render() -> None:
         return
 
     st.caption(
-        f"Active model: {active['model_version']} | Thresholds: "
-        f"CLEAN < {cfg.thresholds.threshold_low:.3f} <= UNCERTAIN <= {cfg.thresholds.threshold_high:.3f} < BUG"
+        f"Active model: {active['model_version']} | Binary Decision Threshold: "
+        f"{cfg.thresholds.decision_threshold:.4f} (BUG if P(BUG) >= threshold else CLEAN; 100% coverage)"
     )
 
     mode = st.radio("Input Mode", ["Paste C# Source", "Upload .cs File(s)"], horizontal=True)
@@ -99,9 +99,11 @@ def render() -> None:
                     "Class": m["class_name"],
                     "Method": m["method_name"],
                     "Lines": f"{m['start_line']}-{m['end_line']}",
-                    "Classification": m["classification"],
-                    "Probability": m["probability"],
-                    "Uncertainty": m["uncertainty_status"],
+                    "Prediction": m.get("prediction", m["classification"]),
+                    "Bug Probability": m.get("bug_probability", m["probability"]),
+                    "Confidence": m.get("confidence"),
+                    "Threshold": m.get("decision_threshold", m["threshold_center"]),
+                    "Model": m["model_version"],
                     "Feature Status": m["feature_extraction_status"],
                 }
                 for m in methods
@@ -117,7 +119,8 @@ def render() -> None:
         )
 
         labels = [
-            f"[{m['classification']}] {m['class_name']}.{m['method_name']} (L{m['start_line']}-{m['end_line']}, p={m['probability']})"
+            f"[{m.get('prediction', m['classification'])}] {m['class_name']}.{m['method_name']} "
+            f"(L{m['start_line']}-{m['end_line']}, p={m.get('bug_probability', m['probability'])}, conf={m.get('confidence')})"
             for m in methods
         ]
         sel_idx = st.selectbox(
@@ -133,12 +136,19 @@ def render() -> None:
             st.caption(f"Signature: `{sel['method_signature']}` | Lines {sel['start_line']}-{sel['end_line']}")
             render_source_excerpt(out.get("_raw_source", ""), sel["start_line"], sel["end_line"])
         with col_ev:
-            st.markdown(f"**Verdict:** `{sel['classification']}` (p = `{sel['probability']}`)")
-            st.caption(
-                f"Thresholds: low={sel['threshold_low']}, center={sel['threshold_center']}, high={sel['threshold_high']}"
-            )
+            pred_label = sel.get("prediction", sel["classification"])
+            prob_val = sel.get("bug_probability", sel["probability"])
+            conf_val = sel.get("confidence")
+            thr_val = sel.get("decision_threshold", sel["threshold_center"])
+            st.markdown(f"**Prediction:** `{pred_label}` | **Bug Probability:** `{prob_val}` | **Confidence:** `{conf_val}`")
+            st.caption(f"Decision Threshold: `{thr_val}` | Model: `{sel['model_version']}`")
             if sel.get("clean_disclaimer"):
                 st.info(sel["clean_disclaimer"])
+
+            det_findings = sel.get("deterministic_findings") or []
+            if det_findings:
+                st.markdown("**Validated Roslyn Deterministic Findings**")
+                st.dataframe(pd.DataFrame(det_findings), width="stretch", hide_index=True)
 
             ev = sel.get("local_evidence") or {}
             st.markdown("**Feature-Group Contributions (Tree Path)**")

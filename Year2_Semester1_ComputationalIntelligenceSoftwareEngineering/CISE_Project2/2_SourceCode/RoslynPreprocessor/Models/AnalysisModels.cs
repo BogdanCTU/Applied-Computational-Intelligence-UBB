@@ -62,6 +62,24 @@ public sealed class SyntaxErrorInfo
     public string Message { get; set; } = string.Empty;
 }
 
+public sealed class DeterministicFindingRecord
+{
+    [JsonPropertyName("rule_id")]
+    public string RuleId { get; set; } = string.Empty;
+
+    [JsonPropertyName("category")]
+    public string Category { get; set; } = string.Empty;
+
+    [JsonPropertyName("severity")]
+    public string Severity { get; set; } = "WARNING";
+
+    [JsonPropertyName("line")]
+    public int Line { get; set; }
+
+    [JsonPropertyName("message")]
+    public string Message { get; set; } = string.Empty;
+}
+
 public sealed class MethodAnalysisRecord
 {
     [JsonPropertyName("class_name")]
@@ -115,6 +133,9 @@ public sealed class MethodAnalysisRecord
     [JsonPropertyName("api_calls")]
     public List<string> ApiCalls { get; set; } = new();
 
+    [JsonPropertyName("ast_patterns")]
+    public List<string> AstPatterns { get; set; } = new();
+
     [JsonPropertyName("lexical_metrics")]
     public Dictionary<string, double> LexicalMetrics { get; set; } = new();
 
@@ -129,6 +150,12 @@ public sealed class MethodAnalysisRecord
 
     [JsonPropertyName("structural_metrics")]
     public Dictionary<string, double> StructuralMetrics { get; set; } = new();
+
+    [JsonPropertyName("defect_pattern_metrics")]
+    public Dictionary<string, double> DefectPatternMetrics { get; set; } = new();
+
+    [JsonPropertyName("deterministic_findings")]
+    public List<DeterministicFindingRecord> DeterministicFindings { get; set; } = new();
 
     [JsonPropertyName("extraction_warnings")]
     public List<string> ExtractionWarnings { get; set; } = new();

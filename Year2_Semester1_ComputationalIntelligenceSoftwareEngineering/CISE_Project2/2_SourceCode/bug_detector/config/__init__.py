@@ -2,6 +2,7 @@
 
 from bug_detector.config.settings import (
     EXPERIMENT_DEFINITIONS,
+    V6_EXPERIMENT_DEFINITIONS,
     AppConfig,
     CollectionConfig,
     FeatureConfig,
@@ -17,6 +18,7 @@ from bug_detector.config.settings import (
 
 __all__ = [
     "EXPERIMENT_DEFINITIONS",
+    "V6_EXPERIMENT_DEFINITIONS",
     "AppConfig",
     "CollectionConfig",
     "FeatureConfig",

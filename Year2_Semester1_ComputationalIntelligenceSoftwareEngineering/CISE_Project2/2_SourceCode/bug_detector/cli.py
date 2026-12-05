@@ -15,7 +15,9 @@ from bug_detector.collection import (
     HardNegativeCollector,
     InferredBugsIngestor,
 )
-from bug_detector.config import EXPERIMENT_DEFINITIONS, load_config
+from bug_detector.collection.dataset_audit import run_forensic_dataset_audit
+from bug_detector.collection.v6_dataset_builder import V6DatasetBuilder
+from bug_detector.config import EXPERIMENT_DEFINITIONS, V6_EXPERIMENT_DEFINITIONS, load_config
 from bug_detector.db import BugDetectorRepository, DatabaseManager, run_migrations
 from bug_detector.ml import (
     BugDetectorPredictor,
@@ -27,6 +29,7 @@ from bug_detector.ml import (
 from bug_detector.ml.evaluator import compute_classification_metrics
 from bug_detector.ml.registry import load_model_bundle
 from bug_detector.ml.trainer import load_dataset_records_from_db
+from bug_detector.ml.v6_experiments import V6ExperimentRunner
 
 
 def _cmd_init_db(_: argparse.Namespace) -> int:
@@ -195,11 +198,46 @@ def _cmd_detect(args: argparse.Namespace) -> int:
             if res.get("error_message"):
                 print(f"  Error: {res['error_message']}")
             for m in res["methods"]:
-                prob_str = f"{m['probability']:.4f}" if m["probability"] is not None else "N/A"
+                pred = m.get("prediction", m["classification"])
+                prob_str = f"{m['bug_probability']:.4f}" if m.get("bug_probability") is not None else "N/A"
+                conf_str = f"{m['confidence']:.4f}" if m.get("confidence") is not None else "N/A"
+                thr_str = f"{m['decision_threshold']:.4f}" if m.get("decision_threshold") is not None else "N/A"
+                det_cnt = len(m.get("deterministic_findings") or [])
                 print(
                     f"  L{m['start_line']}-{m['end_line']} {m['class_name']}.{m['method_name']}: "
-                    f"{m['classification']} (p={prob_str}, {m['uncertainty_status']}, rank={m['suspicious_rank']})"
+                    f"{pred} (p={prob_str}, conf={conf_str}, thr={thr_str}, det_rules={det_cnt}, rank={m['suspicious_rank']})"
                 )
+    return 0
+
+
+def _cmd_audit_v5(_: argparse.Namespace) -> int:
+    cfg = load_config()
+    report = run_forensic_dataset_audit(cfg)
+    print(json.dumps({"v5_summary": report["v5_summary"], "inferredbugs_raw_corpus_audit": report["inferredbugs_raw_corpus_audit"]}, indent=2))
+    return 0
+
+
+def _cmd_build_v6_dataset(_: argparse.Namespace) -> int:
+    cfg = load_config()
+    res = V6DatasetBuilder(cfg).build_all()
+    print(json.dumps(res, indent=2))
+    return 0
+
+
+def _cmd_run_v6_experiments(args: argparse.Namespace) -> int:
+    cfg = load_config()
+    summary = V6ExperimentRunner(cfg).run_all(
+        dataset_version=args.dataset_version,
+        real_world_dataset_version=args.real_world_dataset_version,
+    )
+    print(json.dumps(
+        {
+            "champion_model_version": summary["champion_model_version"],
+            "selected_experiment": summary["selected_experiment"],
+            "real_world_evaluation": summary["real_world_evaluation"]["acceptance_targets"],
+        },
+        indent=2,
+    ))
     return 0
 
 
@@ -240,7 +278,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_tr = sub.add_parser("train", help="Train a Random Forest model on a chosen experiment configuration")
     p_tr.add_argument("--dataset-version", default=None)
-    p_tr.add_argument("--experiment", choices=list(EXPERIMENT_DEFINITIONS.keys()), default="I")
+    p_tr.add_argument("--experiment", choices=list(V6_EXPERIMENT_DEFINITIONS.keys()), default="I")
     p_tr.add_argument("--n-estimators", type=int, default=None)
     p_tr.add_argument("--max-depth", type=int, default=None)
     p_tr.add_argument("--no-tune", action="store_true")
@@ -259,6 +297,14 @@ def build_parser() -> argparse.ArgumentParser:
     p_det.add_argument("--json", action="store_true")
     p_det.add_argument("--no-persist", action="store_true")
     p_det.set_defaults(func=_cmd_detect)
+
+    sub.add_parser("audit-v5", help="Run reproducible forensic dataset audit on v5.0.0").set_defaults(func=_cmd_audit_v5)
+    sub.add_parser("build-v6-dataset", help="Build cleaned v6.0.0 and locked real_world_eval_v6.0.0 datasets").set_defaults(func=_cmd_build_v6_dataset)
+
+    p_v6ex = sub.add_parser("run-v6-experiments", help="Run precision-oriented v6 binary experiments and real-world eval")
+    p_v6ex.add_argument("--dataset-version", default="v6.0.0")
+    p_v6ex.add_argument("--real-world-dataset-version", default="real_world_eval_v6.0.0")
+    p_v6ex.set_defaults(func=_cmd_run_v6_experiments)
 
     return parser
 

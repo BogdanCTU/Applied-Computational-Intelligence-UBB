@@ -140,9 +140,11 @@ public static class MethodExtractor
 
             var normResult = NormalizerAndTokenizer.Analyze(methodDecl, normOptions);
             var astMetrics = AstExtractor.Extract(methodDecl);
+            var astPatterns = AstExtractor.ExtractAstPatterns(methodDecl);
             var cfgMetrics = CfgExtractor.Extract(methodDecl, semanticModel);
             var dfgMetrics = DfgExtractor.Extract(methodDecl, semanticModel);
             var structMetrics = StructuralExtractor.Extract(methodDecl, astMetrics, cfgMetrics);
+            var (defectPatternMetrics, deterministicFindings) = DefectPatternExtractor.Extract(methodDecl, lineOffset);
 
             var warnings = new List<string>();
             if (!semanticAvailable) warnings.Add("semantic_model_unavailable");
@@ -169,11 +171,14 @@ public static class MethodExtractor
                 StructuralHash = normResult.StructuralHash,
                 TokensNormalized = normResult.TokensNormalized,
                 ApiCalls = normResult.ApiCalls,
+                AstPatterns = astPatterns,
                 LexicalMetrics = normResult.LexicalMetrics,
                 AstMetrics = astMetrics,
                 CfgMetrics = cfgMetrics,
                 DfgMetrics = dfgMetrics,
                 StructuralMetrics = structMetrics,
+                DefectPatternMetrics = defectPatternMetrics,
+                DeterministicFindings = deterministicFindings,
                 ExtractionWarnings = warnings
             });
         }

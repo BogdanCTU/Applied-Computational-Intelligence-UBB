@@ -13,7 +13,8 @@ from bug_detector.explainability.local_evidence import (
     compute_tree_path_contributions,
     rank_suspicious_methods,
 )
-from bug_detector.ml.calibration import apply_three_way_decision
+from bug_detector.ml.calibration import apply_binary_decision
+from bug_detector.ml.hybrid import apply_hybrid_policy
 from bug_detector.ml.registry import load_model_bundle
 from bug_detector.preprocessing.models import FileAnalysisResult, MethodAnalysis
 from bug_detector.preprocessing.roslyn_bridge import RoslynPreprocessorClient
@@ -25,11 +26,13 @@ def _method_to_feature_record(m: MethodAnalysis) -> dict[str, Any]:
         "semantic_model_available": bool(m.dfg_metrics.get("semantic_model_available", 0.0) > 0.5),
         "tokens_normalized": m.tokens_normalized,
         "api_calls": m.api_calls,
+        "ast_patterns": m.ast_patterns,
         "lexical_metrics": m.lexical_metrics,
         "ast_metrics": m.ast_metrics,
         "cfg_metrics": m.cfg_metrics,
         "dfg_metrics": m.dfg_metrics,
         "structural_metrics": m.structural_metrics,
+        "defect_pattern_metrics": m.defect_pattern_metrics,
     }
 
 
@@ -48,9 +51,13 @@ class BugDetectorPredictor:
         )
         self.pipeline = self.bundle["feature_pipeline"]
         self.estimator = self.bundle["estimator"]
-        self.threshold_low = float(self.config.thresholds.threshold_low if model_path_or_version is None and self.config.inference.active_model_version == self.model_version else self.bundle["threshold_low"])
-        self.threshold_center = float(self.config.thresholds.threshold_center if model_path_or_version is None and self.config.inference.active_model_version == self.model_version else self.bundle["threshold_center"])
-        self.threshold_high = float(self.config.thresholds.threshold_high if model_path_or_version is None and self.config.inference.active_model_version == self.model_version else self.bundle["threshold_high"])
+        use_cfg_thr = model_path_or_version is None and self.config.inference.active_model_version == self.model_version
+        bundle_thr = float(self.bundle.get("decision_threshold", self.bundle.get("threshold_center", 0.5)))
+        self.decision_threshold = float(self.config.thresholds.decision_threshold if use_cfg_thr else bundle_thr)
+        self.threshold_low = self.decision_threshold
+        self.threshold_center = self.decision_threshold
+        self.threshold_high = self.decision_threshold
+        self.validated_hybrid_rules: dict[str, float] = dict(self.bundle.get("validated_hybrid_rules") or {})
         self.repo = BugDetectorRepository(DatabaseManager(self.config.db_path))
 
     def predict_source(
@@ -61,7 +68,7 @@ class BugDetectorPredictor:
         persist_run: bool = True,
         roslyn_client: RoslynPreprocessorClient | None = None,
     ) -> dict[str, Any]:
-        """Analyze C# source code and classify every extracted method into BUG / CLEAN / UNCERTAIN."""
+        """Analyze C# source code and classify every valid method strictly into BUG or CLEAN."""
         run_id = f"run_{uuid.uuid4().hex[:12]}"
         own_client = roslyn_client is None
         client = roslyn_client or RoslynPreprocessorClient(self.config)
@@ -87,17 +94,22 @@ class BugDetectorPredictor:
                     "method_signature": m.method_signature,
                     "start_line": m.start_line,
                     "end_line": m.end_line,
+                    "prediction": "ANALYSIS_ERROR",
                     "classification": "ANALYSIS_ERROR",
+                    "bug_probability": None,
                     "probability": None,
-                    "threshold_low": self.threshold_low,
-                    "threshold_center": self.threshold_center,
-                    "threshold_high": self.threshold_high,
+                    "confidence": None,
+                    "decision_threshold": self.decision_threshold,
+                    "threshold_low": self.decision_threshold,
+                    "threshold_center": self.decision_threshold,
+                    "threshold_high": self.decision_threshold,
                     "uncertainty_status": "syntax_error_blocks_classification",
                     "model_version": self.model_version,
                     "feature_extraction_status": "failed_syntax_errors",
                     "suspicious_rank": None,
                     "historical_match_sample_id": None,
                     "historical_provenance": None,
+                    "deterministic_findings": [],
                     "local_evidence": {"method": "unavailable", "reason": err_msg},
                     "method_source_hash": sha256_text(m.normalized_source or m.raw_source),
                     "extraction_warnings": m.extraction_warnings,
@@ -162,8 +174,22 @@ class BugDetectorPredictor:
 
         predictions: list[dict[str, Any]] = []
         for idx, (m, prob) in enumerate(zip(analysis.methods, probs)):
-            prob_f = float(prob)
-            verdict, unc_status = apply_three_way_decision(prob_f, self.threshold_low, self.threshold_high)
+            raw_prob_f = float(prob)
+            raw_findings = [f.model_dump() for f in m.deterministic_findings]
+            if self.validated_hybrid_rules:
+                verdict, eff_prob, conf, triggered_findings = apply_hybrid_policy(
+                    ml_prob=raw_prob_f,
+                    findings=raw_findings,
+                    validated_rules=self.validated_hybrid_rules,
+                    ml_threshold=self.decision_threshold,
+                )
+                dec_status = "binary_hybrid_rule_triggered" if triggered_findings else "binary_ml_decision"
+            else:
+                verdict, conf = apply_binary_decision(raw_prob_f, self.decision_threshold)
+                eff_prob = raw_prob_f
+                triggered_findings = []
+                dec_status = "binary_ml_decision"
+
             m_hash = sha256_text(m.normalized_source or m.raw_source)
             hist_matches = self.repo.lookup_historical_provenance(m_hash)
             local_ev = compute_tree_path_contributions(
@@ -184,22 +210,29 @@ class BugDetectorPredictor:
                     "method_signature": m.method_signature,
                     "start_line": m.start_line,
                     "end_line": m.end_line,
+                    "prediction": verdict,
                     "classification": verdict,
-                    "probability": round(prob_f, 4),
-                    "threshold_low": round(self.threshold_low, 4),
-                    "threshold_center": round(self.threshold_center, 4),
-                    "threshold_high": round(self.threshold_high, 4),
-                    "uncertainty_status": unc_status,
+                    "bug_probability": round(eff_prob, 4),
+                    "ml_raw_probability": round(raw_prob_f, 4),
+                    "probability": round(eff_prob, 4),
+                    "confidence": round(conf, 4),
+                    "decision_threshold": round(self.decision_threshold, 4),
+                    "threshold_low": round(self.decision_threshold, 4),
+                    "threshold_center": round(self.decision_threshold, 4),
+                    "threshold_high": round(self.decision_threshold, 4),
+                    "uncertainty_status": dec_status,
                     "model_version": self.model_version,
                     "feature_extraction_status": fe_status,
                     "suspicious_rank": None,
                     "historical_match_sample_id": hist_matches[0]["sample_id"] if hist_matches else None,
                     "historical_provenance": hist_matches if hist_matches else None,
+                    "deterministic_findings": triggered_findings,
+                    "candidate_pattern_findings": raw_findings,
                     "local_evidence": local_ev,
                     "method_source_hash": m_hash,
                     "extraction_warnings": m.extraction_warnings,
                     "clean_disclaimer": (
-                        "CLEAN indicates the model did not detect a defect pattern above threshold; it does not prove correctness."
+                        "CLEAN indicates predicted defect probability is below the decision threshold; it does not prove correctness."
                         if verdict == "CLEAN"
                         else None
                     ),
