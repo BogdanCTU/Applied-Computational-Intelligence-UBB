@@ -1,53 +1,53 @@
 query_id,query_text,relevant_documents,matching_documents,p_at_3,p_at_10,r_precision,query_time_ms
-1,"What articles exist which deal with TSS (Time Sharing System), an operating system for IBM computers?",5,931,0.0000,0.1000,0.2000,0.8133
-2,I am interested in articles written either by Prieve or Udo Pooch,3,82,1.0000,0.3000,1.0000,0.1098
-3,Intermediate languages used in construction of multi-targeted compilers; TCOLL,6,313,0.0000,0.0000,0.0000,0.2278
-4,"I'm interested in mechanisms for communicating between disjoint processes, possibly, but not exclusively, in a distributed environment. I would rather see descriptions of complete mechanisms, with or without implementations, as opposed to theoretical work on the abstract problem. Remote procedure calls and message-passing are examples of my interests.",12,818,0.6667,0.2000,0.1667,0.7688
-5,"I'd like papers on design and implementation of editing interfaces, window-managers, command interpreters, etc. The essential issues are human interface design, with views on improvements to user efficiency, effectiveness and satisfaction.",8,570,0.0000,0.2000,0.2500,0.4170
-6,"Interested in articles on robotics, motion planning particularly the geometric and combinatorial aspects. We are not interested in the dynamics of arm motion.",3,123,0.3333,0.2000,0.3333,0.1439
-7,I am interested in distributed algorithms - concurrent programs in which processes communicate and synchronize by using message passing. Areas of particular interest include fault-tolerance and techniques for understanding the correctness of these algorithms.,28,784,0.6667,0.7000,0.4643,0.5423
-8,Addressing schemes for resources in networks; resource addressing in network operating systems,3,567,0.3333,0.1000,0.3333,0.3619
-9,"Security considerations in local networks, network operating systems, and distributed systems.",9,544,0.3333,0.2000,0.2222,0.4193
-10,Parallel languages; languages for parallel computation,35,351,1.0000,0.7000,0.4286,0.2292
-11,"SETL, Very High Level Languages",19,298,0.6667,0.5000,0.4737,0.1973
-12,portable operating systems,5,440,0.6667,0.2000,0.4000,0.2595
-13,code optimization for space efficiency,11,305,1.0000,0.4000,0.3636,0.1906
-14,find all discussions of optimal implementations of sort algorithms for database management applications,44,490,0.3333,0.5000,0.2500,0.3533
-15,Find all discussions of horizontal microcode optimization with special emphasis on optimization of loops and global optimization.,10,221,0.3333,0.3000,0.3000,0.1718
-16,find all descriptions of file handling in operating systems based on multiple processes and message passing.,17,683,0.0000,0.1000,0.0588,0.4339
-17,Optimization of intermediate and machine code,16,315,0.3333,0.3000,0.2500,0.2101
-18,"Languages and compilers for parallel processors, especially highly horizontal microcoded machines; code compaction",11,459,0.0000,0.2000,0.1818,0.3173
-19,Parallel algorithms,11,272,0.6667,0.6000,0.5455,0.1513
-20,Graph theoretic algorithms applicable to sparse matrices,3,374,0.3333,0.3000,0.3333,0.3211
-21,"computational complexity, intractability, class-complete reductions, algorithms and efficiency",11,461,0.0000,0.3000,0.2727,0.3097
-22,"I am interested in hidden-line and hidden-surface algorithms for cylinders, toroids, spheres, and cones. This is a rather specialized topic in computer graphics.",17,875,1.0000,0.9000,0.7059,0.5745
-23,Distributed computing structures and algorithms,4,451,1.0000,0.4000,0.7500,0.2490
-24,Applied stochastic processes,13,188,0.6667,0.2000,0.1538,0.1262
-25,Performance evaluation and modelling of computer systems,51,973,0.3333,0.6000,0.2549,0.5770
-26,Concurrency control mechanisms in operating systems,30,544,0.0000,0.1000,0.2000,0.2852
-27,Memory management aspects of operating systems,29,590,0.3333,0.4000,0.2759,0.3228
-28,"Any information on packet radio networks. Of particular interest are algorithms for packet routing, and for dealing with changes in network topography. I am not interested in the hardware used in the network.",5,633,1.0000,0.4000,0.8000,0.3942
-29,"Number-theoretic algorithms, especially involving prime number series, sieves, and Chinese Remainder theorem.",19,650,1.0000,0.7000,0.5263,0.4578
-30,"Articles on text formatting systems, including ""what you see is what you get"" systems. Examples: t/nroff, scribe, bravo.",4,549,0.3333,0.2000,0.5000,0.3244
-31,"I'd like to find articles describing the use of singular value decomposition in digital image processing. Applications include finding approximations to the original image and restoring images that are subject to noise. An article on the subject is H.C. Andrews and C.L. Patterson ""Outer product expansions and their uses in digital image processing"", American Mathematical Monthly, vol. 82.",2,764,0.3333,0.1000,0.5000,0.5950
-32,I'd like to find articles describing graph algorithms that are based on the eigenvalue decomposition (or singular value decomposition) of the ajacency matrix for the graph. I'm especially interested in any heuristic algorithms for graph coloring and graph isomorphism using this method.,3,915,0.3333,0.2000,0.3333,0.6622
-33,"Articles about the sensitivity of the eigenvalue decomposition of real matrices, in particular, zero-one matrices. I'm especially interested in the separation of eigenspaces corresponding to distinct eigenvalues. Articles on the subject: C. Davis and W.M. Kahn, ""The rotation of eigenvectors by a permutation:, SIAM J. Numerical Analysis, vol. 7, no. 1 (1970); G.W. Stewart, ""Error bounds for approximate invariant subspaces of closed linear operators"", SIAM J. Numerical Analysis., Vol. 8, no. 4 (1971).",1,880,0.0000,0.0000,0.0000,0.6749
-36,Fast algorithm for context-free language recognition or parsing,20,1606,0.3333,0.3000,0.3500,0.8232
-37,"Articles describing the relationship between data types and concurrency (e.g. what is the type of a process? when is a synchronization attempt between two processes ""type correct""? in a message-passing system is there any notion of the types of messages?--i.e. any way to check that the sender of the message and the receiver are both treating the bit stream as some particular type)",12,1037,0.3333,0.2000,0.1667,0.8196
-38,"What is the type of a module? (I don't want the entire literature on Abstract Data Types here, but I'm not sure how to phrase this to avoid it. I'm interested in questions about how one can check that a module ""matches"" contexts in which it is used.)",16,597,0.3333,0.4000,0.3750,0.4986
-39,"What does type compatibility mean in languages that allow programmer defined types? (You might want to restrict this to ""extensible"" languages that allow definition of abstract data types or programmer-supplied definitions of operators like *, +.)",12,779,0.6667,0.3000,0.3333,0.5562
-40,"List all articles dealing with data types in the following languages: Pascal, CLU, Alphard, Russell, Ada, ALGOL 68, EL1. List any other languages that are referenced frequently in papers on the above languages (e.g. catch any languages with interesting type structures that I might have missed).",10,859,0.6667,0.6000,0.6000,1.1312
-42,Computer performance evaluation techniques using pattern recognition and clustering.,21,934,0.0000,0.1000,0.1429,0.6280
-43,"Analysis and perception of shape by humans and computers. Shape descriptions, shape recognition by computer. Two-dimensional shapes. Measures of circularity. Shape matching.",41,961,0.3333,0.2000,0.2439,0.5581
-44,Texture analysis by computer. Digitized texture analysis. Texture synthesis. Perception of texture.,17,832,0.6667,0.2000,0.1765,0.4302
-45,"The use of operations research models to optimize information system performance. This includes fine tuning decisions such as secondary index selection, file reorganization, and distributed databases.",26,962,0.6667,0.6000,0.3077,0.7092
-48,"The use of computer science principles (e.g. data structures, numerical methods) in generating optimization (e.g. linear programming) algorithms. This includes issues of the Khachian (Russian, ellipsoidal) algorithm and complexity of such algorithms.",12,2403,0.3333,0.2000,0.1667,1.5289
-49,"The role of information retrieval in knowledge based systems (i.e., expert systems).",8,740,0.0000,0.1000,0.1250,0.4460
-57,"Abstracts of articles: J. Backus, ""Can programming be liberated from the Von Neumann style? A functional style and its algebra of programs"", CACM 21 (1978), 613-641. R.A.De Millo, R.J. Lipton, A.J. Perlis, letter to ACM Forum, CACM 22 (1979), 629-630",1,690,0.3333,0.1000,1.0000,0.4796
-58,"Algorithms or statistical packages for ANOVA, regression using least squares or generalized linear models. System design, capabilities, statistical formula are of interest. Student's t test, Wilcoxon and sign tests, multivariate and univariate components can be included.",30,1192,1.0000,0.6000,0.3000,0.8184
-59,Dictionary construction and accessing methods for fast retrieval of words or lexical items or morphologically related information. Hashing or indexing methods are usually applied to English spelling or natural language problems.,43,1060,1.0000,0.5000,0.3488,0.7160
-60,"Hardware and software relating to database management systems. Database packages, back end computers, special associative hardware with microcomputers attached to disk heads or things like RAP, relational or network (CODASYL) or hierarchical models, systems like SYSTEM R, IMS, ADABAS, TOTAL, etc.",27,1034,0.6667,0.5000,0.4074,0.7778
-61,"Information retrieval articles by Gerard Salton or others about clustering, bibliographic coupling, use of citations or co-citations, the vector space model, Boolean search methods using inverted files, feedback, etc.",31,715,0.6667,0.9000,0.5806,0.4597
-62,Results relating parallel complexity theory (both for PRAM's and uniform circuits).,8,446,0.0000,0.0000,0.0000,0.2589
-63,"Algorithms for parallel computation, and especially comparisons between parallel and sequential algorithms.",12,420,0.3333,0.4000,0.4167,0.2587
-64,List all articles on EL1 and ECL (EL1 may be given as EL/1; I don't remember how they did it.,1,3,0.3333,0.1000,1.0000,0.0584
+1,"What articles exist which deal with TSS (Time Sharing System), an operating system for IBM computers?",5,931,0.0000,0.1000,0.2000,0.7922
+2,I am interested in articles written either by Prieve or Udo Pooch,3,82,1.0000,0.3000,1.0000,0.1055
+3,Intermediate languages used in construction of multi-targeted compilers; TCOLL,6,313,0.0000,0.0000,0.0000,0.2328
+4,"I'm interested in mechanisms for communicating between disjoint processes, possibly, but not exclusively, in a distributed environment. I would rather see descriptions of complete mechanisms, with or without implementations, as opposed to theoretical work on the abstract problem. Remote procedure calls and message-passing are examples of my interests.",12,818,0.6667,0.2000,0.1667,0.6662
+5,"I'd like papers on design and implementation of editing interfaces, window-managers, command interpreters, etc. The essential issues are human interface design, with views on improvements to user efficiency, effectiveness and satisfaction.",8,570,0.0000,0.2000,0.2500,0.4216
+6,"Interested in articles on robotics, motion planning particularly the geometric and combinatorial aspects. We are not interested in the dynamics of arm motion.",3,123,0.3333,0.2000,0.3333,0.1521
+7,I am interested in distributed algorithms - concurrent programs in which processes communicate and synchronize by using message passing. Areas of particular interest include fault-tolerance and techniques for understanding the correctness of these algorithms.,28,784,0.6667,0.7000,0.4643,0.5453
+8,Addressing schemes for resources in networks; resource addressing in network operating systems,3,567,0.3333,0.1000,0.3333,0.3436
+9,"Security considerations in local networks, network operating systems, and distributed systems.",9,544,0.3333,0.2000,0.2222,0.3787
+10,Parallel languages; languages for parallel computation,35,351,1.0000,0.7000,0.4286,0.2146
+11,"SETL, Very High Level Languages",19,298,0.6667,0.5000,0.4737,0.2005
+12,portable operating systems,5,440,0.6667,0.2000,0.4000,0.2329
+13,code optimization for space efficiency,11,305,1.0000,0.4000,0.3636,0.1982
+14,find all discussions of optimal implementations of sort algorithms for database management applications,44,490,0.3333,0.5000,0.2500,0.3472
+15,Find all discussions of horizontal microcode optimization with special emphasis on optimization of loops and global optimization.,10,221,0.3333,0.3000,0.3000,0.1683
+16,find all descriptions of file handling in operating systems based on multiple processes and message passing.,17,683,0.0000,0.1000,0.0588,0.4271
+17,Optimization of intermediate and machine code,16,315,0.3333,0.3000,0.2500,0.1915
+18,"Languages and compilers for parallel processors, especially highly horizontal microcoded machines; code compaction",11,459,0.0000,0.2000,0.1818,0.2905
+19,Parallel algorithms,11,272,0.6667,0.6000,0.5455,0.1467
+20,Graph theoretic algorithms applicable to sparse matrices,3,374,0.3333,0.3000,0.3333,0.2844
+21,"computational complexity, intractability, class-complete reductions, algorithms and efficiency",11,461,0.0000,0.3000,0.2727,0.2893
+22,"I am interested in hidden-line and hidden-surface algorithms for cylinders, toroids, spheres, and cones. This is a rather specialized topic in computer graphics.",17,875,1.0000,0.9000,0.7059,0.5739
+23,Distributed computing structures and algorithms,4,451,1.0000,0.4000,0.7500,0.2533
+24,Applied stochastic processes,13,188,0.6667,0.2000,0.1538,0.1221
+25,Performance evaluation and modelling of computer systems,51,973,0.3333,0.6000,0.2549,0.5292
+26,Concurrency control mechanisms in operating systems,30,544,0.0000,0.1000,0.2000,0.3430
+27,Memory management aspects of operating systems,29,590,0.3333,0.4000,0.2759,0.3285
+28,"Any information on packet radio networks. Of particular interest are algorithms for packet routing, and for dealing with changes in network topography. I am not interested in the hardware used in the network.",5,633,1.0000,0.4000,0.8000,0.3970
+29,"Number-theoretic algorithms, especially involving prime number series, sieves, and Chinese Remainder theorem.",19,650,1.0000,0.7000,0.5263,0.4284
+30,"Articles on text formatting systems, including ""what you see is what you get"" systems. Examples: t/nroff, scribe, bravo.",4,549,0.3333,0.2000,0.5000,0.3124
+31,"I'd like to find articles describing the use of singular value decomposition in digital image processing. Applications include finding approximations to the original image and restoring images that are subject to noise. An article on the subject is H.C. Andrews and C.L. Patterson ""Outer product expansions and their uses in digital image processing"", American Mathematical Monthly, vol. 82.",2,764,0.3333,0.1000,0.5000,0.5701
+32,I'd like to find articles describing graph algorithms that are based on the eigenvalue decomposition (or singular value decomposition) of the ajacency matrix for the graph. I'm especially interested in any heuristic algorithms for graph coloring and graph isomorphism using this method.,3,915,0.3333,0.2000,0.3333,0.6128
+33,"Articles about the sensitivity of the eigenvalue decomposition of real matrices, in particular, zero-one matrices. I'm especially interested in the separation of eigenspaces corresponding to distinct eigenvalues. Articles on the subject: C. Davis and W.M. Kahn, ""The rotation of eigenvectors by a permutation:, SIAM J. Numerical Analysis, vol. 7, no. 1 (1970); G.W. Stewart, ""Error bounds for approximate invariant subspaces of closed linear operators"", SIAM J. Numerical Analysis., Vol. 8, no. 4 (1971).",1,880,0.0000,0.0000,0.0000,0.6471
+36,Fast algorithm for context-free language recognition or parsing,20,1606,0.3333,0.3000,0.3500,0.8014
+37,"Articles describing the relationship between data types and concurrency (e.g. what is the type of a process? when is a synchronization attempt between two processes ""type correct""? in a message-passing system is there any notion of the types of messages?--i.e. any way to check that the sender of the message and the receiver are both treating the bit stream as some particular type)",12,1037,0.3333,0.2000,0.1667,0.9067
+38,"What is the type of a module? (I don't want the entire literature on Abstract Data Types here, but I'm not sure how to phrase this to avoid it. I'm interested in questions about how one can check that a module ""matches"" contexts in which it is used.)",16,597,0.3333,0.4000,0.3750,0.4306
+39,"What does type compatibility mean in languages that allow programmer defined types? (You might want to restrict this to ""extensible"" languages that allow definition of abstract data types or programmer-supplied definitions of operators like *, +.)",12,779,0.6667,0.3000,0.3333,0.5159
+40,"List all articles dealing with data types in the following languages: Pascal, CLU, Alphard, Russell, Ada, ALGOL 68, EL1. List any other languages that are referenced frequently in papers on the above languages (e.g. catch any languages with interesting type structures that I might have missed).",10,859,0.6667,0.6000,0.6000,0.8510
+42,Computer performance evaluation techniques using pattern recognition and clustering.,21,934,0.0000,0.1000,0.1429,0.5743
+43,"Analysis and perception of shape by humans and computers. Shape descriptions, shape recognition by computer. Two-dimensional shapes. Measures of circularity. Shape matching.",41,961,0.3333,0.2000,0.2439,0.5605
+44,Texture analysis by computer. Digitized texture analysis. Texture synthesis. Perception of texture.,17,832,0.6667,0.2000,0.1765,0.4269
+45,"The use of operations research models to optimize information system performance. This includes fine tuning decisions such as secondary index selection, file reorganization, and distributed databases.",26,962,0.6667,0.6000,0.3077,0.6596
+48,"The use of computer science principles (e.g. data structures, numerical methods) in generating optimization (e.g. linear programming) algorithms. This includes issues of the Khachian (Russian, ellipsoidal) algorithm and complexity of such algorithms.",12,2403,0.3333,0.2000,0.1667,1.4348
+49,"The role of information retrieval in knowledge based systems (i.e., expert systems).",8,740,0.0000,0.1000,0.1250,0.3977
+57,"Abstracts of articles: J. Backus, ""Can programming be liberated from the Von Neumann style? A functional style and its algebra of programs"", CACM 21 (1978), 613-641. R.A.De Millo, R.J. Lipton, A.J. Perlis, letter to ACM Forum, CACM 22 (1979), 629-630",1,690,0.3333,0.1000,1.0000,0.4789
+58,"Algorithms or statistical packages for ANOVA, regression using least squares or generalized linear models. System design, capabilities, statistical formula are of interest. Student's t test, Wilcoxon and sign tests, multivariate and univariate components can be included.",30,1192,1.0000,0.6000,0.3000,0.8399
+59,Dictionary construction and accessing methods for fast retrieval of words or lexical items or morphologically related information. Hashing or indexing methods are usually applied to English spelling or natural language problems.,43,1060,1.0000,0.5000,0.3488,0.6702
+60,"Hardware and software relating to database management systems. Database packages, back end computers, special associative hardware with microcomputers attached to disk heads or things like RAP, relational or network (CODASYL) or hierarchical models, systems like SYSTEM R, IMS, ADABAS, TOTAL, etc.",27,1034,0.6667,0.5000,0.4074,0.7401
+61,"Information retrieval articles by Gerard Salton or others about clustering, bibliographic coupling, use of citations or co-citations, the vector space model, Boolean search methods using inverted files, feedback, etc.",31,715,0.6667,0.9000,0.5806,0.4562
+62,Results relating parallel complexity theory (both for PRAM's and uniform circuits).,8,446,0.0000,0.0000,0.0000,0.2663
+63,"Algorithms for parallel computation, and especially comparisons between parallel and sequential algorithms.",12,420,0.3333,0.4000,0.4167,0.2566
+64,List all articles on EL1 and ECL (EL1 may be given as EL/1; I don't remember how they did it.,1,3,0.3333,0.1000,1.0000,0.0594
