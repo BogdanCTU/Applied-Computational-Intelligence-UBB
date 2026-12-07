@@ -95,20 +95,105 @@ class RoslynPreprocessorClient:
         self,
         source_code: str,
         file_path: str = "Input.cs",
-        mode: str = "file",
+        mode: str = "source_file",
         normalization: NormalizationConfig | None = None,
         request_id: str | None = None,
+        include_tests: bool = False,
+        enable_net_analyzers: bool = True,
     ) -> FileAnalysisResult:
-        """Analyze a single C# file or method snippet via Roslyn."""
+        """Analyze a standalone method, full class, or C# source file via Roslyn."""
         norm = normalization or self.config.normalization
         payload = {
             "request_id": request_id,
             "mode": mode,
             "file_path": file_path,
             "source_code": source_code,
+            "include_tests": include_tests,
+            "enable_net_analyzers": enable_net_analyzers,
             "normalization": norm.model_dump(),
         }
         return self._send_batch_item(payload)
+
+    def analyze_project(
+        self,
+        csproj_path: Path | str,
+        include_tests: bool = False,
+        enable_net_analyzers: bool = True,
+        normalization: NormalizationConfig | None = None,
+    ) -> FileAnalysisResult:
+        """Analyze a `.csproj` project using MSBuild + Roslyn Compilation."""
+        return self._analyze_msbuild_target(
+            target_path=Path(csproj_path),
+            mode="csproj",
+            include_tests=include_tests,
+            enable_net_analyzers=enable_net_analyzers,
+            normalization=normalization,
+        )
+
+    def analyze_solution(
+        self,
+        sln_path: Path | str,
+        include_tests: bool = False,
+        enable_net_analyzers: bool = True,
+        normalization: NormalizationConfig | None = None,
+    ) -> FileAnalysisResult:
+        """Analyze a `.sln` solution using MSBuild + Roslyn Compilation."""
+        return self._analyze_msbuild_target(
+            target_path=Path(sln_path),
+            mode="sln",
+            include_tests=include_tests,
+            enable_net_analyzers=enable_net_analyzers,
+            normalization=normalization,
+        )
+
+    def _analyze_msbuild_target(
+        self,
+        target_path: Path,
+        mode: str,
+        include_tests: bool = False,
+        enable_net_analyzers: bool = True,
+        normalization: NormalizationConfig | None = None,
+    ) -> FileAnalysisResult:
+        norm = normalization or self.config.normalization
+        payload = {
+            "mode": mode,
+            "file_path": str(target_path),
+            "source_code": "",
+            "include_tests": include_tests,
+            "enable_net_analyzers": enable_net_analyzers,
+            "normalization": norm.model_dump(),
+        }
+        dll = self.ensure_built()
+        try:
+            proc = subprocess.run(
+                ["dotnet", str(dll), "analyze-stdin"],
+                input=json.dumps(payload, ensure_ascii=False),
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=max(self.timeout_seconds, 180),
+                check=False,
+            )
+            if proc.stdout.strip():
+                return FileAnalysisResult.model_validate(json.loads(proc.stdout.strip().splitlines()[-1]))
+            return FileAnalysisResult(
+                success=False,
+                analysis_mode=mode,
+                file_path=str(target_path),
+                has_syntax_errors=True,
+                syntax_error_count=1,
+                error_message=proc.stderr.strip() or f"RoslynPreprocessor exited with rc={proc.returncode}",
+            )
+        except Exception as exc:
+            return FileAnalysisResult(
+                success=False,
+                analysis_mode=mode,
+                file_path=str(target_path),
+                has_syntax_errors=True,
+                syntax_error_count=1,
+                error_message=f"MSBuild/Roslyn execution error: {exc}",
+            )
 
     def _send_batch_item(self, payload: dict[str, Any]) -> FileAnalysisResult:
         line_in = json.dumps(payload, ensure_ascii=False)

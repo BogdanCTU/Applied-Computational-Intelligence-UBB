@@ -1,63 +1,55 @@
-# System Architecture — CISE Bug Detector v5.0.0
+# System Architecture — CISE Bug Detector (`v7.0.0`, Preserving `v5.0.0` & `v6.0.0`)
 
-## 1. Architectural Reset
+## 1. Semantic-Aware Hybrid Multi-Scope Architecture (`v7.0.0`)
 
-Version `5.0.0` replaces the obsolete `v1`–`v4` class-level risk-scoring / SZZ defect-proneness system (archived in `0_LegacyArchive_v1_v4/`) with a modular, method-level **Machine Learning C# Source-Code Bug Detection System** powered by Microsoft Roslyn (`.NET 9.0`) and `scikit-learn` `RandomForestClassifier`.
+Building on the `v5.0.0` method-level reset and `v6.0.0` binary pipeline, **`v7.0.0`** upgrades `RoslynPreprocessor` to **`Microsoft.CodeAnalysis.* 4.14.0`** + **`Microsoft.Build.Locator 1.9.1`** (`.NET 9.0.321`) with MSBuild `.csproj`/`.sln` loading, bundled `NetAnalyzers`, class-level lifecycle analysis, defect-specific ML specialists (`DefectSpecialistSuite`), and a validation-gated hybrid policy producing strict binary predictions (`BUG` / `CLEAN`, `100%` coverage; `ANALYSIS_ERROR` on syntax failure).
 
 ## 2. End-to-End Component Architecture
 
 ```mermaid
 flowchart LR
-    subgraph Sources["1. Verified Data Sources"]
-        IB["Microsoft InferredBugs<br/>(C# / InferSharp)"]
-        GH["GitHub Bug-Fix Pairs<br/>(API + Local Mirrors)"]
-        HN["Verified Hard Negatives<br/>(Test-Backed Complex Code)"]
+    subgraph Inputs["1. Unified 5 Input Scopes"]
+        M1["Standalone Method<br/>(Line-Preserving Wrapper)"]
+        M2["Full Class / .cs File"]
+        M3[".csproj / .sln<br/>(MSBuildWorkspace)"]
     end
 
-    subgraph Preproc["2. Roslyn Preprocessor (.NET 9.0)"]
-        ME["MethodExtractor<br/>(Class/Struct/Record/Nested/Async)"]
-        NT["Normalizer & Tokenizer"]
-        FE["AST / CFG / DFG / Structural"]
+    subgraph Preproc["2. Semantic Roslyn Preprocessor (.NET 9.0.321)"]
+        PSL["ProjectSolutionLoader<br/>(MSBuild + XML Fallback)"]
+        SEM["SemanticModel + CFG/DFG +<br/>NetAnalyzers + ClassAnalyzer"]
+        DPR["Deterministic Rules &<br/>26 sem_* Metrics"]
     end
 
     subgraph DataLayer["3. Validation & Persistence"]
-        VAL["Deduplicator & Cross-Label Guard"]
-        DB[("SQLite v5<br/>16 Normalized Tables")]
-        DS["Parquet / CSV / Audit JSON"]
+        VAL["v7 Audit, Filters &<br/>Isolated Unseen Eval"]
+        DB[("SQLite WAL<br/>Migrations 001–003")]
     end
 
-    subgraph ML["4. ML Pipeline (Python)"]
-        SP["Repository-Grouped Split<br/>(Zero Leakage)"]
-        FP["FeaturePipeline<br/>(Lexical TF-IDF + AST + CFG + DFG + Struct)"]
-        RF["RandomForestClassifier +<br/>3-Way Calibration"]
-        EXP["Explainability<br/>(Permutation + TreeInterpreter)"]
+    subgraph ML["4. Hybrid ML Pipeline (Python)"]
+        FP["FeaturePipeline (N)<br/>8 Extractors (Lex/AST/CFG/DFG/Struct/Pat/ASTPat/Sem)"]
+        SPEC["DefectSpecialistSuite (6 Categories)<br/>+ LogisticRegression Champion (v7_lo_N)"]
+        HYB["Hybrid Policy (CS_DEREF_IN_NULL_BRANCH)<br/>& Binary Threshold (0.48)"]
     end
 
     subgraph Apps["5. Delivery"]
         CLI["CLI (`python -m bug_detector`)"]
-        GUI["Minimal 6-Page Streamlit GUI"]
+        GUI["6-Page Streamlit GUI"]
     end
 
-    IB --> ME
-    GH --> ME
-    HN --> ME
-    ME --> NT --> FE --> VAL --> DB --> DS
-    DB --> SP --> FP --> RF --> EXP
-    RF --> CLI
-    RF --> GUI
-    EXP --> GUI
+    M1 & M2 & M3 --> PSL --> SEM --> DPR --> VAL --> DB
+    DPR --> FP --> SPEC --> HYB --> CLI & GUI
 ```
 
 ## 3. Module Layout (`2_SourceCode/`)
 
 | Component | Path | Responsibility |
 | --- | --- | --- |
-| Roslyn Preprocessor | `2_SourceCode/RoslynPreprocessor/` | C# parsing, method extraction, normalization, tokenization, AST/CFG/DFG/structural extraction |
-| Config & Logging | `2_SourceCode/bug_detector/config/`, `logging_utils.py` | Pydantic v2 validation, JSON persistence (`4_AppBuild/Config/active_config.json`), structured logging |
-| Database Layer | `2_SourceCode/bug_detector/db/` | SQLite WAL manager, SQL migrations (`001_initial_v5.sql`), content-addressed blob & experiment CRUD |
-| Data Collection | `2_SourceCode/bug_detector/collection/` | InferredBugs ingestor, GitHub API & mirror bug-fix collector, hard-negative collector, deduplicator |
-| Preprocessing Bridge | `2_SourceCode/bug_detector/preprocessing/` | Persistent JSONL subprocess bridge to `RoslynPreprocessor.dll` |
-| Feature Extractors | `2_SourceCode/bug_detector/features/` | 5 independent, testable extractors + sparse/dense `FeaturePipeline` |
-| ML & Evaluation | `2_SourceCode/bug_detector/ml/` | Repository-grouped splitting, Random Forest CV/HPO, Experiments A–I, calibration, predictor |
-| Explainability | `2_SourceCode/bug_detector/explainability/` | Held-out permutation importance & exact Saabas tree-path decomposition |
-| CLI & Streamlit GUI | `2_SourceCode/bug_detector/cli.py`, `2_SourceCode/gui/` | Headless CLI workflows + 6-page Streamlit interface |
+| Roslyn Preprocessor | `2_SourceCode/RoslynPreprocessor/` | MSBuild `.csproj`/`.sln` loader, `NetAnalyzerRunner`, `SemanticExtractor`, `ClassAnalyzer`, `DefectPatternExtractor`, AST/CFG/DFG/Structural extraction |
+| Config & Logging | `2_SourceCode/bug_detector/config/`, `logging_utils.py` | Pydantic v2 validation (`experiments` `A`–`O`), `active_config.json` |
+| Database Layer | `2_SourceCode/bug_detector/db/` | SQLite WAL manager, migrations `001`–`003` (`003_v7_semantic_hybrid.sql`), blob/run/class persistence |
+| Data Collection & Audit | `2_SourceCode/bug_detector/collection/` | `v7_dataset_audit.py`, `v7_dataset_builder.py`, `filters.py` (fixed null-guard regex), ingestors & deduplicator |
+| Preprocessing Bridge | `2_SourceCode/bug_detector/preprocessing/` | Persistent JSONL subprocess bridge (`analyze_file`, `analyze_snippet`, `analyze_project`, `analyze_solution`) |
+| Feature Extractors | `2_SourceCode/bug_detector/features/` | `8` extractors (including `SemanticFeatureExtractor` `26` `sem_*`) + sparse/dense `FeaturePipeline` |
+| ML, Specialists & Hybrid | `2_SourceCode/bug_detector/ml/` | `DefectSpecialistSuite`, `select_v7_hybrid_rules`, `v7_experiments.py` (`V7_E0`–`V7_E10`), `calibration.py`, unified `predictor.py` |
+| Explainability | `2_SourceCode/bug_detector/explainability/` | Held-out permutation importance, deterministic evidence, & local feature contributions |
+| CLI & Streamlit GUI | `2_SourceCode/bug_detector/cli.py`, `2_SourceCode/gui/` | 5-mode CLI workflows + 6-page Streamlit interface |

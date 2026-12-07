@@ -1,6 +1,33 @@
 # Version Summary — CISE Project 2
 
-## `v6.0.0` (Current) — Precision-Oriented Binary C# ML Bug Detector (`2026-12-05`)
+## `v7.0.0` (Current) — Semantic-Aware Hybrid C# Bug Detection System
+
+- **Objective:** Upgrade `v6.0.0` from isolated single-file method classification to a semantic-aware, multi-scope C# bug detection system supporting **5 input modes** (`standalone_method`, `full_class`, `source_file`/`.cs`, `.csproj`, and `.sln`) with Roslyn `Compilation`, `SemanticModel`, nullable flow, CFG/DFG, `.NET 9.0.321` `NetAnalyzers`, defect-category specialists, an explicit hybrid policy, and strict Section 9 binary output (`BUG` / `CLEAN`, `100%` coverage, `ANALYSIS_ERROR` on broken syntax).
+- **Preservation:** All `v5.0.0` and `v6.0.0` datasets (`1_Database/Datasets/{v5,v6}/`), models (`4_AppBuild/Models/{v5,v6}/`), results (`3_TestResults/{v5,v6}/`), fixtures, and historical SQLite records remain untouched; `25` repos of `real_world_eval_v6.0.0` are permanently excluded from all `v7` training and evaluation.
+- **Forensic Audit of `v6.0.0` (`3_TestResults/v7/forensic_dataset_audit_v6.json`):**
+  - Identified `\bif\s*\(` regex bug in `filters.py` that mislabeled `281/595` (`47.2%`) GitHub `NULL_DEREFERENCE` methods (`== null`, `is null`, `!= null`) whenever `if (...)` existed, plus `59` InferredBugs null pairs lacking a true null-guard change, `72` UI/cosmetic commits, and `268` unspecific non-defect diffs across `4,707` `v6.0.0` methods (`351` repos).
+- **Datasets (`1_Database/Datasets/v7/`):**
+  - **`v7.0.0` (`csharp_bug_detection_v7.0.0.parquet`):** `4,540` valid samples (`1,792` `BUG`, `2,748` `CLEAN`) across `323` repositories (`16,921` exclusions logged): `github_bugfix_commit` `1,555`, `github_post_fix` `1,555`, `verified_ordinary_clean` `514`, `verified_hard_negative` `442`, `inferredbugs_infersharp` `237`, `inferredbugs_post_fix` `237`. Partitioned into `dev` (`3,385`, `242` repos), `independent_test` (`892`, `69` repos), and `hard_negative_test` (`263`, `12` repos).
+  - **`real_world_eval_v7.0.0` (`real_world_eval_v7.0.0.parquet`):** Frozen across `25` unseen MSBuild repositories (`real_world_eval_v7_repos_manifest.json`, `0` overlap with `v5`/`v6`/`v7.0.0`/`real_world_eval_v6.0.0`), yielding `520` valid samples (`238` `BUG`, `282` `CLEAN`) across `16` active repositories (`2,472` exclusions).
+- **Semantic Roslyn & Hybrid Upgrades:**
+  - Upgraded `RoslynPreprocessor` to `Microsoft.CodeAnalysis.* 4.14.0` + `Microsoft.Build.Locator 1.9.1`, adding `NetAnalyzerRunner.cs` (`.NET 9.0.321` `NetAnalyzers`), `SemanticExtractor.cs` (`26` `sem_*` features), `ClassAnalyzer.cs` (class-level field lifecycle + member interaction metrics), `ProjectSolutionLoader.cs` (`MSBuildWorkspace` with XML fallback), line-preserving `standalone_method` synthetic wrapper, and `11` new deterministic rules.
+  - Added defect-specific specialist suite (`DefectSpecialistSuite`: all `6` categories met `>= 40` positives & `>= 15` repos gate) and `select_v7_hybrid_rules` (promoting `CS_DEREF_IN_NULL_BRANCH` via `sound_zero_fp`).
+- **Selected Champion & Controlled Experiments (`3_TestResults/v7/v7_experiments.csv`):**
+  - Champion across `V7_E0`–`V7_E10` (`5`-fold `StratifiedGroupKFold` on `dev`): **`v7_lo_N_20261207_124708`** (`V7_E10_Hybrid_SoundZeroFP_And_ValidatedRules`, `LogisticRegression` over full feature group `N` + `CS_DEREF_IN_NULL_BRANCH` rule override, `decision_threshold = 0.48`, `calibration_method = "isotonic"`).
+- **Honest Measured Results:**
+  - `v7.0.0` `independent_test` (`892` methods, `69` repos): Accuracy `51.23%`, Precision `45.85%`, Recall `59.03%`, F1 `51.61%`, ROC-AUC `0.5429`, PR-AUC `0.4737`, CM `[[225, 274], [161, 232]]`; `inferredbugs_post_fix` FPR reduced further to **`39.66%`** (`23/58`).
+  - `v7.0.0` `hard_negative_test` (`263` methods, `12` repos): Specificity `53.61%` (`141/263`).
+  - Unseen `real_world_eval_v7.0.0` (`520` methods, `16` active repos, `100.00%` coverage):
+    - **Precision (`BUG`):** **`48.53%`** (95% CI `[42.47%, 54.55%]`) — `>= 75%` target **NOT MET**
+    - **Accuracy:** **`52.69%`** (95% CI `[48.27%, 57.31%]`) — `>= 75%` target **NOT MET**
+    - **Recall (`BUG`):** **`55.46%`** (`132/238`, 95% CI `[49.37%, 62.03%]`) — `>= 50%` **MET**
+    - **Coverage:** **`100.00%`** (`520/520`, `0` `UNCERTAIN`) — **MET**
+    - **F1 / Specificity / FPR / ROC-AUC / PR-AUC:** `51.76%` / `50.35%` / `49.65%` / `0.5370` / `0.4946`; CM `[[142, 140], [106, 132]]`.
+  - **MSBuild Solution Benchmark (`3_TestResults/v7/msbuild_semantic_benchmark_v7.json`):** `5/6` fixtures/repos loaded via `MSBuildWorkspace` (`1` fell back to `project_xml_fallback_partial_semantic`), `6/6` executed `.NET 9.0` `NetAnalyzers`.
+
+---
+
+## `v6.0.0` (Preserved) — Precision-Oriented Binary C# ML Bug Detector (`2026-12-05`)
 
 - **Objective:** Eliminate dataset contamination found in `v5.0.0`, enforce a strict binary prediction contract (`BUG` or `CLEAN` with `100%` coverage and zero `UNCERTAIN` abstention), improve Roslyn defect-pattern features, optimize decision thresholding for precision on validation data only, and evaluate once on a locked 25-repository unseen real-world holdout.
 - **Forensic Audit of `v5.0.0` (`3_TestResults/v6/forensic_dataset_audit_v5.json`):**

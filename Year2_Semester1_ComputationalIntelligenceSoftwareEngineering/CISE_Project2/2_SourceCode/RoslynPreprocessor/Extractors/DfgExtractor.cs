@@ -35,15 +35,22 @@ public static class DfgExtractor
     };
 
     public static Dictionary<string, double> Extract(
-        BaseMethodDeclarationSyntax methodNode,
+        SyntaxNode methodNode,
         SemanticModel? semanticModel)
     {
-        var bodyOrExpr = (SyntaxNode?)methodNode.Body ?? methodNode.ExpressionBody;
+        var bodyOrExpr = methodNode switch
+        {
+            BaseMethodDeclarationSyntax bmd => (SyntaxNode?)bmd.Body ?? bmd.ExpressionBody,
+            AccessorDeclarationSyntax acc => (SyntaxNode?)acc.Body ?? acc.ExpressionBody,
+            _ => methodNode
+        };
 
-        var parameterNames = methodNode.ParameterList.Parameters
-            .Select(p => p.Identifier.Text)
-            .Where(n => !string.IsNullOrEmpty(n))
-            .ToHashSet(StringComparer.Ordinal);
+        var parameterNames = methodNode is BaseMethodDeclarationSyntax bmdp
+            ? bmdp.ParameterList.Parameters
+                .Select(p => p.Identifier.Text)
+                .Where(n => !string.IsNullOrEmpty(n))
+                .ToHashSet(StringComparer.Ordinal)
+            : new HashSet<string>(StringComparer.Ordinal);
 
         var localDecls = new Dictionary<string, int>(StringComparer.Ordinal);
         var varReads = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -164,9 +171,15 @@ public static class DfgExtractor
                     }
                 }
             }
-            if (methodNode.ExpressionBody != null)
+            var exprBodyNode = methodNode switch
             {
-                foreach (var id in methodNode.ExpressionBody.Expression.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>())
+                BaseMethodDeclarationSyntax bmd => bmd.ExpressionBody,
+                AccessorDeclarationSyntax acc => acc.ExpressionBody,
+                _ => null
+            };
+            if (exprBodyNode != null)
+            {
+                foreach (var id in exprBodyNode.Expression.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>())
                 {
                     if (id.Parent is MemberAccessExpressionSyntax pma && pma.Expression == id)
                         continue;
@@ -190,6 +203,11 @@ public static class DfgExtractor
                     if (arg.RefKindKeyword.IsKind(SyntaxKind.OutKeyword) ||
                         arg.RefKindKeyword.IsKind(SyntaxKind.RefKeyword))
                     {
+                        escapedOrReturnedVars.Add(argId.Identifier.Text);
+                    }
+                    else if (arg.Parent?.Parent is BaseObjectCreationExpressionSyntax)
+                    {
+                        // Wrapper constructor ownership transfer (e.g., new StreamReader(fs))
                         escapedOrReturnedVars.Add(argId.Identifier.Text);
                     }
                     else if (arg.Parent?.Parent is InvocationExpressionSyntax callInv &&
@@ -336,11 +354,17 @@ public static class DfgExtractor
         double dfgUnsafeAddressTaken = 0.0;
         double dfgUnassignedReadProxy = 0.0;
 
-        if (semanticModel != null && methodNode.Body != null)
+        var dfgBodyNode = methodNode switch
+        {
+            BaseMethodDeclarationSyntax bmd => bmd.Body,
+            AccessorDeclarationSyntax acc => acc.Body,
+            _ => null
+        };
+        if (semanticModel != null && dfgBodyNode != null)
         {
             try
             {
-                var dfa = semanticModel.AnalyzeDataFlow(methodNode.Body);
+                var dfa = semanticModel.AnalyzeDataFlow(dfgBodyNode);
                 dfgAvailable = 1.0;
                 if (dfa != null && dfa.Succeeded)
                 {

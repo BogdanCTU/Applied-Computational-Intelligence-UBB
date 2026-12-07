@@ -239,7 +239,7 @@ def calibrate_binary_threshold(
             sweep.append(row)
         if prec >= target_precision and rec >= min_recall and (tp + fp) >= 5:
             tier1.append(row)
-        if rec >= 0.20 and spec >= 0.50:
+        if rec >= min_recall and spec >= 0.50:
             tier2.append(row)
 
     if tier1:
@@ -293,3 +293,45 @@ def apply_binary_decision(
         return "BUG", round(min(1.0, max(0.0, conf)), 4)
     conf = (t - p) / t
     return "CLEAN", round(min(1.0, max(0.0, conf)), 4)
+
+
+def compute_validated_confidence(
+    probability: float,
+    decision_threshold: float,
+    calibration_bins: list[dict[str, float]] | None = None,
+    triggered_rules: list[dict[str, Any]] | None = None,
+    validated_rules: dict[str, float] | None = None,
+) -> dict[str, Any]:
+    """
+    Compute strictly documented and validation-grounded confidence metadata:
+      - `confidence`: normalized threshold-relative decision margin in [0.0, 1.0],
+        `(p - t)/(1 - t)` for BUG or `(t - p)/t` for CLEAN.
+      - `empirical_bin_precision`: observed BUG fraction on validation OOF predictions
+        in the matching probability bin (or empirical P(CLEAN) = 1 - frac_pos for CLEAN),
+        never claimed as a formal guarantee on unseen distributions.
+      - `confidence_definition`: explicit description of margin & empirical OOF basis.
+    """
+    verdict, margin_conf = apply_binary_decision(probability, decision_threshold)
+    p = min(1.0, max(0.0, float(probability)))
+
+    emp_bin_prec: float | None = None
+    if calibration_bins:
+        # Pick bin whose predicted probability center is closest to p
+        nearest = min(calibration_bins, key=lambda b: abs(float(b.get("mean_predicted", 0.5)) - p))
+        frac_pos = float(nearest.get("fraction_positive", 0.5))
+        emp_bin_prec = round(frac_pos if verdict == "BUG" else (1.0 - frac_pos), 4)
+
+    basis = "threshold_relative_margin"
+    if triggered_rules and validated_rules:
+        basis = "validated_deterministic_rule_and_margin"
+
+    return {
+        "prediction": verdict,
+        "confidence": margin_conf,
+        "empirical_bin_precision": emp_bin_prec,
+        "confidence_basis": basis,
+        "confidence_definition": (
+            "Normalized threshold-relative distance in [0,1] paired with validation OOF bin empirical rate; "
+            "neither margin nor uncalibrated probability implies a guaranteed real-world precision."
+        ),
+    }

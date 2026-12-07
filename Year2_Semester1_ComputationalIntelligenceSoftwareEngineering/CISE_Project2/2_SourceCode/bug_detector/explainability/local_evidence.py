@@ -10,7 +10,12 @@ from scipy import sparse
 
 def _extract_forests(estimator: Any) -> list[Any]:
     if hasattr(estimator, "estimators_") and not hasattr(estimator, "coef_"):
-        return [estimator]
+        subs = estimator.estimators_
+        if subs and hasattr(subs[0], "tree_"):
+            return [estimator]
+        sub_forests = [e for e in subs if hasattr(e, "estimators_") and getattr(e, "estimators_", None) and hasattr(e.estimators_[0], "tree_")]
+        if sub_forests:
+            return sub_forests
     if hasattr(estimator, "calibrated_classifiers_") and estimator.calibrated_classifiers_:
         return [cc.estimator for cc in estimator.calibrated_classifiers_ if hasattr(cc.estimator, "estimators_")]
     return []

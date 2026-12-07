@@ -5,7 +5,7 @@ from __future__ import annotations
 import streamlit as st
 from pydantic import ValidationError
 
-from bug_detector.config import EXPERIMENT_DEFINITIONS, V6_EXPERIMENT_DEFINITIONS, AppConfig, save_config
+from bug_detector.config import V7_EXPERIMENT_DEFINITIONS, AppConfig, save_config
 from gui.components import get_app_context
 
 
@@ -20,7 +20,7 @@ def render() -> None:
     with st.form("config_form"):
         st.subheader("Active Model & Feature Configuration")
         sel_model = st.selectbox("Active Model Version", model_names, index=current_idx)
-        exp_keys = list(V6_EXPERIMENT_DEFINITIONS.keys())
+        exp_keys = list(V7_EXPERIMENT_DEFINITIONS.keys())
         sel_exp = st.selectbox(
             "Default Experiment Code",
             exp_keys,
@@ -45,7 +45,7 @@ def render() -> None:
         try:
             updated_dict = cfg.model_dump()
             updated_dict["features"]["experiment_code"] = sel_exp
-            updated_dict["features"]["enabled_groups"] = list(V6_EXPERIMENT_DEFINITIONS[sel_exp])
+            updated_dict["features"]["enabled_groups"] = list(V7_EXPERIMENT_DEFINITIONS[sel_exp])
             updated_dict["thresholds"]["decision_threshold"] = dec_thr
             updated_dict["thresholds"]["target_precision"] = tgt_prec
             updated_dict["thresholds"]["threshold_low"] = dec_thr

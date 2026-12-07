@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Microsoft.Build.Locator;
 using RoslynPreprocessor.Extractors;
 using RoslynPreprocessor.Models;
 
@@ -12,11 +13,36 @@ public static class Program
         PropertyNameCaseInsensitive = true
     };
 
+    private static void RegisterMsBuildOnce()
+    {
+        if (!MSBuildLocator.IsRegistered)
+        {
+            try
+            {
+                var instances = MSBuildLocator.QueryVisualStudioInstances().ToArray();
+                if (instances.Length > 0)
+                {
+                    MSBuildLocator.RegisterInstance(instances.OrderByDescending(i => i.Version).First());
+                }
+                else
+                {
+                    MSBuildLocator.RegisterDefaults();
+                }
+            }
+            catch
+            {
+                // Ignore if MSBuild SDK registration fails; syntax/BCL semantic analysis still runs
+            }
+        }
+    }
+
     public static int Main(string[] args)
     {
+        RegisterMsBuildOnce();
+
         if (args.Length == 0)
         {
-            Console.Error.WriteLine("Usage: RoslynPreprocessor <analyze-file <path> | analyze-stdin | batch>");
+            Console.Error.WriteLine("Usage: RoslynPreprocessor <analyze-file <path> | analyze-project <csproj> | analyze-solution <sln> | analyze-stdin | batch>");
             return 2;
         }
 
@@ -24,6 +50,8 @@ public static class Program
         return command switch
         {
             "analyze-file" => RunAnalyzeFile(args),
+            "analyze-project" => RunAnalyzeProjectOrSolution(args, "csproj"),
+            "analyze-solution" => RunAnalyzeProjectOrSolution(args, "sln"),
             "analyze-stdin" => RunAnalyzeStdin(),
             "batch" => RunBatch(),
             _ => UnknownCommand(command)
@@ -34,6 +62,17 @@ public static class Program
     {
         Console.Error.WriteLine($"Unknown command: {command}");
         return 2;
+    }
+
+    private static FileAnalysisResponse DispatchRequest(FileAnalysisRequest req)
+    {
+        string mode = (req.Mode ?? "source_file").Trim().ToLowerInvariant();
+        return mode switch
+        {
+            "csproj" => ProjectSolutionLoader.AnalyzeProject(req),
+            "sln" => ProjectSolutionLoader.AnalyzeSolution(req),
+            _ => MethodExtractor.Analyze(req),
+        };
     }
 
     private static int RunAnalyzeFile(string[] args)
@@ -58,13 +97,33 @@ public static class Program
 
         var req = new FileAnalysisRequest
         {
-            Mode = "file",
+            Mode = "source_file",
             FilePath = path,
             SourceCode = File.ReadAllText(path)
         };
-        var resp = MethodExtractor.Analyze(req);
+        var resp = DispatchRequest(req);
         Console.WriteLine(JsonSerializer.Serialize(resp, JsonOptions));
         return 0;
+    }
+
+    private static int RunAnalyzeProjectOrSolution(string[] args, string mode)
+    {
+        if (args.Length < 2)
+        {
+            Console.Error.WriteLine($"Missing {mode} path.");
+            return 2;
+        }
+        string path = args[1];
+        bool includeTests = args.Any(a => string.Equals(a, "--include-tests", StringComparison.OrdinalIgnoreCase));
+        var req = new FileAnalysisRequest
+        {
+            Mode = mode,
+            FilePath = path,
+            IncludeTests = includeTests,
+        };
+        var resp = DispatchRequest(req);
+        Console.WriteLine(JsonSerializer.Serialize(resp, JsonOptions));
+        return resp.Success ? 0 : 1;
     }
 
     private static int RunAnalyzeStdin()
@@ -76,7 +135,7 @@ public static class Program
             Console.Error.WriteLine("Invalid JSON request.");
             return 1;
         }
-        var resp = MethodExtractor.Analyze(req);
+        var resp = DispatchRequest(req);
         Console.WriteLine(JsonSerializer.Serialize(resp, JsonOptions));
         return 0;
     }
@@ -104,7 +163,7 @@ public static class Program
                 }
                 else
                 {
-                    resp = MethodExtractor.Analyze(req);
+                    resp = DispatchRequest(req);
                 }
             }
             catch (Exception ex)

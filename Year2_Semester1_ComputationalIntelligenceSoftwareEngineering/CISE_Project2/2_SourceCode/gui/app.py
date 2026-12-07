@@ -23,7 +23,7 @@ from gui.pages import (  # noqa: E402
 
 def main() -> None:
     st.set_page_config(
-        page_title="C# Source-Code Bug Detector v5.0.0",
+        page_title="C# Source-Code Bug Detector v7.0.0",
         layout="wide",
     )
     pages = [

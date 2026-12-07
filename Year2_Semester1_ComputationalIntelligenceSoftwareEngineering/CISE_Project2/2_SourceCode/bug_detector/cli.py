@@ -17,7 +17,9 @@ from bug_detector.collection import (
 )
 from bug_detector.collection.dataset_audit import run_forensic_dataset_audit
 from bug_detector.collection.v6_dataset_builder import V6DatasetBuilder
-from bug_detector.config import EXPERIMENT_DEFINITIONS, V6_EXPERIMENT_DEFINITIONS, load_config
+from bug_detector.collection.v7_dataset_audit import run_forensic_dataset_audit_v6
+from bug_detector.collection.v7_dataset_builder import V7DatasetBuilder
+from bug_detector.config import EXPERIMENT_DEFINITIONS, V6_EXPERIMENT_DEFINITIONS, V7_EXPERIMENT_DEFINITIONS, load_config
 from bug_detector.db import BugDetectorRepository, DatabaseManager, run_migrations
 from bug_detector.ml import (
     BugDetectorPredictor,
@@ -30,6 +32,7 @@ from bug_detector.ml.evaluator import compute_classification_metrics
 from bug_detector.ml.registry import load_model_bundle
 from bug_detector.ml.trainer import load_dataset_records_from_db
 from bug_detector.ml.v6_experiments import V6ExperimentRunner
+from bug_detector.ml.v7_experiments import V7ExperimentRunner
 
 
 def _cmd_init_db(_: argparse.Namespace) -> int:
@@ -180,32 +183,74 @@ def _cmd_detect(args: argparse.Namespace) -> int:
     cfg = load_config()
     predictor = BugDetectorPredictor(model_path_or_version=args.model, config=cfg)
     results = []
-    for fpath_str in args.files:
-        fpath = Path(fpath_str)
-        src = fpath.read_text(encoding="utf-8", errors="replace")
-        res = predictor.predict_source(
-            source_code=src,
-            file_name=fpath.name,
-            input_mode="cli",
-            persist_run=not args.no_persist,
+    if args.code is not None:
+        results.append(
+            predictor.predict_source(
+                source_code=args.code,
+                file_name=args.name or "Snippet.cs",
+                input_mode="cli",
+                analysis_mode=args.mode,
+                persist_run=not args.no_persist,
+            )
         )
-        results.append(res)
+    elif args.stdin:
+        src = sys.stdin.read()
+        results.append(
+            predictor.predict_source(
+                source_code=src,
+                file_name=args.name or "Stdin.cs",
+                input_mode="cli",
+                analysis_mode=args.mode,
+                persist_run=not args.no_persist,
+            )
+        )
+    elif args.files:
+        for fpath_str in args.files:
+            results.append(
+                predictor.predict_path(
+                    target_path=Path(fpath_str),
+                    analysis_mode=args.mode,
+                    input_mode="cli",
+                    persist_run=not args.no_persist,
+                    include_tests=args.include_tests,
+                )
+            )
+    else:
+        print("Provide one or more paths (.cs/.csproj/.sln), --code, or --stdin.", file=sys.stderr)
+        return 2
+
     if args.json:
         print(json.dumps(results, indent=2))
     else:
         for res in results:
-            print(f"File: {res['file_name']} | Status: {res['analysis_status']} | Model: {res['model_version']}")
+            ctx = res.get("analysis_context") or {}
+            print(
+                f"Target: {res['file_name']} | Mode: {res.get('analysis_mode')} | "
+                f"Semantic: {ctx.get('semantic_level', 'unknown')} | Status: {res['analysis_status']} | "
+                f"Model: {res['model_version']} | Analyzer: {res.get('analyzer_version')}"
+            )
             if res.get("error_message"):
                 print(f"  Error: {res['error_message']}")
+            for cls_rec in res.get("classes") or []:
+                for cf in cls_rec.get("class_findings") or []:
+                    print(
+                        f"  [CLASS FINDING] {cls_rec['class_name']} L{cf.get('line')}: "
+                        f"{cf.get('rule_id')} ({cf.get('category')}) - {cf.get('message')}"
+                    )
             for m in res["methods"]:
                 pred = m.get("prediction", m["classification"])
                 prob_str = f"{m['bug_probability']:.4f}" if m.get("bug_probability") is not None else "N/A"
                 conf_str = f"{m['confidence']:.4f}" if m.get("confidence") is not None else "N/A"
                 thr_str = f"{m['decision_threshold']:.4f}" if m.get("decision_threshold") is not None else "N/A"
-                det_cnt = len(m.get("deterministic_findings") or [])
+                ev = m.get("evidence") or {}
+                det_cnt = len(ev.get("deterministic_findings") or [])
+                cand_cnt = len(ev.get("candidate_pattern_findings") or [])
+                cat_str = m.get("defect_category") or "-"
+                loc = m.get("source_location") or {}
                 print(
-                    f"  L{m['start_line']}-{m['end_line']} {m['class_name']}.{m['method_name']}: "
-                    f"{pred} (p={prob_str}, conf={conf_str}, thr={thr_str}, det_rules={det_cnt}, rank={m['suspicious_rank']})"
+                    f"  L{m['start_line']}-{m['end_line']} {m['class_name']}.{m['method_name']} ({m.get('member_kind', 'method')}): "
+                    f"{pred} [cat={cat_str}] (p={prob_str}, conf={conf_str}, thr={thr_str}, det={det_cnt}, cand={cand_cnt}, "
+                    f"file={Path(str(loc.get('file_path', res['file_name']))).name}, rank={m['suspicious_rank']})"
                 )
     return 0
 
@@ -238,6 +283,48 @@ def _cmd_run_v6_experiments(args: argparse.Namespace) -> int:
         },
         indent=2,
     ))
+    return 0
+
+
+def _cmd_audit_v6(_: argparse.Namespace) -> int:
+    cfg = load_config()
+    report = run_forensic_dataset_audit_v6(cfg)
+    print(
+        json.dumps(
+            {
+                "v6_summary": report["v6_summary"],
+                "v6_label_noise_findings": report["v6_label_noise_findings"],
+                "v6_defect_category_specialist_readiness": report["v6_defect_category_specialist_readiness"],
+            },
+            indent=2,
+        )
+    )
+    return 0
+
+
+def _cmd_build_v7_dataset(_: argparse.Namespace) -> int:
+    cfg = load_config()
+    res = V7DatasetBuilder(cfg).build_all()
+    print(json.dumps(res, indent=2))
+    return 0
+
+
+def _cmd_run_v7_experiments(args: argparse.Namespace) -> int:
+    cfg = load_config()
+    summary = V7ExperimentRunner(cfg).run_all(
+        dataset_version=args.dataset_version,
+        real_world_dataset_version=args.real_world_dataset_version,
+    )
+    print(
+        json.dumps(
+            {
+                "champion_model_version": summary["champion_model_version"],
+                "selected_experiment": summary["selected_experiment"],
+                "real_world_evaluation": summary["real_world_evaluation"]["acceptance_targets"],
+            },
+            indent=2,
+        )
+    )
     return 0
 
 
@@ -278,7 +365,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_tr = sub.add_parser("train", help="Train a Random Forest model on a chosen experiment configuration")
     p_tr.add_argument("--dataset-version", default=None)
-    p_tr.add_argument("--experiment", choices=list(V6_EXPERIMENT_DEFINITIONS.keys()), default="I")
+    p_tr.add_argument("--experiment", choices=list(V7_EXPERIMENT_DEFINITIONS.keys()), default="I")
     p_tr.add_argument("--n-estimators", type=int, default=None)
     p_tr.add_argument("--max-depth", type=int, default=None)
     p_tr.add_argument("--no-tune", action="store_true")
@@ -291,8 +378,13 @@ def build_parser() -> argparse.ArgumentParser:
     p_ev.add_argument("--split", choices=["dev", "independent_test", "hard_negative_test", "temporal_test"], default="independent_test")
     p_ev.set_defaults(func=_cmd_evaluate)
 
-    p_det = sub.add_parser("detect", help="Detect bugs at method level in one or more .cs files")
-    p_det.add_argument("files", nargs="+", help="Paths to C# source files")
+    p_det = sub.add_parser("detect", help="Analyze standalone methods, classes, .cs files, .csproj projects, or .sln solutions")
+    p_det.add_argument("files", nargs="*", help="Paths to .cs, .csproj, or .sln targets")
+    p_det.add_argument("--mode", choices=["auto", "standalone_method", "full_class", "source_file", "csproj", "sln"], default="auto")
+    p_det.add_argument("--code", default=None, help="Inline C# method or class snippet to analyze")
+    p_det.add_argument("--stdin", action="store_true", help="Read C# source snippet from stdin")
+    p_det.add_argument("--name", default=None, help="Optional display file name for --code or --stdin")
+    p_det.add_argument("--include-tests", action="store_true", help="Include test projects/files during .csproj/.sln analysis")
     p_det.add_argument("--model", default=None)
     p_det.add_argument("--json", action="store_true")
     p_det.add_argument("--no-persist", action="store_true")
@@ -305,6 +397,14 @@ def build_parser() -> argparse.ArgumentParser:
     p_v6ex.add_argument("--dataset-version", default="v6.0.0")
     p_v6ex.add_argument("--real-world-dataset-version", default="real_world_eval_v6.0.0")
     p_v6ex.set_defaults(func=_cmd_run_v6_experiments)
+
+    sub.add_parser("audit-v6", help="Run reproducible forensic dataset audit on v6.0.0").set_defaults(func=_cmd_audit_v6)
+    sub.add_parser("build-v7-dataset", help="Build cleaned v7.0.0 and locked real_world_eval_v7.0.0 datasets").set_defaults(func=_cmd_build_v7_dataset)
+
+    p_v7ex = sub.add_parser("run-v7-experiments", help="Run semantic-aware hybrid v7 experiments and real-world eval")
+    p_v7ex.add_argument("--dataset-version", default="v7.0.0")
+    p_v7ex.add_argument("--real-world-dataset-version", default="real_world_eval_v7.0.0")
+    p_v7ex.set_defaults(func=_cmd_run_v7_experiments)
 
     return parser
 

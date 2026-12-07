@@ -1,7 +1,15 @@
-# Academic Research Report — Machine Learning-Based C# Source-Code Bug Detection (`v5.0.0`)
+# Academic Research Report — Machine Learning-Based C# Source-Code Bug Detection (`v5.0.0` -> `v7.0.0`)
 
 **Institution:** Babeș-Bolyai University — Computational Intelligence in Software Engineering (CISE)  
-**System Version:** `5.0.0` (Complete Redesign)
+**Latest System Version:** `7.0.0` (Semantic-Aware Hybrid System; preserves `5.0.0` & `6.0.0` baselines)
+
+## Addendum: `v7.0.0` Semantic-Aware Hybrid Upgrade
+
+Extending the `v5.0.0` baseline and `v6.0.0` binary forensic audit, **`v7.0.0`** upgrades `RoslynPreprocessor` to `Microsoft.CodeAnalysis.* 4.14.0` + `Microsoft.Build.Locator 1.9.1` (`.NET 9.0.321`), supporting `standalone_method`, `full_class`, `source_file`, `.csproj`, and `.sln` inputs with `MSBuildWorkspace`, bundled `NetAnalyzers`, `26` `sem_*` CFG/nullable/ownership features, 6-category defect specialists (`DefectSpecialistSuite`), and explicit hybrid rules (`CS_DEREF_IN_NULL_BRANCH`). Fixing the `\bif\s*\(` null-labeling regex bug (`281/595` GitHub null pairs in `v6.0.0`) produced `v7.0.0` (`4,540` methods, `323` repos) and unseen `real_world_eval_v7.0.0` (`520` methods, `16` active of `25` frozen MSBuild repos). On `real_world_eval_v7.0.0` (`100%` coverage), champion `v7_lo_N_20261207_124708` (`LogisticRegression` + isotonic calibration + `sound_zero_fp` rule, `decision_threshold = 0.48`) achieves **Precision `48.53%`** (`+10.98 pp` vs `v6` `37.55%`), **Accuracy `52.69%`**, **Recall `55.46%`**, ROC-AUC `0.5370`, PR-AUC `0.4946`, while reducing `inferredbugs_post_fix` FPR on `independent_test` from `77.92%` (`v5`) and `60.32%` (`v6`) to **`39.66%`** (`23/58`). Detailed methodology and root-cause analysis of why commit-mined near-twins still prevent `>= 75%` Precision/Accuracy appear in [EXPERIMENTAL_RESULTS_AND_LIMITATIONS.md](../05_Evaluation/EXPERIMENTAL_RESULTS_AND_LIMITATIONS.md).
+
+---
+
+## Original `v5.0.0` Research Paper Section (`5_Documentation/08_AcademicReport/`)
 
 ---
 

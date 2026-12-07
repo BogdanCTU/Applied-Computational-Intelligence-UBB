@@ -62,7 +62,7 @@ def render() -> None:
         src_val = f2.selectbox("Label Source", src_opts)
         part_val = f3.selectbox(
             "Split Partition",
-            ["ALL", "dev", "independent_test", "hard_negative_test", "real_world_eval", "unassigned"],
+            ["ALL", "dev", "independent_test", "hard_negative_test", "real_world_eval", "real_world_eval_v7", "unassigned"],
         )
         repo_q = f4.text_input("Repository Contains", value="")
 

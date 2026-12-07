@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
-from bug_detector.config import V6_EXPERIMENT_DEFINITIONS
+from bug_detector.config import V7_EXPERIMENT_DEFINITIONS
 from bug_detector.ml import (
     ExperimentSuiteRunner,
     build_repository_splits,
@@ -37,9 +37,9 @@ def render() -> None:
         sel_ds = st.selectbox("Dataset Version", ds_versions)
         exp_code = st.selectbox(
             "Feature Configuration (Experiment)",
-            list(V6_EXPERIMENT_DEFINITIONS.keys()),
-            index=list(V6_EXPERIMENT_DEFINITIONS.keys()).index(cfg.features.experiment_code),
-            format_func=lambda c: f"{c}: {', '.join(V6_EXPERIMENT_DEFINITIONS[c])}",
+            list(V7_EXPERIMENT_DEFINITIONS.keys()),
+            index=list(V7_EXPERIMENT_DEFINITIONS.keys()).index(cfg.features.experiment_code),
+            format_func=lambda c: f"{c}: {', '.join(V7_EXPERIMENT_DEFINITIONS[c])}",
         )
         n_est = int(st.number_input("n_estimators", min_value=50, max_value=1000, value=cfg.random_forest.n_estimators, step=50))
         max_d = int(st.number_input("max_depth (0 = unlimited)", min_value=0, max_value=100, value=cfg.random_forest.max_depth or 20, step=2))
@@ -68,7 +68,7 @@ def render() -> None:
                 dataset_version=sel_ds,
                 dataset_sha256=ds_meta.get("dataset_sha256"),
                 experiment_code=exp_code,
-                feature_groups=V6_EXPERIMENT_DEFINITIONS[exp_code],
+                feature_groups=V7_EXPERIMENT_DEFINITIONS[exp_code],
                 config=cfg,
                 tune_hyperparameters=tune_hpo,
                 tune_calibration=tune_hpo,

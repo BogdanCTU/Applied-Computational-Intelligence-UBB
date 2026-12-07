@@ -310,8 +310,9 @@ class BugDetectorRepository:
                             sample_id, extractor_version, semantic_model_available, cfg_available,
                             dfg_available, extraction_failed, tokens_json, api_calls_json,
                             lexical_json, ast_json, cfg_json, dfg_json, structural_json, warnings_json,
-                            defect_patterns_json, ast_patterns_json, deterministic_findings_json
-                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                            defect_patterns_json, ast_patterns_json, deterministic_findings_json,
+                            semantic_json, analysis_context_json
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                         """,
                         (
                             s["sample_id"],
@@ -331,6 +332,8 @@ class BugDetectorRepository:
                             json.dumps(fp.get("defect_pattern_metrics", {})),
                             json.dumps(fp.get("ast_patterns", [])),
                             json.dumps(fp.get("deterministic_findings", [])),
+                            json.dumps(fp.get("semantic_metrics", {})),
+                            json.dumps(fp.get("analysis_context", {})),
                         ),
                     )
 
@@ -500,6 +503,10 @@ class BugDetectorRepository:
         syntax_error_count: int,
         predictions: list[dict[str, Any]],
         error_message: str | None = None,
+        analysis_mode: str = "source_file",
+        analysis_context: dict[str, Any] | None = None,
+        analyzer_version: str = "roslyn-v7.0.0",
+        class_findings: list[dict[str, Any]] | None = None,
     ) -> None:
         with self.db.transaction() as conn:
             blob_hash = self.ensure_source_blob(conn, raw_source=source_code)
@@ -511,8 +518,9 @@ class BugDetectorRepository:
                 INSERT INTO detection_runs (
                     run_id, model_version, input_mode, file_name, source_hash,
                     analysis_status, syntax_error_count, method_count,
-                    bug_count, clean_count, uncertain_count, error_message
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    bug_count, clean_count, uncertain_count, error_message,
+                    analysis_mode, analysis_context_json, analyzer_version, class_findings_json
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     run_id,
@@ -527,6 +535,10 @@ class BugDetectorRepository:
                     clean_count,
                     uncertain_count,
                     error_message,
+                    analysis_mode,
+                    json.dumps(analysis_context or {}),
+                    analyzer_version,
+                    json.dumps(class_findings or []),
                 ),
             )
             for p in predictions:
@@ -539,8 +551,10 @@ class BugDetectorRepository:
                         uncertainty_status, feature_extraction_status, suspicious_rank,
                         historical_match_sample_id, historical_provenance_json,
                         local_evidence_json, method_source_hash,
-                        confidence, decision_threshold, deterministic_findings_json
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        confidence, decision_threshold, deterministic_findings_json,
+                        defect_category, evidence_json, source_location_json,
+                        analysis_mode, analysis_context_json, analyzer_version, member_kind
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         run_id,
@@ -565,6 +579,13 @@ class BugDetectorRepository:
                         p.get("confidence"),
                         p.get("decision_threshold"),
                         json.dumps(p["deterministic_findings"]) if p.get("deterministic_findings") else None,
+                        p.get("defect_category"),
+                        json.dumps(p["evidence"]) if p.get("evidence") else None,
+                        json.dumps(p["source_location"]) if p.get("source_location") else None,
+                        p.get("analysis_mode", analysis_mode),
+                        json.dumps(p["analysis_context"]) if p.get("analysis_context") else None,
+                        p.get("analyzer_version", analyzer_version),
+                        p.get("member_kind", "method"),
                     ),
                 )
 

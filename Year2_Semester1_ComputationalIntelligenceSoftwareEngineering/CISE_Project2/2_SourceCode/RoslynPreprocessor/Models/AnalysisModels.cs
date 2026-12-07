@@ -35,13 +35,19 @@ public sealed class FileAnalysisRequest
     public string? RequestId { get; set; }
 
     [JsonPropertyName("mode")]
-    public string Mode { get; set; } = "file"; // "file" or "method_snippet"
+    public string Mode { get; set; } = "file"; // standalone_method | method_snippet | full_class | source_file | file | csproj | sln
 
     [JsonPropertyName("file_path")]
     public string FilePath { get; set; } = "Input.cs";
 
     [JsonPropertyName("source_code")]
     public string SourceCode { get; set; } = string.Empty;
+
+    [JsonPropertyName("include_tests")]
+    public bool IncludeTests { get; set; } = false;
+
+    [JsonPropertyName("enable_net_analyzers")]
+    public bool EnableNetAnalyzers { get; set; } = true;
 
     [JsonPropertyName("normalization")]
     public NormalizationOptions? Normalization { get; set; }
@@ -73,20 +79,131 @@ public sealed class DeterministicFindingRecord
     [JsonPropertyName("severity")]
     public string Severity { get; set; } = "WARNING";
 
+    [JsonPropertyName("file_path")]
+    public string FilePath { get; set; } = string.Empty;
+
     [JsonPropertyName("line")]
     public int Line { get; set; }
 
+    [JsonPropertyName("start_line")]
+    public int StartLine { get; set; }
+
+    [JsonPropertyName("end_line")]
+    public int EndLine { get; set; }
+
+    [JsonPropertyName("column")]
+    public int Column { get; set; } = 1;
+
     [JsonPropertyName("message")]
     public string Message { get; set; } = string.Empty;
+
+    [JsonPropertyName("evidence")]
+    public string Evidence { get; set; } = string.Empty;
+
+    [JsonPropertyName("analyzer_source")]
+    public string AnalyzerSource { get; set; } = "roslyn_syntax_analyzer";
+
+    [JsonPropertyName("requires_semantic")]
+    public bool RequiresSemantic { get; set; }
 }
 
-public sealed class MethodAnalysisRecord
+public sealed class AnalysisContextInfo
 {
+    [JsonPropertyName("semantic_level")]
+    public string SemanticLevel { get; set; } = "syntax_only";
+
+    [JsonPropertyName("semantic_model_available")]
+    public bool SemanticModelAvailable { get; set; }
+
+    [JsonPropertyName("msbuild_loaded")]
+    public bool MsbuildLoaded { get; set; }
+
+    [JsonPropertyName("net_analyzers_available")]
+    public bool NetAnalyzersAvailable { get; set; }
+
+    [JsonPropertyName("project_references_resolved")]
+    public bool ProjectReferencesResolved { get; set; }
+
+    [JsonPropertyName("unresolved_symbol_ratio")]
+    public double UnresolvedSymbolRatio { get; set; } = 1.0;
+
+    [JsonPropertyName("compilation_error_count")]
+    public int CompilationErrorCount { get; set; }
+
+    [JsonPropertyName("synthetic_wrapper_used")]
+    public bool SyntheticWrapperUsed { get; set; }
+
+    [JsonPropertyName("project_name")]
+    public string? ProjectName { get; set; }
+
+    [JsonPropertyName("target_framework")]
+    public string? TargetFramework { get; set; }
+
+    [JsonPropertyName("solution_path")]
+    public string? SolutionPath { get; set; }
+
+    [JsonPropertyName("notes")]
+    public List<string> Notes { get; set; } = new();
+}
+
+public sealed class ClassAnalysisRecord
+{
+    [JsonPropertyName("file_path")]
+    public string FilePath { get; set; } = string.Empty;
+
     [JsonPropertyName("class_name")]
     public string ClassName { get; set; } = string.Empty;
 
     [JsonPropertyName("type_kind")]
     public string TypeKind { get; set; } = "class";
+
+    [JsonPropertyName("start_line")]
+    public int StartLine { get; set; }
+
+    [JsonPropertyName("end_line")]
+    public int EndLine { get; set; }
+
+    [JsonPropertyName("implements_idisposable")]
+    public bool ImplementsIDisposable { get; set; }
+
+    [JsonPropertyName("disposable_field_names")]
+    public List<string> DisposableFieldNames { get; set; } = new();
+
+    [JsonPropertyName("undisposed_disposable_fields")]
+    public List<string> UndisposedDisposableFields { get; set; } = new();
+
+    [JsonPropertyName("field_count")]
+    public int FieldCount { get; set; }
+
+    [JsonPropertyName("property_count")]
+    public int PropertyCount { get; set; }
+
+    [JsonPropertyName("method_count")]
+    public int MethodCount { get; set; }
+
+    [JsonPropertyName("constructor_count")]
+    public int ConstructorCount { get; set; }
+
+    [JsonPropertyName("class_findings")]
+    public List<DeterministicFindingRecord> ClassFindings { get; set; } = new();
+
+    [JsonPropertyName("class_metrics")]
+    public Dictionary<string, double> ClassMetrics { get; set; } = new();
+}
+
+public sealed class MethodAnalysisRecord
+{
+    [JsonPropertyName("file_path")]
+    public string FilePath { get; set; } = string.Empty;
+
+    [JsonPropertyName("class_name")]
+    public string ClassName { get; set; } = string.Empty;
+
+    [JsonPropertyName("type_kind")]
+    public string TypeKind { get; set; } = "class";
+
+    [JsonPropertyName("member_kind")]
+    public string MemberKind { get; set; } = "method";
 
     [JsonPropertyName("method_name")]
     public string MethodName { get; set; } = string.Empty;
@@ -99,6 +216,12 @@ public sealed class MethodAnalysisRecord
 
     [JsonPropertyName("end_line")]
     public int EndLine { get; set; }
+
+    [JsonPropertyName("start_column")]
+    public int StartColumn { get; set; } = 1;
+
+    [JsonPropertyName("end_column")]
+    public int EndColumn { get; set; } = 1;
 
     [JsonPropertyName("is_constructor")]
     public bool IsConstructor { get; set; }
@@ -154,8 +277,14 @@ public sealed class MethodAnalysisRecord
     [JsonPropertyName("defect_pattern_metrics")]
     public Dictionary<string, double> DefectPatternMetrics { get; set; } = new();
 
+    [JsonPropertyName("semantic_metrics")]
+    public Dictionary<string, double> SemanticMetrics { get; set; } = new();
+
     [JsonPropertyName("deterministic_findings")]
     public List<DeterministicFindingRecord> DeterministicFindings { get; set; } = new();
+
+    [JsonPropertyName("analysis_context")]
+    public AnalysisContextInfo? AnalysisContext { get; set; }
 
     [JsonPropertyName("extraction_warnings")]
     public List<string> ExtractionWarnings { get; set; } = new();
@@ -168,6 +297,12 @@ public sealed class FileAnalysisResponse
 
     [JsonPropertyName("success")]
     public bool Success { get; set; }
+
+    [JsonPropertyName("analysis_mode")]
+    public string AnalysisMode { get; set; } = "source_file";
+
+    [JsonPropertyName("analyzer_version")]
+    public string AnalyzerVersion { get; set; } = "roslyn-v7.0.0";
 
     [JsonPropertyName("file_path")]
     public string FilePath { get; set; } = string.Empty;
@@ -184,8 +319,20 @@ public sealed class FileAnalysisResponse
     [JsonPropertyName("semantic_model_available")]
     public bool SemanticModelAvailable { get; set; }
 
+    [JsonPropertyName("analysis_context")]
+    public AnalysisContextInfo AnalysisContext { get; set; } = new();
+
+    [JsonPropertyName("classes")]
+    public List<ClassAnalysisRecord> Classes { get; set; } = new();
+
     [JsonPropertyName("methods")]
     public List<MethodAnalysisRecord> Methods { get; set; } = new();
+
+    [JsonPropertyName("analyzed_files")]
+    public List<string> AnalyzedFiles { get; set; } = new();
+
+    [JsonPropertyName("project_summaries")]
+    public List<Dictionary<string, object>> ProjectSummaries { get; set; } = new();
 
     [JsonPropertyName("error_message")]
     public string? ErrorMessage { get; set; }

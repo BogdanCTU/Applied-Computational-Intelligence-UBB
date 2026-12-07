@@ -29,6 +29,13 @@ V6_EXPERIMENT_DEFINITIONS: dict[str, list[str]] = {
     "L": ["ast", "control_flow", "data_flow", "defect_patterns", "ast_patterns"],
 }
 
+V7_EXPERIMENT_DEFINITIONS: dict[str, list[str]] = {
+    **V6_EXPERIMENT_DEFINITIONS,
+    "M": ["lexical", "ast", "control_flow", "data_flow", "structural", "defect_patterns", "semantic"],
+    "N": ["lexical", "ast", "control_flow", "data_flow", "structural", "defect_patterns", "ast_patterns", "semantic"],
+    "O": ["ast", "control_flow", "data_flow", "defect_patterns", "ast_patterns", "semantic"],
+}
+
 ALL_FEATURE_GROUPS = (
     "lexical",
     "ast",
@@ -37,6 +44,7 @@ ALL_FEATURE_GROUPS = (
     "structural",
     "defect_patterns",
     "ast_patterns",
+    "semantic",
 )
 
 
@@ -79,9 +87,9 @@ class NormalizationConfig(BaseModel):
 class FeatureConfig(BaseModel):
     """Feature group selection and lexical vectorizer settings."""
 
-    experiment_code: Literal["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"] = "I"
+    experiment_code: Literal["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O"] = "I"
     enabled_groups: list[
-        Literal["lexical", "ast", "control_flow", "data_flow", "structural", "defect_patterns", "ast_patterns"]
+        Literal["lexical", "ast", "control_flow", "data_flow", "structural", "defect_patterns", "ast_patterns", "semantic"]
     ] = Field(
         default_factory=lambda: ["lexical", "ast", "control_flow", "data_flow", "structural"]
     )
@@ -151,6 +159,7 @@ class InferenceConfig(BaseModel):
 
     active_model_version: str | None = None
     active_model_path: str | None = None
+    analyzer_version: str = "roslyn-v7.0.0"
     require_clean_syntax: bool = True
     top_local_evidence_count: int = Field(default=8, ge=3, le=30)
     roslyn_timeout_seconds: int = Field(default=30, ge=5, le=180)

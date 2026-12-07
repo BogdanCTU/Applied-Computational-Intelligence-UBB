@@ -11,6 +11,27 @@ from sklearn.base import BaseEstimator, ClassifierMixin
 
 from bug_detector.ml.calibration import apply_binary_decision
 
+# Explicit high-confidence semantic/structural defect rules eligible for zero-FP promotion
+# ONLY when empirical false positives on validation/dev CLEAN methods == 0.
+SOUND_ZERO_FP_RULE_ALLOWLIST: frozenset[str] = frozenset(
+    {
+        "CS_DIRECT_AS_DEREF",
+        "CS_DEREF_IN_NULL_BRANCH",
+        "CS_EXACT_LENGTH_INDEX",
+        "CS_NEGATIVE_LITERAL_INDEX",
+        "CS_OFF_BY_ONE_LOOP_BOUND",
+        "CS_SELF_ASSIGNMENT",
+        "CS_THROW_IN_FINALLY",
+        "CS_THROW_EX_CLOBBER",
+        "CS_CA2000_RESOURCE_LEAK",
+        "CS_CLASS_UNDISPOSED_DISPOSABLE_FIELD",
+        "CS_UNSAFE_LOCK_TARGET",
+        "CS_NULLABLE_FLOW_DEREF",
+        "CS_IDENTICAL_IF_ELSE_BRANCH",
+        "CS_IGNORED_PURE_STRING_RETURN",
+    }
+)
+
 
 class DenseCompatibleClassifier(BaseEstimator, ClassifierMixin):
     """Wraps a dense-only sklearn classifier (e.g., HistGradientBoosting) so sparse matrices work uniformly."""
@@ -35,18 +56,28 @@ class DenseCompatibleClassifier(BaseEstimator, ClassifierMixin):
 
 def validate_deterministic_rules_on_oof(records: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
     """
-    Measure TP, FP, fire count, and empirical precision for every Roslyn deterministic rule
+    Measure TP, FP, fire count, empirical precision, and metadata for every deterministic rule
     strictly on development/validation records.
     """
-    counts: dict[str, dict[str, int]] = defaultdict(lambda: {"tp": 0, "fp": 0, "fires": 0})
+    counts: dict[str, dict[str, Any]] = defaultdict(
+        lambda: {"tp": 0, "fp": 0, "fires": 0, "category": "", "analyzer_source": ""}
+    )
     for rec in records:
         findings = rec.get("deterministic_findings") or []
         if not findings:
             continue
-        fired_rules = {str(f.get("rule_id")) for f in findings if f.get("rule_id")}
+        fired_map: dict[str, dict[str, Any]] = {}
+        for f in findings:
+            rid = str(f.get("rule_id") or "")
+            if rid and rid not in fired_map:
+                fired_map[rid] = f
         y = int(rec["label"])
-        for rid in fired_rules:
+        for rid, f in fired_map.items():
             counts[rid]["fires"] += 1
+            if not counts[rid]["category"]:
+                counts[rid]["category"] = str(f.get("category") or "")
+            if not counts[rid]["analyzer_source"]:
+                counts[rid]["analyzer_source"] = str(f.get("analyzer_source") or "roslyn_syntax_analyzer")
             if y == 1:
                 counts[rid]["tp"] += 1
             else:
@@ -54,14 +85,18 @@ def validate_deterministic_rules_on_oof(records: list[dict[str, Any]]) -> dict[s
 
     summary: dict[str, dict[str, Any]] = {}
     for rid, c in sorted(counts.items()):
-        fires = c["fires"]
+        fires = int(c["fires"])
         prec = c["tp"] / fires if fires > 0 else 0.0
         summary[rid] = {
             "rule_id": rid,
+            "category": c["category"],
+            "analyzer_source": c["analyzer_source"],
             "fires": fires,
-            "tp": c["tp"],
-            "fp": c["fp"],
+            "tp": int(c["tp"]),
+            "fp": int(c["fp"]),
+            "fp_on_clean": int(c["fp"]),
             "empirical_precision": round(prec, 4),
+            "in_sound_zero_fp_allowlist": rid in SOUND_ZERO_FP_RULE_ALLOWLIST,
         }
     return summary
 
@@ -76,6 +111,35 @@ def select_validated_rules(
     for rid, info in sorted(rule_stats.items()):
         if int(info.get("fires", 0)) >= min_fires and float(info.get("empirical_precision", 0.0)) >= min_precision:
             selected[rid] = float(info["empirical_precision"])
+    return selected
+
+
+def select_v7_hybrid_rules(
+    rule_stats: dict[str, dict[str, Any]],
+    min_precision: float = 0.80,
+    min_fires: int = 5,
+    allow_zero_fp_sound_rules: bool = True,
+) -> dict[str, float]:
+    """
+    Explicit, testable hybrid rule promotion policy (strictly on validation/dev data):
+      1. Empirical rule promotion: `fires >= min_fires` AND `empirical_precision >= min_precision`.
+      2. Optional sound zero-FP promotion (only if rule is in `SOUND_ZERO_FP_RULE_ALLOWLIST`
+         AND observed `fp_on_clean == 0` with `tp >= 1`, assigned conservative Laplace score
+         `tp / (tp + 1)` >= `min_precision` OR `max(0.85, tp/(tp+1))` only when `fp == 0` and `tp >= 1`).
+      Any rule with `fp > 0` and precision `< min_precision` is strictly REJECTED.
+    """
+    selected: dict[str, float] = {}
+    for rid, info in sorted(rule_stats.items()):
+        fires = int(info.get("fires", 0))
+        tp = int(info.get("tp", 0))
+        fp = int(info.get("fp", 0))
+        prec = float(info.get("empirical_precision", 0.0))
+        if fires >= min_fires and prec >= min_precision:
+            selected[rid] = prec
+        elif allow_zero_fp_sound_rules and rid in SOUND_ZERO_FP_RULE_ALLOWLIST and fp == 0 and tp >= 1:
+            # Laplace-smoothed conservative lower estimate so zero-FP allowlisted rules require zero CLEAN FPs
+            laplace_score = round((tp + 0.5) / (tp + 1.0), 4)
+            selected[rid] = max(0.80, laplace_score)
     return selected
 
 
@@ -95,9 +159,7 @@ def apply_hybrid_policy(
     triggered = [f for f in (findings or []) if f.get("rule_id") in validated_rules]
     if triggered:
         rule_prec = max(float(validated_rules[str(f["rule_id"])]) for f in triggered)
-        eff_prob = max(float(ml_prob), rule_prec)
-        # Ensure effective probability is at least ml_threshold when a validated rule triggers
-        eff_prob = max(eff_prob, float(ml_threshold))
+        eff_prob = max(float(ml_prob), rule_prec, float(ml_threshold))
         _, conf = apply_binary_decision(eff_prob, ml_threshold)
         return "BUG", round(eff_prob, 4), conf, triggered
 

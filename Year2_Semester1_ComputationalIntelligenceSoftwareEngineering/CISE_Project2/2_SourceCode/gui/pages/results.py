@@ -45,10 +45,11 @@ def render() -> None:
                 "Method": p["method_name"],
                 "Lines": f"{p['start_line']}-{p['end_line']}",
                 "Prediction": p["classification"],
+                "Category": p.get("defect_category") or "-",
                 "Bug Probability": p["probability"],
                 "Confidence": p.get("confidence"),
-                "Decision Threshold": p.get("decision_threshold", p["threshold_center"]),
-                "Rank": p["suspicious_rank"],
+                "Threshold": p.get("decision_threshold", p["threshold_center"]),
+                "Mode": p.get("analysis_mode", "source_file"),
                 "Model": p["model_version"],
             }
             for p in preds
@@ -64,7 +65,9 @@ def render() -> None:
     )
     sel = preds[sel_idx]
     ev = safe_json_loads(sel.get("local_evidence_json"), {})
+    full_ev = safe_json_loads(sel.get("evidence_json"), {})
     prov = safe_json_loads(sel.get("historical_provenance_json"), None)
+    ctx_obj = safe_json_loads(sel.get("analysis_context_json"), {})
 
     with repo.db.connect() as conn:
         blob = conn.execute(
@@ -79,10 +82,21 @@ def render() -> None:
     with col_b:
         st.write(f"**Signature:** `{sel['method_signature']}`")
         st.write(
-            f"**Prediction:** `{sel['classification']}` | **Bug Probability:** `{sel['probability']}` | "
-            f"**Confidence:** `{sel.get('confidence')}` | **Threshold:** `{sel.get('decision_threshold', sel['threshold_center'])}`"
+            f"**Prediction:** `{sel['classification']}` | **Category:** `{sel.get('defect_category') or 'None'}` | "
+            f"**Probability:** `{sel['probability']}` | **Confidence:** `{sel.get('confidence')}` | "
+            f"**Threshold:** `{sel.get('decision_threshold', sel['threshold_center'])}`"
         )
-        st.write(f"**Feature Status:** `{sel['feature_extraction_status']}` | **Model:** `{sel['model_version']}`")
+        st.write(
+            f"**Mode:** `{sel.get('analysis_mode')}` | **Semantic Level:** `{ctx_obj.get('semantic_level', sel['feature_extraction_status'])}` | "
+            f"**Analyzer:** `{sel.get('analyzer_version', 'roslyn')}`"
+        )
+        if full_ev and (full_ev.get("deterministic_findings") or full_ev.get("candidate_pattern_findings")):
+            st.markdown("**Analyzer Findings**")
+            st.dataframe(
+                pd.DataFrame(full_ev.get("deterministic_findings") or full_ev.get("candidate_pattern_findings")),
+                width="stretch",
+                hide_index=True,
+            )
         if ev and ev.get("top_feature_contributions"):
             st.markdown("**Local Evidence**")
             st.dataframe(pd.DataFrame(ev["top_feature_contributions"]), width="stretch", hide_index=True)

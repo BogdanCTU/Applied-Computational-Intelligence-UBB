@@ -7,11 +7,21 @@ namespace RoslynPreprocessor.Extractors;
 public static class CfgExtractor
 {
     public static Dictionary<string, double> Extract(
-        BaseMethodDeclarationSyntax methodNode,
+        SyntaxNode methodNode,
         SemanticModel? semanticModel)
     {
-        var body = methodNode.Body;
-        var exprBody = methodNode.ExpressionBody;
+        var body = methodNode switch
+        {
+            BaseMethodDeclarationSyntax bmd => bmd.Body,
+            AccessorDeclarationSyntax acc => acc.Body,
+            _ => null
+        };
+        var exprBody = methodNode switch
+        {
+            BaseMethodDeclarationSyntax bmd => bmd.ExpressionBody,
+            AccessorDeclarationSyntax acc => acc.ExpressionBody,
+            _ => null
+        };
 
         int branchNodes = 0;
         int loopNodes = 0;

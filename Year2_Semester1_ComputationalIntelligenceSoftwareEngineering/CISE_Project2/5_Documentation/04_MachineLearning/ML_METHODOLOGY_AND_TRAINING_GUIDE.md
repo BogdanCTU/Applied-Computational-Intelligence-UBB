@@ -1,21 +1,19 @@
-# Machine-Learning Methodology and Training Guide (`v6.0.0`)
+# Machine-Learning Methodology and Training Guide (`v7.0.0`)
 
-## 1. Controlled Experiment Design (`2_SourceCode/bug_detector/ml/v6_experiments.py`)
+## 1. Controlled Experiment Design (`2_SourceCode/bug_detector/ml/v7_experiments.py`)
 
-All `v6.0.0` feature, calibration, model-family, and hybrid-rule decisions were made strictly on `v6.0.0` `dev` (`3,393` methods across `264` repositories) using 5-fold repository-grouped `StratifiedGroupKFold` (`random_state=42`):
+All `v7.0.0` feature, model-family, defect-specialist, calibration, and hybrid-rule decisions were made strictly on `v7.0.0` `dev` (`3,385` methods across `242` repositories) using 5-fold repository-grouped `StratifiedGroupKFold` (`random_state=42`):
 
-1. **Feature Representation (`E0`–`E3`):** `V6_E0` (v5 features `536`), `V6_E1` (+ `defect_patterns`, `556`), `V6_E2` (+ `ast_patterns`, `<= 706`), `V6_E3` (`ast+control_flow+data_flow+defect_patterns+ast_patterns` without raw lexical TF-IDF to test anti-shortcut generalization).
-2. **Probability Calibration (`E4`):** Compares `none`, `sigmoid`, and `isotonic` inside grouped CV by Brier score and ECE.
-3. **Model Family Comparison (`E5`):** Compares `RandomForestClassifier`, `ExtraTreesClassifier`, `HistGradientBoostingClassifier` (via `DenseCompatibleClassifier`), and `LogisticRegression` (`MaxAbsScaler`).
-4. **Hybrid Roslyn + ML (`E6`):** Evaluates the 7 deterministic Roslyn rules strictly on `dev` (`select_validated_rules(min_precision=0.80, min_fires=5)`). Only rules exceeding `80%` empirical precision on `dev` may override ML without double-counting.
+1. **Feature Sweep (`V7_E0`–`V7_E3`):** `V7_E0` (`v6` baseline group `J` on `v7` data), `V7_E1` (experiment `M` + `semantic` `26`), `V7_E2` (full group `N`: all 8 feature groups including `ast_patterns` + `semantic`), `V7_E3` (anti-shortcut group `O` without lexical TF-IDF).
+2. **Model Families (`V7_E4`–`V7_E7`):** Compares `RandomForestClassifier`, `ExtraTreesClassifier`, `HistGradientBoostingClassifier`, `LogisticRegression` (`MaxAbsScaler`), and `SoftVotingEnsemble` (`RF + ET + HGB + LR`).
+3. **Defect-Specific Specialist Suite (`V7_E8`, `defect_classifiers.py`):** Evaluates data sufficiency (`min_positives = 40`, `min_repos = 15`) per canonical defect category (`NULL_DEREFERENCE`, `RESOURCE_LEAK`, `BOUNDARY_OR_INDEX_ERROR`, `ASYNC_CONCURRENCY_DEFECT`, `EXCEPTION_HANDLING`, `LOGIC_OR_CORRECTNESS_DEFECT`), trains `CalibratedClassifierCV` binary classifiers + a `LogisticRegression` meta-stacker using out-of-fold specialist probabilities plus `P(BUG)` from the global base classifier.
+4. **Hybrid Deterministic + ML Policy (`V7_E9`–`V7_E10`, `hybrid.py`):**
+   - `V7_E9` restricts automatic rule overrides to `dev`-validated empirical rules (`precision >= 0.80`, `fires >= 5`).
+   - `V7_E10` (`select_v7_hybrid_rules`) adds `sound_zero_fp` promotion (`CS_DEREF_IN_NULL_BRANCH`, promoted with override probability `0.80`), while preserving `V7_E6`'s `LogisticRegression` + isotonic calibration as the primary ML scorer (`v7_lo_N_20261207_124708`).
 
-## 2. Binary Prediction Contract & Threshold Calibration
+## 2. Binary Prediction Contract & Calibrated Confidence
 
-- **Strict Binary Output:** Every successfully analyzed method receives **`BUG`** or **`CLEAN`** (`100%` coverage, zero `UNCERTAIN` predictions, zero abstention). Syntax-broken code returns explicit **`ANALYSIS_ERROR`**.
-- **Validation-Only Thresholding (`calibrate_binary_threshold`):**
-  - Sweeps `t` in `[0.20, 0.90]` strictly on validation OOF `P(BUG | method)` predictions.
-  - **Tier 1:** If any threshold satisfies `precision >= 0.75` and `recall >= 0.25`, selects highest `accuracy`.
-  - **Tier 2 (fallback when `0.75` precision is unreachable at `>= 0.25` recall on `dev`):** Among thresholds with `recall >= 0.20` and `specificity >= 0.50`, selects highest `F0.5` (precision-weighted F-score).
-- **Probability & Confidence (`apply_binary_decision`):**
-  - `prediction = "BUG"` if `bug_probability >= decision_threshold` else `"CLEAN"`.
-  - `confidence` is the threshold-normalized distance in `[0.0, 1.0]`: `(p - t) / (1 - t)` for `BUG` and `(t - p) / t` for `CLEAN`. Confidence measures distance from the decision boundary, **not** guaranteed precision.
+- **Strict Binary Output (`calibration.py`):** Every successfully analyzed method receives **`BUG`** or **`CLEAN`** (`100%` coverage, `0` `UNCERTAIN` abstentions). Syntax-broken code returns explicit **`ANALYSIS_ERROR`**.
+- **Validation-Only Thresholding (`calibrate_binary_threshold`) & Calibrated Confidence (`compute_validated_confidence`):**
+  - `decision_threshold = 0.48` selected strictly on `v7.0.0` `dev` OOF predictions.
+  - `bug_probability` comes from the rule override (`0.80` when `CS_DEREF_IN_NULL_BRANCH` triggers) or isotonic-calibrated `LogisticRegression`, while `confidence` combines distance from `decision_threshold` with validation-calibrated certainty without overriding the binary threshold decision.

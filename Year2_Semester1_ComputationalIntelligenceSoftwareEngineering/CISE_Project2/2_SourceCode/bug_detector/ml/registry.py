@@ -56,7 +56,10 @@ def save_model_bundle(
         "hyperparameters": bundle["hyperparameters"],
         "decision_threshold": bundle.get("decision_threshold", bundle["threshold_center"]),
         "binary_mode": bool(bundle.get("binary_mode", False)),
+        "analyzer_version": bundle.get("analyzer_version", "roslyn-v7.0.0"),
         "validated_hybrid_rules": bundle.get("validated_hybrid_rules", {}),
+        "defect_specialists_summary": bundle.get("defect_specialists_summary"),
+        "confidence_calibration_bins": bundle.get("confidence_calibration_bins"),
         "threshold_low": bundle["threshold_low"],
         "threshold_center": bundle["threshold_center"],
         "threshold_high": bundle["threshold_high"],
@@ -122,6 +125,7 @@ def load_model_bundle(model_path_or_version: str | Path | None = None, config: A
             ver_str = str(model_path_or_version)
             candidates = [
                 cfg.models_dir / ver_str / "model.joblib",
+                cfg.project_root / "4_AppBuild" / "Models" / "v7" / ver_str / "model.joblib",
                 cfg.project_root / "4_AppBuild" / "Models" / "v6" / ver_str / "model.joblib",
                 cfg.project_root / "4_AppBuild" / "Models" / "v5" / ver_str / "model.joblib",
             ]

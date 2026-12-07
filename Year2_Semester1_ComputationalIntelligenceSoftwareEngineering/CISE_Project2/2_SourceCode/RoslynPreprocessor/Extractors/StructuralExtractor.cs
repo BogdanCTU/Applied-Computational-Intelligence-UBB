@@ -7,7 +7,7 @@ namespace RoslynPreprocessor.Extractors;
 public static class StructuralExtractor
 {
     public static Dictionary<string, double> Extract(
-        BaseMethodDeclarationSyntax methodNode,
+        SyntaxNode methodNode,
         Dictionary<string, double> astMetrics,
         Dictionary<string, double> cfgMetrics)
     {
@@ -18,7 +18,7 @@ public static class StructuralExtractor
             .Select(l => l.Trim())
             .Count(l => l.Length > 0 && !l.StartsWith("//", StringComparison.Ordinal) && !l.StartsWith("/*", StringComparison.Ordinal) && !l.StartsWith("*", StringComparison.Ordinal));
 
-        int parameterCount = methodNode.ParameterList.Parameters.Count;
+        int parameterCount = methodNode is BaseMethodDeclarationSyntax bmdParam ? bmdParam.ParameterList.Parameters.Count : 0;
         int localVars = methodNode.DescendantNodes().OfType<VariableDeclaratorSyntax>().Count();
         double branches = cfgMetrics.GetValueOrDefault("cfg_branch_nodes", 0.0);
         double loops = cfgMetrics.GetValueOrDefault("cfg_loop_nodes", 0.0);
@@ -28,10 +28,21 @@ public static class StructuralExtractor
         double exceptionHandlers = astMetrics.GetValueOrDefault("ast_catch_clause_count", 0.0);
         double statements = astMetrics.GetValueOrDefault("ast_statement_count", 0.0);
 
-        bool isStatic = methodNode.Modifiers.Any(m => m.IsKind(SyntaxKind.StaticKeyword));
-        bool isAsync = methodNode.Modifiers.Any(m => m.IsKind(SyntaxKind.AsyncKeyword));
+        var modifiers = methodNode switch
+        {
+            BaseMethodDeclarationSyntax bmdMod => bmdMod.Modifiers,
+            AccessorDeclarationSyntax accMod => accMod.Modifiers,
+            _ => default
+        };
+        bool isStatic = modifiers.Any(m => m.IsKind(SyntaxKind.StaticKeyword));
+        bool isAsync = modifiers.Any(m => m.IsKind(SyntaxKind.AsyncKeyword));
         bool isGeneric = methodNode is MethodDeclarationSyntax md && md.TypeParameterList != null;
-        bool isExprBodied = methodNode.ExpressionBody != null && methodNode.Body == null;
+        bool isExprBodied = methodNode switch
+        {
+            BaseMethodDeclarationSyntax bmdBody => bmdBody.ExpressionBody != null && bmdBody.Body == null,
+            AccessorDeclarationSyntax accBody => accBody.ExpressionBody != null && accBody.Body == null,
+            _ => false
+        };
         bool isConstructor = methodNode is ConstructorDeclarationSyntax;
 
         return new Dictionary<string, double>

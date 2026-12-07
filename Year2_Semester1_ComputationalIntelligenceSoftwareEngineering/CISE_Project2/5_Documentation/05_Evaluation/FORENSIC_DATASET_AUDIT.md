@@ -1,6 +1,20 @@
-# Forensic Dataset Audit — `v5.0.0` Root-Cause Investigation & `v6.0.0` Corrections
+# Forensic Dataset Audit — `v5.0.0` & `v6.0.0` Root-Cause Investigation -> `v7.0.0` Corrections
 
-## 1. Audit Scope & Reproducibility
+## 1. `v6.0.0` Audit Scope & Findings (`v6.0.0` -> `v7.0.0`)
+
+- **Audited Artifacts:** `1_Database/Datasets/v6/csharp_bug_detection_v6.0.0.parquet` (`4,707` methods across `351` repositories) + `real_world_eval_v6.0.0.parquet` isolation list.
+- **Reproducible Command:** `PYTHONPATH=2_SourceCode .venv/bin/python -m bug_detector audit-v6`
+- **Machine-Readable Report:** `3_TestResults/v7/forensic_dataset_audit_v6.json`
+- **Critical Mislabeled-Null Bug & Residual Noise Identified:**
+  - `281 / 595` (`47.23%`) GitHub `NULL_DEREFERENCE` pairs in `v6.0.0` were mislabeled due to `r"\bif\s*\("` inside `filters._NULL_PATTERN_RE` matching ordinary `if (...)` statements alongside `null` tokens.
+  - `59` InferredBugs `NULL_DEREFERENCE` pairs failed strict null-guard diff verification.
+  - `72` UI/cosmetic commits and `268` unspecific non-defect diffs entered `v6.0.0`.
+- **Implemented `v7.0.0` Corrections (`2_SourceCode/bug_detector/collection/v7_dataset_builder.py`):**
+  - Removed `r"\bif\s*\("` from `_NULL_PATTERN_RE`, tightened UI/cosmetic and weak-diff filters (`filters.py`), excluded all `25` repositories of `real_world_eval_v6.0.0` permanently, and built `v7.0.0` (`4,540` methods, `323` repos, `16,921` logged exclusions) + frozen `real_world_eval_v7.0.0` (`520` methods, `16` active of `25` unseen MSBuild repos, `2,472` logged exclusions, `0` cross-dataset overlap).
+
+---
+
+## 2. Preserved `v5.0.0` Audit Scope & Reproducibility (`v5.0.0` -> `v6.0.0`)
 
 - **Audited Artifacts:** `1_Database/Datasets/v5/csharp_bug_detection_v5.0.0.parquet` (`5,275` methods across `637` repositories), `1_Database/SQLite/bug_detector_v5.db`, `3_TestResults/v5/error_analysis.json`, and raw `1_Database/External/InferredBugs/inferredbugs/csharp/` (`2,891` directories).
 - **Reproducible Command:** `PYTHONPATH=2_SourceCode .venv/bin/python -m bug_detector audit-v5`

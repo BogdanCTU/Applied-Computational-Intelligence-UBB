@@ -14,6 +14,7 @@ import requests
 
 from bug_detector.collection.filters import (
     classify_diff_defect_category,
+    classify_diff_defect_category_v7,
     is_test_or_generated_method,
     strip_comments_and_attributes_body,
 )
@@ -203,11 +204,14 @@ class GitHubBugFixCollector:
         exclude_short_names: set[str] | None = None,
         include_repo_ids: set[str] | None = None,
         strict_v6_validation: bool = False,
+        strict_v7_validation: bool = False,
         resume: bool = False,
         dataset_version: str | None = None,
         roslyn_client: RoslynPreprocessorClient | None = None,
     ) -> tuple[list[DatasetSampleRecord], list[ExclusionRecord], list[dict[str, Any]]]:
         """Mine verified bug-fix method pairs from local full-history GitHub clones."""
+        if strict_v7_validation:
+            strict_v6_validation = True
         cfg_c = self.config.collection
         repo_limit = max_repos if max_repos is not None else cfg_c.github_max_repos
         commit_limit = max_commits_per_repo if max_commits_per_repo is not None else cfg_c.github_max_commits_per_repo
@@ -434,7 +438,25 @@ class GitHubBugFixCollector:
                                         )
                                     )
                                     continue
-                                pair_bug_type, _ = classify_diff_defect_category(subject, mb.raw_source, ma.raw_source)
+                                if strict_v7_validation:
+                                    pair_bug_type, ok_v7_defect, v7_reason = classify_diff_defect_category_v7(
+                                        subject, mb.raw_source, ma.raw_source
+                                    )
+                                    if not ok_v7_defect:
+                                        exclusions.append(
+                                            ExclusionRecord(
+                                                source_origin="github_bugfix",
+                                                repository_id=repo_id,
+                                                external_ref=sha[:12],
+                                                file_path=rel_path,
+                                                method_name=mb.method_name,
+                                                exclusion_reason=v7_reason,
+                                                details=subject[:120],
+                                            )
+                                        )
+                                        continue
+                                else:
+                                    pair_bug_type, _ = classify_diff_defect_category(subject, mb.raw_source, ma.raw_source)
                             else:
                                 pair_bug_type = bug_type
 

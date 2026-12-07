@@ -34,7 +34,7 @@ def render() -> None:
         st.caption(
             f"Algorithm: {active_model['algorithm']} | Experiment: {active_model['experiment_code']} | "
             f"Groups: {', '.join(safe_json_loads(active_model['feature_groups_json'], []))} | "
-            f"Binary Decision Threshold: {active_model['threshold_center']:.4f} | Calibration: {active_model['calibration_method']}"
+            f"Binary Threshold: {active_model['threshold_center']:.4f} | Analyzer: {cfg.inference.analyzer_version}"
         )
         with repo.db.connect() as conn:
             eval_rows = conn.execute(
@@ -77,7 +77,8 @@ def render() -> None:
                 {
                     "Run ID": r["run_id"],
                     "File": r["file_name"],
-                    "Mode": r["input_mode"],
+                    "Input": r["input_mode"],
+                    "Analysis Mode": r.get("analysis_mode", "source_file"),
                     "Status": r["analysis_status"],
                     "Methods": r["method_count"],
                     "BUG": r["bug_count"],

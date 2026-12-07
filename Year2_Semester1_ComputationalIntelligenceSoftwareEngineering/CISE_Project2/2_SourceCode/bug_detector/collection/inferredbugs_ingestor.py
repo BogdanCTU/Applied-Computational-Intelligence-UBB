@@ -11,6 +11,7 @@ from typing import Any
 
 from bug_detector.collection.filters import (
     is_inferredbugs_diff_verified,
+    is_inferredbugs_diff_verified_v7,
     is_test_or_generated_method,
 )
 from bug_detector.collection.models import DatasetSampleRecord, ExclusionRecord
@@ -138,7 +139,7 @@ def _pick_matching_method_by_snippet(
 
 def _build_feature_payload(m: MethodAnalysis) -> dict[str, Any]:
     return {
-        "extractor_version": "2.0.0",
+        "extractor_version": "3.0.0",
         "semantic_model_available": bool(m.dfg_metrics.get("semantic_model_available", 0.0) > 0.5),
         "cfg_available": bool(m.cfg_metrics.get("cfg_available", 0.0) > 0.5),
         "dfg_available": bool(m.dfg_metrics.get("dfg_available", 0.0) > 0.5),
@@ -152,6 +153,8 @@ def _build_feature_payload(m: MethodAnalysis) -> dict[str, Any]:
         "dfg_metrics": m.dfg_metrics,
         "structural_metrics": m.structural_metrics,
         "defect_pattern_metrics": m.defect_pattern_metrics,
+        "semantic_metrics": m.semantic_metrics,
+        "analysis_context": m.analysis_context.model_dump() if m.analysis_context else {},
         "deterministic_findings": [f.model_dump() for f in m.deterministic_findings],
         "extraction_warnings": m.extraction_warnings,
     }
@@ -218,8 +221,11 @@ class InferredBugsIngestor:
         dataset_version: str | None = None,
         roslyn_client: RoslynPreprocessorClient | None = None,
         strict_v6_validation: bool = False,
+        strict_v7_validation: bool = False,
     ) -> tuple[list[DatasetSampleRecord], list[ExclusionRecord], list[dict[str, Any]]]:
         """Ingest validated BUG/CLEAN pairs from InferredBugs C# records."""
+        if strict_v7_validation:
+            strict_v6_validation = True
         if not self.csharp_root.exists():
             self.ensure_cloned()
 
@@ -352,6 +358,22 @@ class InferredBugsIngestor:
                         )
                     )
                     continue
+
+                if strict_v7_validation:
+                    ok_pre, pre_reason = is_inferredbugs_diff_verified_v7(bug_type, mb_raw, ma_raw, qualifier)
+                    if not ok_pre:
+                        exclusions.append(
+                            ExclusionRecord(
+                                source_origin="inferredbugs",
+                                repository_id=repo_id,
+                                external_ref=ext_ref,
+                                file_path=file_rel,
+                                method_name=target_meth,
+                                exclusion_reason=pre_reason,
+                                details=qualifier[:140],
+                            )
+                        )
+                        continue
 
                 # Prefer extracting from full file_before/file_after for realistic semantic/class context
                 before_method: MethodAnalysis | None = None
@@ -490,7 +512,24 @@ class InferredBugsIngestor:
                     )
                     continue
 
-                if strict_v6_validation:
+                if strict_v7_validation:
+                    ok_diff, diff_reason = is_inferredbugs_diff_verified_v7(
+                        bug_type, before_method.raw_source, after_method.raw_source, qualifier
+                    )
+                    if not ok_diff:
+                        exclusions.append(
+                            ExclusionRecord(
+                                source_origin="inferredbugs",
+                                repository_id=repo_id,
+                                external_ref=ext_ref,
+                                file_path=file_rel,
+                                method_name=before_method.method_name,
+                                exclusion_reason=diff_reason,
+                                details=qualifier[:140],
+                            )
+                        )
+                        continue
+                elif strict_v6_validation:
                     ok_diff, diff_reason = is_inferredbugs_diff_verified(
                         bug_type, before_method.raw_source, after_method.raw_source, qualifier
                     )

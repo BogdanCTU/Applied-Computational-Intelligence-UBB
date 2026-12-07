@@ -18,11 +18,39 @@ public static class DefectPatternExtractor
         "MemoryStream", "StringReader", "StringWriter"
     };
 
-    public static (Dictionary<string, double> Metrics, List<DeterministicFindingRecord> Findings) Extract(
-        BaseMethodDeclarationSyntax methodNode,
-        int lineOffset = 0)
+    private static readonly HashSet<string> PureStringMethods = new(StringComparer.Ordinal)
     {
-        var bodyOrExpr = (SyntaxNode?)methodNode.Body ?? methodNode.ExpressionBody;
+        "Replace", "Trim", "TrimStart", "TrimEnd", "Substring",
+        "ToUpper", "ToUpperInvariant", "ToLower", "ToLowerInvariant",
+        "PadLeft", "PadRight", "Insert", "Remove"
+    };
+
+    public static (Dictionary<string, double> Metrics, List<DeterministicFindingRecord> Findings) Extract(
+        SyntaxNode methodNode,
+        int lineOffset = 0,
+        string filePath = "Input.cs",
+        SemanticModel? semanticModel = null)
+    {
+        var bodyOrExpr = methodNode switch
+        {
+            BaseMethodDeclarationSyntax bmd => (SyntaxNode?)bmd.Body ?? bmd.ExpressionBody,
+            AccessorDeclarationSyntax acc => (SyntaxNode?)acc.Body ?? acc.ExpressionBody,
+            _ => methodNode
+        };
+        var exprBodyNode = methodNode switch
+        {
+            BaseMethodDeclarationSyntax bmd => bmd.ExpressionBody,
+            AccessorDeclarationSyntax acc => acc.ExpressionBody,
+            _ => null
+        };
+        var modifiers = methodNode switch
+        {
+            BaseMethodDeclarationSyntax bmd => bmd.Modifiers,
+            AccessorDeclarationSyntax acc => acc.Modifiers,
+            _ => default
+        };
+        int paramCount = methodNode is BaseMethodDeclarationSyntax bmdp ? bmdp.ParameterList.Parameters.Count : 0;
+
         var findings = new List<DeterministicFindingRecord>();
 
         int directAsCastDeref = 0;
@@ -52,60 +80,134 @@ public static class DefectPatternExtractor
         int LineOf(SyntaxNode n) =>
             Math.Max(1, n.GetLocation().GetLineSpan().StartLinePosition.Line + 1 - lineOffset);
 
+        int EndLineOf(SyntaxNode n) =>
+            Math.Max(LineOf(n), n.GetLocation().GetLineSpan().EndLinePosition.Line + 1 - lineOffset);
+
+        int ColOf(SyntaxNode n) =>
+            n.GetLocation().GetLineSpan().StartLinePosition.Character + 1;
+
+        void AddFinding(
+            string ruleId,
+            string category,
+            string severity,
+            SyntaxNode node,
+            string message,
+            string evidence,
+            string source = "roslyn_syntax_analyzer",
+            bool reqSemantic = false)
+        {
+            int sl = LineOf(node);
+            int el = EndLineOf(node);
+            int col = ColOf(node);
+            findings.Add(new DeterministicFindingRecord
+            {
+                RuleId = ruleId,
+                Category = category,
+                Severity = severity,
+                FilePath = filePath,
+                Line = sl,
+                StartLine = sl,
+                EndLine = el,
+                Column = col,
+                Message = message,
+                Evidence = evidence,
+                AnalyzerSource = source,
+                RequiresSemantic = reqSemantic,
+            });
+        }
+
         if (bodyOrExpr != null)
         {
             // 1. Direct (x as T).Member or (x as T)[i] without ?.
             foreach (var ma in bodyOrExpr.DescendantNodes().OfType<MemberAccessExpressionSyntax>())
             {
                 derefSiteCount++;
-                if (UnwrapParens(ma.Expression) is BinaryExpressionSyntax bin && bin.IsKind(SyntaxKind.AsExpression))
+                if (ma.Parent is not ConditionalAccessExpressionSyntax &&
+                    UnwrapParens(ma.Expression) is BinaryExpressionSyntax bin && bin.IsKind(SyntaxKind.AsExpression))
                 {
                     directAsCastDeref++;
-                    findings.Add(new DeterministicFindingRecord
-                    {
-                        RuleId = "CS_DIRECT_AS_DEREF",
-                        Category = "NULL_DEREFERENCE",
-                        Severity = "HIGH",
-                        Line = LineOf(ma),
-                        Message = "Direct member access on 'as' cast result without null check or '?.'."
-                    });
+                    AddFinding(
+                        "CS_DIRECT_AS_DEREF",
+                        "NULL_DEREFERENCE",
+                        "HIGH",
+                        ma,
+                        "Direct member access on 'as' cast result without null check or '?.'",
+                        $"Expression '{ma}' dereferences '({bin})' which evaluates to null if cast fails."
+                    );
                 }
-                if (ma.Expression is InvocationExpressionSyntax innerInv &&
+                if (ma.Parent is not ConditionalAccessExpressionSyntax &&
+                    ma.Expression is InvocationExpressionSyntax innerInv &&
                     innerInv.Expression is MemberAccessExpressionSyntax innerMa &&
                     NullableReturnMethods.Contains(innerMa.Name.Identifier.Text))
                 {
                     directNullableCallDeref++;
-                    findings.Add(new DeterministicFindingRecord
-                    {
-                        RuleId = "CS_DIRECT_NULLABLE_CALL_DEREF",
-                        Category = "NULL_DEREFERENCE",
-                        Severity = "HIGH",
-                        Line = LineOf(ma),
-                        Message = $"Direct dereference of nullable-returning '{innerMa.Name.Identifier.Text}()' without null check."
-                    });
+                    AddFinding(
+                        "CS_DIRECT_NULLABLE_CALL_DEREF",
+                        "NULL_DEREFERENCE",
+                        "HIGH",
+                        ma,
+                        $"Direct dereference of nullable-returning '{innerMa.Name.Identifier.Text}()' without null check.",
+                        $"'{ma}' immediately accesses '.{ma.Name}' on '{innerMa.Name.Identifier.Text}()' without a '?.' or null guard."
+                    );
                 }
             }
             foreach (var elem in bodyOrExpr.DescendantNodes().OfType<ElementAccessExpressionSyntax>())
             {
                 derefSiteCount++;
-                if (UnwrapParens(elem.Expression) is BinaryExpressionSyntax bin && bin.IsKind(SyntaxKind.AsExpression))
+                if (elem.Parent is not ConditionalAccessExpressionSyntax &&
+                    UnwrapParens(elem.Expression) is BinaryExpressionSyntax bin && bin.IsKind(SyntaxKind.AsExpression))
                 {
                     directAsCastDeref++;
-                    findings.Add(new DeterministicFindingRecord
+                    AddFinding(
+                        "CS_DIRECT_AS_DEREF",
+                        "NULL_DEREFERENCE",
+                        "HIGH",
+                        elem,
+                        "Direct element access on 'as' cast result without null check.",
+                        $"Element access '{elem}' indexes nullable 'as' cast result '{bin}'."
+                    );
+                }
+
+                // Exact-length out-of-bounds indexing: arr[arr.Length] or list[list.Count]
+                if (elem.ArgumentList.Arguments.Count == 1)
+                {
+                    var argExpr = UnwrapParens(elem.ArgumentList.Arguments[0].Expression);
+                    string targetStr = elem.Expression.ToString().Trim();
+                    if (argExpr is MemberAccessExpressionSyntax lenMa &&
+                        lenMa.Name.Identifier.Text is "Length" or "Count" &&
+                        lenMa.Expression.ToString().Trim() == targetStr)
                     {
-                        RuleId = "CS_DIRECT_AS_DEREF",
-                        Category = "NULL_DEREFERENCE",
-                        Severity = "HIGH",
-                        Line = LineOf(elem),
-                        Message = "Direct element access on 'as' cast result without null check."
-                    });
+                        AddFinding(
+                            "CS_EXACT_LENGTH_INDEX",
+                            "BOUNDARY_OR_INDEX_ERROR",
+                            "HIGH",
+                            elem,
+                            $"Zero-based collection/array '{targetStr}' indexed at '{argExpr}', which is out of bounds.",
+                            $"Index '{argExpr}' equals the length/count of '{targetStr}', causing IndexOutOfRangeException / ArgumentOutOfRangeException."
+                        );
+                    }
+                    else if (argExpr is PrefixUnaryExpressionSyntax pue &&
+                             pue.IsKind(SyntaxKind.UnaryMinusExpression) &&
+                             pue.Operand is LiteralExpressionSyntax lit &&
+                             int.TryParse(lit.Token.ValueText, out int negVal) &&
+                             negVal > 0)
+                    {
+                        AddFinding(
+                            "CS_NEGATIVE_LITERAL_INDEX",
+                            "BOUNDARY_OR_INDEX_ERROR",
+                            "HIGH",
+                            elem,
+                            $"Negative literal index '-{negVal}' applied to '{targetStr}'.",
+                            $"Indexing '{targetStr}' with constant negative offset '-{negVal}' (not System.Index '^')."
+                        );
+                    }
                 }
             }
 
             // 2. Collect null checks and dereference span positions per identifier
             var nullCheckedNames = new HashSet<string>(StringComparer.Ordinal);
             var firstNullCheckPos = new Dictionary<string, int>(StringComparer.Ordinal);
-            var firstDerefPos = new Dictionary<string, (int Pos, int Line)>(StringComparer.Ordinal);
+            var firstDerefPos = new Dictionary<string, (int Pos, int Line, SyntaxNode Node)>(StringComparer.Ordinal);
             var reassignedVars = new HashSet<string>(StringComparer.Ordinal);
 
             void RecordNullCheck(string name, int pos)
@@ -137,14 +239,41 @@ public static class DefectPatternExtractor
                     if (bin.Left.IsKind(SyntaxKind.NullLiteralExpression) && bin.Right is IdentifierNameSyntax rid)
                         RecordNullCheck(rid.Identifier.Text, bin.SpanStart);
 
-                    // Duplicate operand check: a == a or a != a
                     if (AreEquivalentSimpleExpressions(bin.Left, bin.Right))
-                        duplicateConditionOperand++;
+                    {
+                        bool isNanIdiom = false;
+                        if (bin.IsKind(SyntaxKind.NotEqualsExpression) && semanticModel != null)
+                        {
+                            var lt = semanticModel.GetTypeInfo(bin.Left).Type;
+                            if (lt != null && lt.SpecialType is SpecialType.System_Double or SpecialType.System_Single)
+                                isNanIdiom = true;
+                        }
+                        if (!isNanIdiom && !bin.IsKind(SyntaxKind.NotEqualsExpression))
+                        {
+                            duplicateConditionOperand++;
+                            AddFinding(
+                                "CS_DUPLICATE_CONDITION_OPERAND",
+                                "LOGIC_OR_CORRECTNESS_DEFECT",
+                                "HIGH",
+                                bin,
+                                $"Duplicate operand in comparison '{bin}'.",
+                                $"Both sides of '{bin.OperatorToken.Text}' are identical expression '{bin.Left}'."
+                            );
+                        }
+                    }
                 }
                 else if ((bin.IsKind(SyntaxKind.LogicalAndExpression) || bin.IsKind(SyntaxKind.LogicalOrExpression)) &&
                          AreEquivalentSimpleExpressions(bin.Left, bin.Right))
                 {
                     duplicateConditionOperand++;
+                    AddFinding(
+                        "CS_DUPLICATE_CONDITION_OPERAND",
+                        "LOGIC_OR_CORRECTNESS_DEFECT",
+                        "MEDIUM",
+                        bin,
+                        $"Duplicate operand in logical condition '{bin}'.",
+                        $"Both sides of '{bin.OperatorToken.Text}' are identical expression '{bin.Left}'."
+                    );
                 }
             }
             foreach (var isPat in bodyOrExpr.DescendantNodes().OfType<IsPatternExpressionSyntax>())
@@ -174,7 +303,7 @@ public static class DefectPatternExtractor
             // Track variable declarations: as-casts, nullable calls, disposables
             var asCastVars = new Dictionary<string, int>(StringComparer.Ordinal);
             var nullableLocalVars = new Dictionary<string, int>(StringComparer.Ordinal);
-            var localDisposableVars = new Dictionary<string, (bool InUsing, string TypeName, int Line)>(StringComparer.Ordinal);
+            var localDisposableVars = new Dictionary<string, (bool InUsing, string TypeName, int Line, SyntaxNode Node)>(StringComparer.Ordinal);
             var allLocalVarNames = new HashSet<string>(StringComparer.Ordinal);
             var escapedVars = new HashSet<string>(StringComparer.Ordinal);
             var disposedVars = new HashSet<string>(StringComparer.Ordinal);
@@ -195,20 +324,20 @@ public static class DefectPatternExtractor
                           NullableReturnMethods.Contains(initMa.Name.Identifier.Text)))
                     nullableLocalVars.TryAdd(vname, vdec.SpanStart);
 
-                string? dispType = GetDisposableAllocationType(initExpr);
+                string? dispType = GetDisposableAllocationType(initExpr, semanticModel);
                 if (dispType != null)
                 {
                     disposableAllocTotal++;
                     bool inUsing = DfgExtractor.IsInsideUsing(vdec);
                     if (inUsing) disposableSafeTotal++;
-                    localDisposableVars[vname] = (inUsing, dispType, LineOf(vdec));
+                    localDisposableVars[vname] = (inUsing, dispType, LineOf(vdec), vdec);
                 }
             }
 
-            // Also track inline disposable arguments passed without using
+            // Track inline disposable arguments & wrapper constructor ownership transfer
             foreach (var arg in bodyOrExpr.DescendantNodes().OfType<ArgumentSyntax>())
             {
-                string? dispType = GetDisposableAllocationType(UnwrapParens(arg.Expression));
+                string? dispType = GetDisposableAllocationType(UnwrapParens(arg.Expression), semanticModel);
                 if (dispType != null && !DfgExtractor.IsInsideUsing(arg) &&
                     !InMemoryHarmlessDisposables.Contains(dispType) &&
                     arg.Ancestors().OfType<ReturnStatementSyntax>().FirstOrDefault() == null)
@@ -224,6 +353,10 @@ public static class DefectPatternExtractor
                     {
                         escapedVars.Add(argId.Identifier.Text);
                     }
+                    else if (arg.Parent?.Parent is BaseObjectCreationExpressionSyntax)
+                    {
+                        escapedVars.Add(argId.Identifier.Text);
+                    }
                     else if (arg.Parent?.Parent is InvocationExpressionSyntax callInv &&
                              callInv.Expression is MemberAccessExpressionSyntax callMa &&
                              callMa.Name.Identifier.Text is "Add" or "AddRange" or "Enqueue" or "Push" or "Register" or "TryAdd")
@@ -233,20 +366,22 @@ public static class DefectPatternExtractor
                 }
             }
 
-            // Return / expression body / field assignment escape + reassignment tracking
+            // Return / expression body / field assignment escape + self-assignment
             foreach (var ret in bodyOrExpr.DescendantNodes().OfType<ReturnStatementSyntax>())
             {
                 if (ret.Expression != null)
+                {
                     foreach (var id in ret.Expression.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>())
                     {
                         if (id.Parent is MemberAccessExpressionSyntax pma && pma.Expression == id)
                             continue;
                         escapedVars.Add(id.Identifier.Text);
                     }
+                }
             }
-            if (methodNode.ExpressionBody != null)
+            if (exprBodyNode != null)
             {
-                foreach (var id in methodNode.ExpressionBody.Expression.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>())
+                foreach (var id in exprBodyNode.Expression.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>())
                 {
                     if (id.Parent is MemberAccessExpressionSyntax pma && pma.Expression == id)
                         continue;
@@ -255,6 +390,19 @@ public static class DefectPatternExtractor
             }
             foreach (var assign in bodyOrExpr.DescendantNodes().OfType<AssignmentExpressionSyntax>())
             {
+                if (assign.IsKind(SyntaxKind.SimpleAssignmentExpression) &&
+                    AreEquivalentSimpleExpressions(assign.Left, assign.Right))
+                {
+                    AddFinding(
+                        "CS_SELF_ASSIGNMENT",
+                        "LOGIC_OR_CORRECTNESS_DEFECT",
+                        "MEDIUM",
+                        assign,
+                        $"Self-assignment '{assign}' has no effect.",
+                        $"Left and right sides of assignment '{assign}' refer to the identical expression '{assign.Left}'."
+                    );
+                }
+
                 if (assign.Left is IdentifierNameSyntax lId)
                 {
                     string name = lId.Identifier.Text;
@@ -269,8 +417,29 @@ public static class DefectPatternExtractor
                 }
             }
 
-            // Explicit Dispose / Close + standalone TryParse / TryGetValue + async Wait/Result
-            bool isAsync = methodNode.Modifiers.Any(m => m.IsKind(SyntaxKind.AsyncKeyword));
+            // Identical if/else branches
+            foreach (var ifs in bodyOrExpr.DescendantNodes().OfType<IfStatementSyntax>())
+            {
+                if (ifs.Else != null && ifs.Else.Statement is not IfStatementSyntax)
+                {
+                    string thenNorm = NormalizeBranchCode(ifs.Statement);
+                    string elseNorm = NormalizeBranchCode(ifs.Else.Statement);
+                    if (!string.IsNullOrEmpty(thenNorm) && thenNorm == elseNorm)
+                    {
+                        AddFinding(
+                            "CS_IDENTICAL_IF_ELSE_BRANCH",
+                            "LOGIC_OR_CORRECTNESS_DEFECT",
+                            "MEDIUM",
+                            ifs,
+                            "Identical code in both 'if' and 'else' branches.",
+                            $"Condition 'if ({ifs.Condition})' executes identical normalized statements in both branches."
+                        );
+                    }
+                }
+            }
+
+            // Explicit Dispose / Close + standalone TryParse / pure string call + async Wait/Result
+            bool isAsync = modifiers.Any(m => m.IsKind(SyntaxKind.AsyncKeyword));
             foreach (var inv in bodyOrExpr.DescendantNodes().OfType<InvocationExpressionSyntax>())
             {
                 if (inv.Expression is MemberAccessExpressionSyntax ma)
@@ -279,7 +448,17 @@ public static class DefectPatternExtractor
                     if (mname is "Dispose" or "DisposeAsync" or "Close" && ma.Expression is IdentifierNameSyntax did)
                         disposedVars.Add(did.Identifier.Text);
                     if (isAsync && mname is "Wait" or "GetResult")
+                    {
                         asyncBlockingWait++;
+                        AddFinding(
+                            "CS_ASYNC_SYNC_OVER_ASYNC",
+                            "ASYNC_CONCURRENCY_DEFECT",
+                            "HIGH",
+                            inv,
+                            $"Synchronous blocking '{mname}()' inside async method risks deadlock.",
+                            $"Async method blocks synchronously via '{inv}' instead of 'await'."
+                        );
+                    }
                 }
                 if (inv.Parent is ExpressionStatementSyntax)
                 {
@@ -288,20 +467,52 @@ public static class DefectPatternExtractor
                         : inv.Expression.ToString();
                     if (callName.StartsWith("Try", StringComparison.Ordinal) && callName.Length > 3 && char.IsUpper(callName[3]))
                         ignoredTryReturn++;
+
+                    if (PureStringMethods.Contains(callName))
+                    {
+                        bool confirmedString = true;
+                        if (semanticModel != null && inv.Expression is MemberAccessExpressionSyntax pma)
+                        {
+                            var rType = semanticModel.GetTypeInfo(pma.Expression).Type;
+                            if (rType != null && rType.SpecialType != SpecialType.System_String)
+                                confirmedString = false;
+                        }
+                        if (confirmedString && inv.Expression is MemberAccessExpressionSyntax)
+                        {
+                            AddFinding(
+                                "CS_IGNORED_PURE_STRING_RETURN",
+                                "LOGIC_OR_CORRECTNESS_DEFECT",
+                                "MEDIUM",
+                                inv,
+                                $"Return value of pure string method '{callName}()' is discarded.",
+                                $"Strings in C# are immutable; calling '{inv}' without assigning or returning its result is a no-op."
+                            );
+                        }
+                    }
                 }
             }
 
-            // Record first dereference positions for local/param identifiers (excluding ?. and simple assignments)
+            // Record first dereference positions for local/param identifiers (excluding ?. receivers)
             foreach (var ma in bodyOrExpr.DescendantNodes().OfType<MemberAccessExpressionSyntax>())
             {
                 if (isAsync && ma.Name.Identifier.Text == "Result")
+                {
                     asyncBlockingWait++;
+                    AddFinding(
+                        "CS_ASYNC_SYNC_OVER_ASYNC",
+                        "ASYNC_CONCURRENCY_DEFECT",
+                        "HIGH",
+                        ma,
+                        "Synchronous Task '.Result' access inside async method risks deadlock.",
+                        $"Async method accesses '.Result' on '{ma}' synchronously instead of awaiting."
+                    );
+                }
                 if (ma.Expression is IdentifierNameSyntax id &&
                     ma.Parent is not ConditionalAccessExpressionSyntax)
                 {
                     string vname = id.Identifier.Text;
                     if (!firstDerefPos.ContainsKey(vname))
-                        firstDerefPos[vname] = (ma.SpanStart, LineOf(ma));
+                        firstDerefPos[vname] = (ma.SpanStart, LineOf(ma), ma);
                 }
             }
             foreach (var elem in bodyOrExpr.DescendantNodes().OfType<ElementAccessExpressionSyntax>())
@@ -310,7 +521,7 @@ public static class DefectPatternExtractor
                 {
                     string vname = id.Identifier.Text;
                     if (!firstDerefPos.ContainsKey(vname))
-                        firstDerefPos[vname] = (elem.SpanStart, LineOf(elem));
+                        firstDerefPos[vname] = (elem.SpanStart, LineOf(elem), elem);
                 }
             }
 
@@ -322,14 +533,14 @@ public static class DefectPatternExtractor
                     if (!firstNullCheckPos.TryGetValue(vname, out int chkPos) || dinfo.Pos < chkPos)
                     {
                         uncheckedAsLocalDeref++;
-                        findings.Add(new DeterministicFindingRecord
-                        {
-                            RuleId = "CS_UNCHECKED_AS_LOCAL_DEREF",
-                            Category = "NULL_DEREFERENCE",
-                            Severity = "HIGH",
-                            Line = dinfo.Line,
-                            Message = $"Variable '{vname}' assigned via 'as' cast is dereferenced without prior null check."
-                        });
+                        AddFinding(
+                            "CS_UNCHECKED_AS_LOCAL_DEREF",
+                            "NULL_DEREFERENCE",
+                            "HIGH",
+                            dinfo.Node,
+                            $"Variable '{vname}' assigned via 'as' cast is dereferenced without prior null check.",
+                            $"Variable '{vname}' was initialized with 'as' and accessed via '{dinfo.Node}' before any null guard."
+                        );
                     }
                 }
             }
@@ -344,22 +555,21 @@ public static class DefectPatternExtractor
                 }
             }
 
-            // Check dereference BEFORE null check (same non-reassigned variable)
+            // Check dereference BEFORE null check
             foreach (var (vname, chkPos) in firstNullCheckPos)
             {
                 if (reassignedVars.Contains(vname)) continue;
                 if (firstDerefPos.TryGetValue(vname, out var dinfo) && dinfo.Pos < chkPos)
                 {
-                    // Guard against loop conditions or separate if branches: only flag if deref is not inside an earlier conditional branch
                     derefBeforeNullCheck++;
-                    findings.Add(new DeterministicFindingRecord
-                    {
-                        RuleId = "CS_DEREF_BEFORE_NULL_CHECK",
-                        Category = "NULL_DEREFERENCE",
-                        Severity = "MEDIUM",
-                        Line = dinfo.Line,
-                        Message = $"'{vname}' is dereferenced before a subsequent null check in the same method."
-                    });
+                    AddFinding(
+                        "CS_DEREF_BEFORE_NULL_CHECK",
+                        "NULL_DEREFERENCE",
+                        "MEDIUM",
+                        dinfo.Node,
+                        $"'{vname}' is dereferenced before a subsequent null check in the same method.",
+                        $"'{dinfo.Node}' dereferences '{vname}' at line {dinfo.Line} prior to null check."
+                    );
                 }
             }
 
@@ -372,20 +582,21 @@ public static class DefectPatternExtractor
                     n is ReturnStatementSyntax or ThrowStatementSyntax);
                 if (branchExits) continue;
                 bool derefInside = ifs.Statement.DescendantNodes().OfType<MemberAccessExpressionSyntax>().Any(m =>
+                    m.Parent is not ConditionalAccessExpressionSyntax &&
                     m.Expression is IdentifierNameSyntax mid && mid.Identifier.Text == nullTestedVar);
                 bool reassignedInside = ifs.Statement.DescendantNodes().OfType<AssignmentExpressionSyntax>().Any(a =>
                     a.Left is IdentifierNameSyntax lid && lid.Identifier.Text == nullTestedVar);
                 if (derefInside && !reassignedInside)
                 {
                     derefInNullBranch++;
-                    findings.Add(new DeterministicFindingRecord
-                    {
-                        RuleId = "CS_DEREF_IN_NULL_BRANCH",
-                        Category = "NULL_DEREFERENCE",
-                        Severity = "HIGH",
-                        Line = LineOf(ifs),
-                        Message = $"'{nullTestedVar}' is dereferenced inside branch where '{nullTestedVar} == null'."
-                    });
+                    AddFinding(
+                        "CS_DEREF_IN_NULL_BRANCH",
+                        "NULL_DEREFERENCE",
+                        "HIGH",
+                        ifs,
+                        $"'{nullTestedVar}' is dereferenced inside branch where '{nullTestedVar} == null'.",
+                        $"Inside 'if ({ifs.Condition})', variable '{nullTestedVar}' is known null yet dereferenced."
+                    );
                 }
             }
 
@@ -400,14 +611,14 @@ public static class DefectPatternExtractor
                 if (!InMemoryHarmlessDisposables.Contains(info.TypeName))
                 {
                     localUndisposedDisposable++;
-                    findings.Add(new DeterministicFindingRecord
-                    {
-                        RuleId = "CS_LOCAL_RESOURCE_LEAK",
-                        Category = "RESOURCE_LEAK",
-                        Severity = "HIGH",
-                        Line = info.Line,
-                        Message = $"Local disposable '{vname}' ({info.TypeName}) is neither wrapped in 'using', disposed, nor returned/stored."
-                    });
+                    AddFinding(
+                        "CS_LOCAL_RESOURCE_LEAK",
+                        "RESOURCE_LEAK",
+                        "HIGH",
+                        info.Node,
+                        $"Local disposable '{vname}' ({info.TypeName}) is neither wrapped in 'using', disposed, nor returned/stored.",
+                        $"Local IDisposable '{vname}' of type '{info.TypeName}' declared at line {info.Line} is never disposed or transferred."
+                    );
                 }
             }
 
@@ -427,14 +638,14 @@ public static class DefectPatternExtractor
                     if (indexedInside)
                     {
                         offByOneLoopBound++;
-                        findings.Add(new DeterministicFindingRecord
-                        {
-                            RuleId = "CS_OFF_BY_ONE_LOOP_BOUND",
-                            Category = "BOUNDARY_OR_INDEX_ERROR",
-                            Severity = "HIGH",
-                            Line = LineOf(forStmt),
-                            Message = $"Loop condition '{idxVar.Identifier.Text} <= {arrVar.Identifier.Text}.{lenMa.Name.Identifier.Text}' indexes '{arrVar.Identifier.Text}[{idxVar.Identifier.Text}]'."
-                        });
+                        AddFinding(
+                            "CS_OFF_BY_ONE_LOOP_BOUND",
+                            "BOUNDARY_OR_INDEX_ERROR",
+                            "HIGH",
+                            forStmt,
+                            $"Loop condition '{idxVar.Identifier.Text} <= {arrVar.Identifier.Text}.{lenMa.Name.Identifier.Text}' indexes '{arrVar.Identifier.Text}[{idxVar.Identifier.Text}]'.",
+                            $"Upper bound '<=' permits index equal to '.{lenMa.Name.Identifier.Text}', causing out-of-range indexing."
+                        );
                     }
                 }
             }
@@ -443,7 +654,17 @@ public static class DefectPatternExtractor
             foreach (var cc in bodyOrExpr.DescendantNodes().OfType<CatchClauseSyntax>())
             {
                 if (cc.Block.Statements.Count == 0)
+                {
                     emptyCatchBlock++;
+                    AddFinding(
+                        "CS_EMPTY_CATCH_BLOCK",
+                        "EXCEPTION_HANDLING",
+                        "MEDIUM",
+                        cc,
+                        "Empty catch block silently swallows exceptions.",
+                        $"Catch clause '{cc.Declaration?.ToString() ?? "catch"}' has zero statements."
+                    );
+                }
                 else
                 {
                     bool hasThrow = cc.Block.DescendantNodes().OfType<ThrowStatementSyntax>().Any();
@@ -456,7 +677,17 @@ public static class DefectPatternExtractor
                     foreach (var th in cc.Block.DescendantNodes().OfType<ThrowStatementSyntax>())
                     {
                         if (th.Expression is IdentifierNameSyntax tid && tid.Identifier.Text == exName)
+                        {
                             throwExClobber++;
+                            AddFinding(
+                                "CS_THROW_EX_CLOBBER",
+                                "EXCEPTION_HANDLING",
+                                "MEDIUM",
+                                th,
+                                $"'throw {exName};' resets the original exception stack trace; use 'throw;'.",
+                                $"Explicitly rethrowing caught exception variable '{exName}' at line {LineOf(th)}."
+                            );
+                        }
                     }
                 }
             }
@@ -470,7 +701,17 @@ public static class DefectPatternExtractor
                 bool looksEventHandler = mdecl.ParameterList.Parameters.Count == 2 &&
                     (mdecl.ParameterList.Parameters[1].Type?.ToString().EndsWith("EventArgs", StringComparison.Ordinal) ?? false);
                 if (!looksEventHandler)
+                {
                     asyncVoidNonHandler++;
+                    AddFinding(
+                        "CS_ASYNC_VOID_NON_HANDLER",
+                        "ASYNC_CONCURRENCY_DEFECT",
+                        "MEDIUM",
+                        mdecl,
+                        $"Async void method '{mdecl.Identifier.Text}' cannot be awaited and crashes process on unhandled exception.",
+                        $"Non-event-handler method '{mdecl.Identifier.Text}' returns 'async void' instead of 'async Task'."
+                    );
+                }
             }
 
             // Unsafe lock target
@@ -479,7 +720,17 @@ public static class DefectPatternExtractor
                 var expr = UnwrapParens(lk.Expression);
                 if (expr is ThisExpressionSyntax or TypeOfExpressionSyntax ||
                     expr.IsKind(SyntaxKind.StringLiteralExpression))
+                {
                     unsafeLockTarget++;
+                    AddFinding(
+                        "CS_UNSAFE_LOCK_TARGET",
+                        "ASYNC_CONCURRENCY_DEFECT",
+                        "HIGH",
+                        lk,
+                        $"Locking on '{expr}' creates public/interned deadlock risk.",
+                        $"Lock statement synchronizes on weak-identity target '{expr}' instead of a private dedicated lock object."
+                    );
+                }
             }
 
             // Unchecked explicit cast (T)x
@@ -496,7 +747,6 @@ public static class DefectPatternExtractor
             }
         }
 
-        double paramCount = methodNode.ParameterList.Parameters.Count;
         double nullGuardRatio = nullProtectionCount / Math.Max(1.0, derefSiteCount + paramCount + 1.0);
         double disposableDisposalRatio = disposableAllocTotal > 0
             ? (double)disposableSafeTotal / disposableAllocTotal
@@ -536,12 +786,20 @@ public static class DefectPatternExtractor
         return expr;
     }
 
-    private static string? GetDisposableAllocationType(ExpressionSyntax expr)
+    private static string? GetDisposableAllocationType(ExpressionSyntax expr, SemanticModel? semanticModel)
     {
         if (expr is ObjectCreationExpressionSyntax oc)
         {
             string shortName = ShortType(oc.Type.ToString());
-            return DfgExtractor.IsDisposableTypeName(shortName) ? shortName : null;
+            if (DfgExtractor.IsDisposableTypeName(shortName))
+                return shortName;
+            if (semanticModel != null)
+            {
+                var t = semanticModel.GetTypeInfo(oc).Type;
+                if (SemanticExtractor.IsDisposableSymbol(t))
+                    return t?.Name ?? shortName;
+            }
+            return null;
         }
         if (expr is InvocationExpressionSyntax inv && inv.Expression is MemberAccessExpressionSyntax ma)
         {
@@ -584,5 +842,12 @@ public static class DefectPatternExtractor
         string l = left.ToString().Trim();
         string r = right.ToString().Trim();
         return !string.IsNullOrEmpty(l) && l == r && left is IdentifierNameSyntax or MemberAccessExpressionSyntax;
+    }
+
+    private static string NormalizeBranchCode(StatementSyntax stmt)
+    {
+        if (stmt is BlockSyntax blk)
+            return string.Join(" ", blk.Statements.Select(s => s.ToString().Trim()));
+        return stmt.ToString().Trim();
     }
 }

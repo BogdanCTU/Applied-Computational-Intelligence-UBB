@@ -46,6 +46,24 @@ CONCURRENCY_DIFF_RE = re.compile(
     r"\b(?:lock|await|ConfigureAwait|CancellationToken|Interlocked|Volatile|Semaphore)\b"
 )
 
+STRICT_NULL_GUARD_DIFF_RE = re.compile(
+    r"(?:\bnull\b|\?\.|\?\?|IsNullOrEmpty|IsNullOrWhiteSpace|ThrowIfNull|ArgumentNullException|\.HasValue\b|TryGetValue|\bis\s+(?:not\s+)?null\b)"
+)
+
+_UI_COSMETIC_MSG_RE = re.compile(
+    r"\b(?:ui|icon|theme|dark\s*mode|light\s*mode|tooltip|font|dpi|layout|Margin|Padding|color|colour|scrollbar|window\s+size|caption|translation|localize|localization|visibility|animation|spacing|alignment)\b",
+    re.IGNORECASE,
+)
+
+_STRONG_CODE_DEFECT_MSG_RE = re.compile(
+    r"\b(?:null|nre|nullreference|nullable|leak|dispose|disposable|race|deadlock|thread|lock|overflow|underflow|out\s*of\s*range|indexoutofrange|off[-\s]?by[-\s]?one|exception|crash|infinite\s+loop|stack\s*overflow|hang|freeze)\b",
+    re.IGNORECASE,
+)
+
+_LOGIC_OP_DIFF_RE = re.compile(
+    r"(?:==|!=|<=|>=|<|>|&&|\|\||!\s*[A-Za-z_(]|\breturn\b|\bthrow\b|\bbreak\b|\bcontinue\b)"
+)
+
 
 def is_non_production_path(file_path: str) -> bool:
     """Return True if path points to test, mock, spec, sample, demo, benchmark, or generated code."""
@@ -145,3 +163,87 @@ def classify_diff_defect_category(commit_msg: str, before_src: str, after_src: s
     if re.search(r"\b(?:index|bounds|range|off[-\s]?by[-\s]?one|overflow|underflow)\b", msg, re.I):
         return "BOUNDARY_OR_INDEX_ERROR", False
     return "LOGIC_OR_CORRECTNESS_DEFECT", False
+
+
+def is_ui_or_cosmetic_commit(commit_msg: str) -> bool:
+    """Return True if commit appears to change UI styling/layout without a strong code defect signal."""
+    msg = commit_msg or ""
+    return bool(_UI_COSMETIC_MSG_RE.search(msg) and not _STRONG_CODE_DEFECT_MSG_RE.search(msg))
+
+
+def is_inferredbugs_diff_verified_v7(bug_type: str, before_src: str, after_src: str, qualifier: str = "") -> tuple[bool, str]:
+    """Strict v7 InferredBugs diff check using STRICT_NULL_GUARD_DIFF_RE (no generic `if (` loophole)."""
+    btype = (bug_type or "").upper()
+    if btype == "DOTNET_RESOURCE_LEAK" and OWNERSHIP_TRANSFER_QUALIFIER_RE.search(qualifier or ""):
+        return False, "ib_ownership_transfer_fp"
+
+    if strip_comments_and_attributes_body(before_src) == strip_comments_and_attributes_body(after_src):
+        return False, "identical_body_after_strip"
+
+    added, removed = compute_added_removed_lines(before_src, after_src)
+    added_str = "\n".join(added)
+    removed_str = "\n".join(removed)
+
+    if btype == "DOTNET_RESOURCE_LEAK":
+        if DISPOSAL_DIFF_RE.search(added_str):
+            return True, "verified_disposal_fix"
+        if re.search(r"\bnew\b", removed_str) and not re.search(r"\bnew\b", added_str):
+            return False, "leak_removed_allocation_only"
+        return False, "leak_no_disposal_fix"
+
+    if btype in {"NULL_DEREFERENCE", "NULLPTR_DEREFERENCE"}:
+        if STRICT_NULL_GUARD_DIFF_RE.search(added_str):
+            return True, "verified_strict_null_guard_fix"
+        return False, "null_no_strict_guard_fix"
+
+    return True, "verified_other_inferredbugs"
+
+
+def classify_diff_defect_category_v7(commit_msg: str, before_src: str, after_src: str) -> tuple[str, bool, str]:
+    """
+    Strict v7 GitHub diff defect classifier returning:
+      (canonical_defect_category, is_verified_code_defect, verification_reason)
+    Uses STRICT_NULL_GUARD_DIFF_RE (without generic `if (` loophole) and rejects UI/cosmetic/non-defect churn.
+    """
+    if strip_comments_and_attributes_body(before_src) == strip_comments_and_attributes_body(after_src):
+        return "LOGIC_OR_CORRECTNESS_DEFECT", False, "identical_body_after_strip"
+
+    added, removed = compute_added_removed_lines(before_src, after_src)
+    added_str = "\n".join(added)
+    removed_str = "\n".join(removed)
+    both_str = added_str + "\n" + removed_str
+    msg = commit_msg or ""
+
+    if is_ui_or_cosmetic_commit(msg):
+        return "LOGIC_OR_CORRECTNESS_DEFECT", False, "ui_or_cosmetic_change"
+
+    if DISPOSAL_DIFF_RE.search(added_str):
+        return "RESOURCE_LEAK", True, "diff_disposal_fix"
+    if STRICT_NULL_GUARD_DIFF_RE.search(added_str):
+        return "NULL_DEREFERENCE", True, "diff_strict_null_guard_fix"
+    if BOUNDS_DIFF_RE.search(added_str) and re.search(r"(?:\.Length|\.Count|index|Index|\[)", both_str):
+        return "BOUNDARY_OR_INDEX_ERROR", True, "diff_bounds_guard_fix"
+    if (
+        re.search(r"\b(?:await\s+|ConfigureAwait|CancellationToken|Interlocked|Volatile|SemaphoreSlim|lock\s*\()", added_str)
+        or re.search(r"\.(?:Result|Wait)\b", removed_str)
+    ):
+        return "ASYNC_CONCURRENCY_DEFECT", True, "diff_async_concurrency_fix"
+    if EXCEPTION_DIFF_RE.search(added_str):
+        return "EXCEPTION_HANDLING", True, "diff_exception_fix"
+
+    if _STRONG_CODE_DEFECT_MSG_RE.search(msg):
+        if re.search(r"\b(?:null|nre|nullreference|nullable)\b", msg, re.I):
+            return "NULL_DEREFERENCE", True, "msg_null_signal"
+        if re.search(r"\b(?:leak|dispose|disposable)\b", msg, re.I):
+            return "RESOURCE_LEAK", True, "msg_leak_signal"
+        if re.search(r"\b(?:race|deadlock|thread|lock|async|concurrent)\b", msg, re.I):
+            return "ASYNC_CONCURRENCY_DEFECT", True, "msg_concurrency_signal"
+        if re.search(r"\b(?:exception|crash)\b", msg, re.I):
+            return "EXCEPTION_HANDLING", True, "msg_exception_signal"
+        if re.search(r"\b(?:bounds|range|off[-\s]?by[-\s]?one|overflow|underflow|out\s*of\s*range|indexoutofrange)\b", msg, re.I):
+            return "BOUNDARY_OR_INDEX_ERROR", True, "msg_bounds_signal"
+
+    if _LOGIC_OP_DIFF_RE.search(both_str) and re.search(r"\b(?:fix(?:es|ed|ing)?|bug|regression|incorrect|wrong|fault|broken)\b", msg, re.I):
+        return "LOGIC_OR_CORRECTNESS_DEFECT", True, "diff_logic_control_flow_fix"
+
+    return "LOGIC_OR_CORRECTNESS_DEFECT", False, "unspecific_non_defect_diff"
