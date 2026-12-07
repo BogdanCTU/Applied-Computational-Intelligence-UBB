@@ -62,7 +62,7 @@ def render() -> None:
         src_val = f2.selectbox("Label Source", src_opts)
         part_val = f3.selectbox(
             "Split Partition",
-            ["ALL", "dev", "independent_test", "hard_negative_test", "real_world_eval", "real_world_eval_v7", "unassigned"],
+            ["ALL", "dev", "independent_test", "hard_negative_test", "frozen_eval_v8", "real_world_eval", "real_world_eval_v7", "unassigned"],
         )
         repo_q = f4.text_input("Repository Contains", value="")
 
@@ -90,6 +90,8 @@ def render() -> None:
                             "Method": f"{r['class_name']}.{r['method_name']}",
                             "Label": "BUG" if r["label"] == 1 else "CLEAN",
                             "Source": r["label_source"],
+                            "Confidence": r.get("label_confidence", "standard"),
+                            "Manual": r.get("manual_verification_status", "pending"),
                             "Verification": r["verification_status"],
                             "Bug Type": r["bug_type"],
                             "Partition": r["split_partition"],

@@ -49,6 +49,9 @@ class DatasetSampleRecord(BaseModel):
     source_origin: str = "unknown"
     stars: int = 0
     local_path: str | None = None
+    label_confidence: str = "standard"
+    evidence_summary: dict[str, Any] = Field(default_factory=dict)
+    manual_verification_status: str = "pending"
     features_payload: dict[str, Any] = Field(default_factory=dict)
 
     @field_validator("sample_id", "repository_id", "file_path", "class_name", "method_name", "source_code", "source_hash")
@@ -92,3 +95,9 @@ class DatasetAuditReport(BaseModel):
     exclusion_statistics: dict[str, int]
     split_partition_distribution: dict[str, int]
     dataset_sha256: str | None = None
+    label_confidence_distribution: dict[str, int] = Field(default_factory=dict)
+    manual_verification_summary: dict[str, int] = Field(default_factory=dict)
+    near_duplicate_statistics: dict[str, Any] = Field(default_factory=dict)
+    leakage_analysis: dict[str, Any] = Field(default_factory=dict)
+    repository_distribution_top: list[dict[str, Any]] = Field(default_factory=list)
+    limitations: list[str] = Field(default_factory=list)

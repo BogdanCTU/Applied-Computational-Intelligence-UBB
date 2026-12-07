@@ -335,3 +335,137 @@ def compute_validated_confidence(
             "neither margin nor uncalibrated probability implies a guaranteed real-world precision."
         ),
     }
+
+
+def _wilson_lower_bound(tp: int, total_pos: int, z: float = 1.96) -> float:
+    """Lower bound of the Wilson score interval for empirical BUG precision."""
+    if total_pos <= 0:
+        return 0.0
+    p = tp / total_pos
+    denom = 1.0 + (z * z) / total_pos
+    center = p + (z * z) / (2.0 * total_pos)
+    radius = z * float(np.sqrt((p * (1.0 - p) + (z * z) / (4.0 * total_pos)) / total_pos))
+    return max(0.0, (center - radius) / denom)
+
+
+def calibrate_precision_oriented_threshold(
+    y_true: np.ndarray,
+    y_prob: np.ndarray,
+    target_precision: float = 0.75,
+    min_recall: float = 0.15,
+    precision_safety_margin: float = 0.05,
+    calibration_method: str = "none",
+) -> BinaryThresholdCalibrationResult:
+    """
+    Select a binary decision threshold strictly on validation OOF probabilities
+    to reliably achieve `precision >= target_precision` on unseen distributions:
+      - Require non-trivial positive prediction volume (`tp + fp >= max(10, int(0.05 * bug_count))`).
+      - Tier 1a: thresholds whose 95% Wilson lower precision bound >= `target_precision`,
+        point precision >= `target_precision + precision_safety_margin`, and `recall >= min_recall`
+        -> maximize recall (tie-break: F1, wilson_low).
+      - Tier 1b: thresholds achieving `precision >= target_precision + precision_safety_margin`
+        and `recall >= min_recall` -> maximize recall (tie-break: F1, precision).
+      - Tier 1c: thresholds achieving `precision >= target_precision` and `recall >= max(0.08, min_recall * 0.5)`
+        -> maximize recall (tie-break: F1, precision).
+      - Tier 2 (fallback if target precision is unreachable on OOF): maximize F0.5 among thresholds
+        with `specificity >= 0.85` and `tp + fp >= 10`.
+    """
+    y_true = np.asarray(y_true, dtype=int)
+    y_prob = np.asarray(y_prob, dtype=float)
+    bug_total = int(np.sum(y_true == 1))
+    min_pos_preds = max(10, int(0.05 * bug_total)) if bug_total >= 20 else max(3, int(0.1 * bug_total))
+    margin_prec = min(0.95, float(target_precision) + float(precision_safety_margin))
+
+    sweep: list[dict[str, Any]] = []
+    tier1a: list[dict[str, Any]] = []
+    tier1b: list[dict[str, Any]] = []
+    tier1c: list[dict[str, Any]] = []
+    tier2: list[dict[str, Any]] = []
+    all_rows: list[dict[str, Any]] = []
+
+    for idx_t, cand in enumerate(np.linspace(0.25, 0.96, 143)):
+        t = round(float(cand), 4)
+        preds = (y_prob >= t).astype(int)
+        tp = int(np.sum((preds == 1) & (y_true == 1)))
+        tn = int(np.sum((preds == 0) & (y_true == 0)))
+        fp = int(np.sum((preds == 1) & (y_true == 0)))
+        fn = int(np.sum((preds == 0) & (y_true == 1)))
+        n_pos = tp + fp
+        prec = float(precision_score(y_true, preds, zero_division=0)) if n_pos > 0 else 0.0
+        w_low = _wilson_lower_bound(tp, n_pos)
+        rec = float(recall_score(y_true, preds, zero_division=0)) if (tp + fn) > 0 else 0.0
+        acc = float(accuracy_score(y_true, preds))
+        f1 = float(f1_score(y_true, preds, zero_division=0))
+        spec = tn / (tn + fp) if (tn + fp) > 0 else 0.0
+        fpr = fp / (fp + tn) if (fp + tn) > 0 else 0.0
+        beta2 = 0.25
+        f05 = ((1.0 + beta2) * prec * rec / (beta2 * prec + rec)) if (prec + rec) > 0 else 0.0
+        bal_acc = 0.5 * (rec + spec)
+        row = {
+            "threshold": t,
+            "predicted_bug_count": n_pos,
+            "precision": round(prec, 4),
+            "wilson_low": round(w_low, 4),
+            "recall": round(rec, 4),
+            "accuracy": round(acc, 4),
+            "f1": round(f1, 4),
+            "f05": round(f05, 4),
+            "specificity": round(spec, 4),
+            "fpr": round(fpr, 4),
+            "balanced_accuracy": round(bal_acc, 4),
+            "tp": tp,
+            "fp": fp,
+            "tn": tn,
+            "fn": fn,
+        }
+        all_rows.append(row)
+        if idx_t % 5 == 0:
+            sweep.append(row)
+        if n_pos >= min_pos_preds and w_low >= target_precision and prec >= margin_prec and rec >= min_recall:
+            tier1a.append(row)
+        if n_pos >= min_pos_preds and prec >= margin_prec and rec >= min_recall:
+            tier1b.append(row)
+        if n_pos >= min_pos_preds and prec >= target_precision and rec >= max(0.08, min_recall * 0.5):
+            tier1c.append(row)
+        if n_pos >= min_pos_preds and spec >= 0.85:
+            tier2.append(row)
+
+    if tier1a:
+        chosen = max(tier1a, key=lambda r: (r["recall"], r["f1"], r["wilson_low"]))
+        target_met = True
+    elif tier1b:
+        chosen = max(tier1b, key=lambda r: (r["recall"], r["f1"], r["precision"]))
+        target_met = True
+    elif tier1c:
+        chosen = max(tier1c, key=lambda r: (r["recall"], r["f1"], r["precision"]))
+        target_met = True
+    elif tier2:
+        chosen = max(tier2, key=lambda r: (r["f05"], r["precision"], r["accuracy"]))
+        target_met = False
+    else:
+        chosen = max(all_rows, key=lambda r: (r["f05"], r["balanced_accuracy"]))
+        target_met = False
+
+    brier = (
+        float(brier_score_loss(y_true, y_prob))
+        if len(np.unique(y_true)) >= 2
+        else float(np.mean((y_prob - y_true) ** 2))
+    )
+    ece = compute_ece(y_true, y_prob)
+
+    return BinaryThresholdCalibrationResult(
+        decision_threshold=float(chosen["threshold"]),
+        calibration_method=calibration_method,
+        target_precision=float(target_precision),
+        min_recall=float(min_recall),
+        oof_precision=float(chosen["precision"]),
+        oof_recall=float(chosen["recall"]),
+        oof_accuracy=float(chosen["accuracy"]),
+        oof_f1=float(chosen["f1"]),
+        oof_specificity=float(chosen["specificity"]),
+        oof_fpr=float(chosen["fpr"]),
+        oof_brier=round(brier, 6),
+        oof_ece=ece,
+        target_precision_met=target_met,
+        threshold_sweep=sweep,
+    )

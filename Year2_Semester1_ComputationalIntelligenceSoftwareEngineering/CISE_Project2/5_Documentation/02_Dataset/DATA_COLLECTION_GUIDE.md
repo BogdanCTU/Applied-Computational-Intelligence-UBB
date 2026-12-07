@@ -34,3 +34,27 @@ flowchart TD
     D -->|Valid| DB[("SQLite v5 + Parquet/CSV")]
     D -->|Rejected| EX["dataset_exclusions + Audit JSON"]
 ```
+
+
+## 4. `v8.0.0` Evidence-Verified Pipeline & Manual Annotation
+
+To build `v8.0.0` (`1_Database/Datasets/v8/`) without modifying `v5`, `v6`, or `v7`:
+
+```bash
+# Build v8.0.0 (872 methods / 184 repos) and locked frozen_eval_v8.0.0 (157 methods / 23 repos)
+PYTHONPATH=2_SourceCode .venv/bin/python -m bug_detector build-v8-dataset
+
+# Export a human-review annotation queue (all items start with manual_verdict="PENDING")
+PYTHONPATH=2_SourceCode .venv/bin/python -m bug_detector export-annotations \
+  --dataset-version v8.0.0 \
+  --output-dir 1_Database/Datasets/v8/annotations \
+  --limit 30
+
+# Import completed human annotations into SQLite manual_annotations
+PYTHONPATH=2_SourceCode .venv/bin/python -m bug_detector import-annotations \
+  --input 1_Database/Datasets/v8/annotations/v8.0.0_annotation_queue.csv \
+  --reviewer "Annotator Name"
+```
+
+- Uses `frozen_eval_v8_repos_manifest.json` (`30` GitHub + `45` InferredBugs repos, permanently disjoint from `v8.0.0`, `real_world_eval_v6.0.0`, and `real_world_eval_v7.0.0`).
+- Runs `v8_evidence_verifier.py` and 5-gram token Jaccard near-duplicate detection (`detect_and_filter_near_duplicates`, threshold `0.90`).

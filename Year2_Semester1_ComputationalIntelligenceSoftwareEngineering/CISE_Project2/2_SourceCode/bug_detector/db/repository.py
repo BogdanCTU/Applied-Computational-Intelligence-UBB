@@ -273,8 +273,9 @@ class BugDetectorRepository:
                         pair_id, commit_sha, parent_commit_sha, commit_timestamp, file_path,
                         class_name, method_name, method_signature, source_hash, structural_hash,
                         label, label_source, verification_status, bug_type, bug_fix_reference,
-                        extraction_mode, split_partition, collection_timestamp
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        extraction_mode, split_partition, collection_timestamp,
+                        label_confidence, evidence_summary_json, manual_verification_status, commit_message
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         s["sample_id"],
@@ -300,6 +301,10 @@ class BugDetectorRepository:
                         s.get("extraction_mode", "file"),
                         s.get("split_partition", "unassigned"),
                         s["collection_timestamp"],
+                        s.get("label_confidence", "standard"),
+                        json.dumps(s.get("evidence_summary") or {}),
+                        s.get("manual_verification_status", "pending"),
+                        s.get("commit_message"),
                     ),
                 )
                 if "features_payload" in s and s["features_payload"] is not None:
@@ -780,3 +785,141 @@ class BugDetectorRepository:
                 "by_repository": by_repo,
                 "exclusions": exclusions,
             }
+
+    def upsert_manual_annotation(
+        self,
+        sample_id: str,
+        dataset_version: str,
+        reviewer_name: str,
+        verdict: str,
+        notes: str | None = None,
+    ) -> None:
+        with self.db.transaction() as conn:
+            conn.execute(
+                """
+                INSERT INTO manual_annotations (sample_id, dataset_version, reviewer_name, verdict, notes)
+                VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT(sample_id, reviewer_name) DO UPDATE SET
+                    verdict = excluded.verdict,
+                    notes = excluded.notes,
+                    created_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
+                """,
+                (sample_id, dataset_version, reviewer_name, verdict, notes),
+            )
+            if verdict != "PENDING":
+                conn.execute(
+                    "UPDATE dataset_samples SET manual_verification_status = ? WHERE sample_id = ?",
+                    (verdict.lower(), sample_id),
+                )
+
+    def list_manual_annotations(self, dataset_version: str | None = None) -> list[dict[str, Any]]:
+        with self.db.connect() as conn:
+            if dataset_version:
+                rows = conn.execute(
+                    "SELECT * FROM manual_annotations WHERE dataset_version = ? ORDER BY created_at DESC",
+                    (dataset_version,),
+                ).fetchall()
+            else:
+                rows = conn.execute("SELECT * FROM manual_annotations ORDER BY created_at DESC").fetchall()
+            return [dict(r) for r in rows]
+
+    def save_manual_evaluation_pack(self, eval_pack_id: str, items: list[dict[str, Any]]) -> None:
+        with self.db.transaction() as conn:
+            conn.execute("DELETE FROM manual_evaluations WHERE eval_pack_id = ?", (eval_pack_id,))
+            for it in items:
+                conn.execute(
+                    """
+                    INSERT INTO manual_evaluations (
+                        eval_pack_id, sample_id, run_id, model_version, split_name,
+                        repository_id, file_path, class_name, method_name,
+                        start_line, end_line, source_code, predicted_label,
+                        bug_probability, confidence, decision_threshold,
+                        provenance_json, evidence_json, ground_truth_label,
+                        evaluator_verdict, evaluator_name, evaluator_notes
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        eval_pack_id,
+                        it.get("sample_id"),
+                        it.get("run_id"),
+                        it["model_version"],
+                        it["split_name"],
+                        it.get("repository_id"),
+                        it["file_path"],
+                        it["class_name"],
+                        it["method_name"],
+                        it.get("start_line"),
+                        it.get("end_line"),
+                        it["source_code"],
+                        it["predicted_label"],
+                        it.get("bug_probability"),
+                        it.get("confidence"),
+                        it.get("decision_threshold"),
+                        json.dumps(it.get("provenance") or {}),
+                        json.dumps(it.get("evidence") or {}),
+                        it.get("ground_truth_label"),
+                        it.get("evaluator_verdict", "PENDING"),
+                        it.get("evaluator_name"),
+                        it.get("evaluator_notes"),
+                    ),
+                )
+
+    def list_manual_evaluation_packs(self) -> list[dict[str, Any]]:
+        with self.db.connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT eval_pack_id, model_version, split_name,
+                       COUNT(*) AS total_items,
+                       SUM(CASE WHEN predicted_label = 'BUG' THEN 1 ELSE 0 END) AS predicted_bugs,
+                       SUM(CASE WHEN evaluator_verdict != 'PENDING' THEN 1 ELSE 0 END) AS reviewed_items,
+                       MAX(updated_at) AS updated_at
+                FROM manual_evaluations
+                GROUP BY eval_pack_id, model_version, split_name
+                ORDER BY updated_at DESC
+                """
+            ).fetchall()
+            return [dict(r) for r in rows]
+
+    def query_manual_evaluations(
+        self,
+        eval_pack_id: str,
+        predicted_label: str | None = None,
+        evaluator_verdict: str | None = None,
+    ) -> list[dict[str, Any]]:
+        clauses = ["eval_pack_id = ?"]
+        params: list[Any] = [eval_pack_id]
+        if predicted_label and predicted_label != "ALL":
+            clauses.append("predicted_label = ?")
+            params.append(predicted_label)
+        if evaluator_verdict and evaluator_verdict != "ALL":
+            clauses.append("evaluator_verdict = ?")
+            params.append(evaluator_verdict)
+        sql = f"""
+            SELECT * FROM manual_evaluations
+            WHERE {' AND '.join(clauses)}
+            ORDER BY CASE WHEN predicted_label = 'BUG' THEN 0 ELSE 1 END,
+                     COALESCE(bug_probability, 0.0) DESC,
+                     eval_id ASC
+        """
+        with self.db.connect() as conn:
+            return [dict(r) for r in conn.execute(sql, params).fetchall()]
+
+    def update_manual_evaluation_verdict(
+        self,
+        eval_id: int,
+        evaluator_verdict: str,
+        evaluator_name: str | None = None,
+        evaluator_notes: str | None = None,
+    ) -> None:
+        with self.db.transaction() as conn:
+            conn.execute(
+                """
+                UPDATE manual_evaluations
+                SET evaluator_verdict = ?,
+                    evaluator_name = ?,
+                    evaluator_notes = ?,
+                    updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
+                WHERE eval_id = ?
+                """,
+                (evaluator_verdict, evaluator_name, evaluator_notes, int(eval_id)),
+            )

@@ -1,4 +1,44 @@
-# Experimental Results and Limitations (`v7.0.0` vs. Preserved `v6.0.0` & `v5.0.0`)
+# Experimental Results and Limitations (`v8.0.0`, with Preserved `v7.0.0`, `v6.0.0` & `v5.0.0`)
+
+## 0. `v8.0.0` Controlled Experiments & Independent Evaluation (`3_TestResults/v8/`)
+
+All `v8.0.0` model, feature, calibration, and threshold decisions were made strictly on `v8.0.0` `dev` (`594` methods, `136` repositories, `190` `BUG` / `404` `CLEAN`). Holdout splits (`independent_test`, `hard_negative_test`, `temporal_test`, and locked `frozen_eval_v8.0.0`) were each evaluated once after champion selection.
+
+### `v8.0.0` Model & Representation Comparison (`dev` 5-Fold Repo-Grouped OOF, `n=594`)
+
+| Experiment | Features | Algorithm | Cal. | Thr | OOF Prec | OOF Rec | OOF Spec | OOF ROC-AUC | OOF PR-AUC |
+|---|---|---|---|---:|---:|---:|---:|---:|---:|
+| `V8_E0_Baseline_v7_N` | `N` | `ExtraTreesClassifier` | none | `0.650` | `0.8261` | `0.2000` | `0.9802` | `0.7679` | `0.6553` |
+| `V8_E1_AntiShortcut_P` | `P` | `ExtraTreesClassifier` | none | `0.675` | `0.8452` | `0.3737` | `0.9678` | `0.8242` | `0.7291` |
+| `V8_E2_Full_Q` | `Q` | `ExtraTreesClassifier` | none | `0.645` | `0.8551` | `0.3105` | `0.9752` | `0.8050` | `0.7091` |
+| **`V8_E3_Compact_R` / `V8_E7_ExtraTrees`** | **`R`** | **`ExtraTreesClassifier`** | **none** | **`0.695`** | **`0.8554`** | **`0.3737`** | **`0.9703`** | **`0.8243`** | **`0.7300`** |
+| `V8_E4_LogisticRegression` | `R` | `LogisticRegression` | none | `0.865` | `0.8750` | `0.2211` | `0.9851` | `0.7945` | `0.6878` |
+| `V8_E5_LinearSVC` | `R` | `LinearSVC` | sigmoid | `0.735` | `0.9189` | `0.1789` | `0.9926` | `0.7873` | `0.6779` |
+| `V8_E6_RandomForest` | `R` | `RandomForestClassifier` | none | `0.750` | `0.8704` | `0.2474` | `0.9827` | `0.8193` | `0.7151` |
+| `V8_E8_GradientBoosting` | `R` | `GradientBoostingClassifier` | none | `0.765` | `0.8085` | `0.4000` | `0.9554` | `0.8129` | `0.6961` |
+| `V8_E9_HistGradientBoosting` | `R` | `HistGradientBoostingClassifier` | none | `0.955` | `0.8776` | `0.2263` | `0.9851` | `0.8212` | `0.7114` |
+| `V8_E10_SoftVotingEnsemble` | `R` | `SoftVotingEnsemble` | none | `0.745` | `0.8462` | `0.3474` | `0.9703` | `0.8219` | `0.7223` |
+| `V8_E11_Calibrated_ET_sigmoid` | `R` | `ExtraTreesClassifier` | sigmoid | `0.575` | `0.8533` | `0.3368` | `0.9728` | `0.8190` | `0.7189` |
+| `V8_E11_Calibrated_ET_isotonic` | `R` | `ExtraTreesClassifier` | isotonic | `0.670` | `0.8594` | `0.2895` | `0.9777` | `0.8091` | `0.7022` |
+
+### Champion `v8_ex_R_20261207_161830` Benchmark Results (`decision_threshold = 0.695`)
+
+| Split / Benchmark | Samples (Repos) | Pred `BUG` | Precision (`95% CI`) | Recall | Acc | F1 | Spec | FPR | ROC-AUC | PR-AUC | CM `[[TN,FP],[FN,TP]]` |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| `dev` OOF | `594` (`136`) | `83` | `0.8554` `[0.7683, 0.9275]` | `0.3737` | `0.7795` | `0.5201` | `0.9703` | `0.0297` | `0.8243` | `0.7300` | `[[392, 12], [119, 71]]` |
+| `independent_test` | `189` (`38`) | `29` | **`0.7586`** `[0.6000, 0.9167]` | `0.3607` | `0.7566` | `0.4889` | `0.9453` | `0.0547` | `0.7971` | `0.7001` | `[[121, 7], [39, 22]]` |
+| `hard_negative_test` | `89` (`10`) | `0` | `—` | `—` | `1.0000` | `—` | **`1.0000`** | **`0.0000`** | `—` | `—` | `[[89, 0], [0, 0]]` |
+| `temporal_test` | `77` (`21`) | `29` | **`0.8966`** `[0.7778, 1.0000]` | `0.5417` | `0.6753` | `0.6753` | `0.8966` | `0.1034` | `0.8294` | `0.8502` | `[[26, 3], [22, 26]]` |
+| `frozen_eval_v8.0.0` | `157` (`23`) | `13` | `0.6154` `[0.3636, 0.8750]` | `0.1905` | `0.7516` | `0.2909` | `0.9565` | `0.0435` | `0.8325` | `0.6101` | `[[110, 5], [34, 8]]` |
+
+### False-Positive & Error Analysis (`3_TestResults/v8/error_analysis_v8.json`)
+- **`independent_test` (`7` FPs / `39` FNs):** `verified_hard_negative` FPR is `2.56%` (`1/39`), `verified_ordinary_clean` FPR is `4.76%` (`2/42`), `inferredbugs_post_fix` FPR is `4.55%` (`1/22`, down from `39.66%` in `v7`), and `github_post_fix` FPR is `12.00%` (`3/25`). Recall is strong on `RESOURCE_LEAK` (`77.78%`) and `EXCEPTION_HANDLING` (`66.67%`), but conservative on `NULL_DEREFERENCE` (`12.82%`).
+- **`frozen_eval_v8.0.0` (`5` FPs / `34` FNs):** Even with `ROC-AUC = 0.8325` and `Specificity = 95.65%` (`4.35%` FPR), `0` InferSharp samples survived clean/leak filtering in `frozen_eval_v8`, leaving all `42` `BUG` methods from `github_bugfix_commit`. Because `NULL_DEREFERENCE` recall dropped to `9.38%` (`3/32`), total positive predictions shrank to `13` (`8` TP, `5` FP), yielding `8/13 = 61.54%` point precision (`4` of the `5` FPs are `github_post_fix` methods such as `DiagnosticListener.OnNext`, `PSConsoleReadLine.MoveToLine`, `SocketUtil.FullClose`, `PlaybackVideoTrackList.Media_ParsedChanged`; `1` is `verified_hard_negative` `MudAutocomplete.OpenMenuAsync`; `0` are `verified_ordinary_clean`).
+- **Manual Academic Verification:** `38`-item pack (`13` predicted `BUG`, `25` sampled `CLEAN`) exported to `3_TestResults/v8/academic_manual_evaluation_pack.{csv,json}`; status is currently **`PENDING_MANUAL_REVIEW`**.
+
+---
+
+# Preserved Historical Reference: `v7.0.0`, `v6.0.0` & `v5.0.0`
 
 ## 1. `v7.0.0` Partition Overview (`1_Database/Datasets/v7/`)
 

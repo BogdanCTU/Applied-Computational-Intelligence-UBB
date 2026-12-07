@@ -678,7 +678,7 @@ def run_v7_diagnostic_audit(
 ) -> dict[str, Any]:
     """Execute full read-only diagnostic audit over frozen v7.0.0 and real_world_eval_v7.0.0."""
     cfg = config or load_config()
-    bundle = load_model_bundle(config=cfg)
+    bundle = load_model_bundle(model_path_or_version="v7_lo_N_20261207_124708", config=cfg)
     est = bundle["estimator"]
     scaler = est.named_steps.get("maxabsscaler") if hasattr(est, "named_steps") else None
 

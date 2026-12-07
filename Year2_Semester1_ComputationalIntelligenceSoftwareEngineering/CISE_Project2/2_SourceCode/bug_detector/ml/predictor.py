@@ -27,6 +27,7 @@ _TYPE_DECL_RE = re.compile(r"\b(?:class|struct|record|interface|enum|namespace)\
 
 def _method_to_feature_record(m: MethodAnalysis) -> dict[str, Any]:
     return {
+        "source_code": m.raw_source,
         "extraction_failed": bool(m.has_syntax_errors),
         "semantic_model_available": bool(m.dfg_metrics.get("semantic_model_available", 0.0) > 0.5),
         "tokens_normalized": m.tokens_normalized,

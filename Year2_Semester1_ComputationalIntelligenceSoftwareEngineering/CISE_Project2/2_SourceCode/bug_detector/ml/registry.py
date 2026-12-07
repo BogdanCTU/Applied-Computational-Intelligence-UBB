@@ -125,6 +125,7 @@ def load_model_bundle(model_path_or_version: str | Path | None = None, config: A
             ver_str = str(model_path_or_version)
             candidates = [
                 cfg.models_dir / ver_str / "model.joblib",
+                cfg.project_root / "4_AppBuild" / "Models" / "v8" / ver_str / "model.joblib",
                 cfg.project_root / "4_AppBuild" / "Models" / "v7" / ver_str / "model.joblib",
                 cfg.project_root / "4_AppBuild" / "Models" / "v6" / ver_str / "model.joblib",
                 cfg.project_root / "4_AppBuild" / "Models" / "v5" / ver_str / "model.joblib",

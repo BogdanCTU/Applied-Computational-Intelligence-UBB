@@ -25,3 +25,25 @@ Both `v5.0.0` (`1_Database/Datasets/v5/`) and `v6.0.0` (`1_Database/Datasets/v6/
 
 - Cross-label hash collisions, same-label duplicates, and orphaned half-pairs (`drop_orphaned_pairs=True`) are removed before partitioning (`dev` `3,385` / `242` repos, `independent_test` `892` / `69` repos, `hard_negative_test` `263` / `12` repos).
 - `real_world_eval_v7_repos_manifest.json` froze `25` unseen MSBuild-capable repositories (`16` yielded `520` valid pairs; `9` small/UI repos yielded `0` strict defect pairs) with programmatically verified `0` repository, lowercase-repo, and `source_hash` overlap across `v7.0.0`, `real_world_eval_v6.0.0`, and `real_world_eval_v7.0.0`.
+
+---
+
+## 4. `v8.0.0` Redesign — Evidence-Verified Method-Level Dataset & `frozen_eval_v8.0.0`
+
+Following the `v7.0.0` diagnostic audit (`V7_DIAGNOSTIC_AUDIT_AND_RESEARCH_DIRECTION.md`), `v8.0.0` rebuilt the corpus from scratch (`2_SourceCode/bug_detector/collection/v8_dataset_builder.py` and `v8_evidence_verifier.py`) with strict method-level defect evidence rather than commit-level assumptions:
+
+| Metric | `v8.0.0` (Train/Val/Test) | `frozen_eval_v8.0.0` (Locked Unseen) |
+| --- | ---: | ---: |
+| Candidate records inspected | `26,380` | `5,859` |
+| Excluded candidates (logged) | `25,508` | `5,702` |
+| Valid methods retained | `872` | `157` |
+| `BUG` (`1`) methods | `251` (`28.78%`) | `42` (`26.75%`) |
+| `CLEAN` (`0`) methods | `621` (`71.22%`) | `115` (`73.25%`) |
+| Distinct repositories | `184` | `23` (of `75` frozen manifest entries) |
+| Exact / 5-gram near-dup (`>= 0.90`) cross-repo leakage | `0` | `0` |
+| `manual_verification_status` | `872` `pending` (`100%`) | `157` `pending` (`100%`) |
+
+### Key `v8.0.0` Evidence & Anti-Leakage Rules
+1. **No Auto-Labeling of Commit Siblings:** Every modified C# method must pass `verify_method_defect_evidence` (bound-symbol null-guard deltas, net `using`/`.Dispose()` resource disposal deltas, catch refinement, or `async`/lock/bounds diffs) after excluding non-defect commits (`20,431` in `v8.0.0`), companion methods without direct fix evidence (`1,254`), and UI/XAML/Demo/TestHarness paths.
+2. **Post-Fix `CLEAN` Verification:** `verify_postfix_clean_evidence` rejects any post-fix twin that retains residual defect signals (`15` + `3` in `v8.0.0`) or sits in a file touched by a subsequent bug-fix commit (`70` in `v8.0.0`).
+3. **Provenance & Confidence Tracking:** Stores `label_confidence` (`high`, `medium`, `standard`), `evidence_summary_json`, `commit_message`, and `manual_verification_status` (`pending` by default; zero fabricated human labels) in SQLite migration `004_v8_provenance_and_manual_eval.sql`. Full breakdown in [`V8_DATASET_AUDIT_REPORT.md`](../05_Evaluation/V8_DATASET_AUDIT_REPORT.md).

@@ -6,7 +6,13 @@ from typing import Any
 
 from scipy import sparse
 
-from bug_detector.config.settings import EXPERIMENT_DEFINITIONS, V6_EXPERIMENT_DEFINITIONS, V7_EXPERIMENT_DEFINITIONS, FeatureConfig
+from bug_detector.config.settings import (
+    EXPERIMENT_DEFINITIONS,
+    V6_EXPERIMENT_DEFINITIONS,
+    V7_EXPERIMENT_DEFINITIONS,
+    V8_EXPERIMENT_DEFINITIONS,
+    FeatureConfig,
+)
 from bug_detector.features.ast_features import AstFeatureExtractor
 from bug_detector.features.ast_patterns import AstPatternFeatureExtractor
 from bug_detector.features.base import BaseFeatureExtractor, ExtractionStats
@@ -14,6 +20,7 @@ from bug_detector.features.control_flow import ControlFlowFeatureExtractor
 from bug_detector.features.data_flow import DataFlowFeatureExtractor
 from bug_detector.features.defect_patterns import DefectPatternFeatureExtractor
 from bug_detector.features.lexical import LexicalFeatureExtractor
+from bug_detector.features.precision_risk import PrecisionRiskFeatureExtractor
 from bug_detector.features.semantic_features import SemanticFeatureExtractor
 from bug_detector.features.structural import StructuralFeatureExtractor
 
@@ -32,7 +39,12 @@ class FeaturePipeline:
         if groups is not None:
             self.groups = list(groups)
         else:
-            all_defs = {**EXPERIMENT_DEFINITIONS, **V6_EXPERIMENT_DEFINITIONS, **V7_EXPERIMENT_DEFINITIONS}
+            all_defs = {
+                **EXPERIMENT_DEFINITIONS,
+                **V6_EXPERIMENT_DEFINITIONS,
+                **V7_EXPERIMENT_DEFINITIONS,
+                **V8_EXPERIMENT_DEFINITIONS,
+            }
             self.groups = list(
                 all_defs.get(
                     self.feature_config.experiment_code,
@@ -67,6 +79,8 @@ class FeaturePipeline:
             )
         if group_name == "semantic":
             return SemanticFeatureExtractor()
+        if group_name == "precision_risk":
+            return PrecisionRiskFeatureExtractor()
         raise ValueError(f"Unknown feature group: {group_name}")
 
     def fit(self, train_records: list[dict[str, Any]]) -> "FeaturePipeline":

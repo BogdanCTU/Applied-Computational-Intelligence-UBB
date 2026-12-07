@@ -36,6 +36,14 @@ V7_EXPERIMENT_DEFINITIONS: dict[str, list[str]] = {
     "O": ["ast", "control_flow", "data_flow", "defect_patterns", "ast_patterns", "semantic"],
 }
 
+V8_EXPERIMENT_DEFINITIONS: dict[str, list[str]] = {
+    **V7_EXPERIMENT_DEFINITIONS,
+    "P": ["ast", "control_flow", "data_flow", "structural", "defect_patterns", "semantic", "precision_risk"],
+    "Q": ["lexical", "ast", "control_flow", "data_flow", "structural", "defect_patterns", "ast_patterns", "semantic", "precision_risk"],
+    "R": ["data_flow", "defect_patterns", "semantic", "precision_risk"],
+    "S": ["lexical", "ast", "control_flow", "data_flow", "structural", "defect_patterns", "semantic", "precision_risk"],
+}
+
 ALL_FEATURE_GROUPS = (
     "lexical",
     "ast",
@@ -45,6 +53,7 @@ ALL_FEATURE_GROUPS = (
     "defect_patterns",
     "ast_patterns",
     "semantic",
+    "precision_risk",
 )
 
 
@@ -87,9 +96,9 @@ class NormalizationConfig(BaseModel):
 class FeatureConfig(BaseModel):
     """Feature group selection and lexical vectorizer settings."""
 
-    experiment_code: Literal["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O"] = "I"
+    experiment_code: Literal["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S"] = "I"
     enabled_groups: list[
-        Literal["lexical", "ast", "control_flow", "data_flow", "structural", "defect_patterns", "ast_patterns", "semantic"]
+        Literal["lexical", "ast", "control_flow", "data_flow", "structural", "defect_patterns", "ast_patterns", "semantic", "precision_risk"]
     ] = Field(
         default_factory=lambda: ["lexical", "ast", "control_flow", "data_flow", "structural"]
     )

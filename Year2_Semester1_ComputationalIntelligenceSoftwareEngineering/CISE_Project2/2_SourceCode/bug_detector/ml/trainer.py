@@ -80,6 +80,7 @@ def load_dataset_records_from_db(dataset_version: str, config: AppConfig | None 
         d["deterministic_findings"] = json.loads(d.pop("deterministic_findings_json", None) or "[]")
         d["semantic_metrics"] = json.loads(d.pop("semantic_json", None) or "{}")
         d["analysis_context"] = json.loads(d.pop("analysis_context_json", None) or "{}")
+        d["evidence_summary"] = json.loads(d.pop("evidence_summary_json", None) or "{}")
         records.append(d)
     return records, dict(drow)
 

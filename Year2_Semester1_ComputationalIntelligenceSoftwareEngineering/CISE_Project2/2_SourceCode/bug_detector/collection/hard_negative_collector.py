@@ -87,6 +87,7 @@ class HardNegativeCollector:
         strict_v6_validation: bool = False,
         dataset_version: str | None = None,
         roslyn_client: RoslynPreprocessorClient | None = None,
+        enable_net_analyzers: bool = True,
     ) -> tuple[list[DatasetSampleRecord], list[ExclusionRecord], list[dict[str, Any]]]:
         """Collect complex, test-referenced, clean-history methods as verified hard negatives (plus optional ordinary clean)."""
         cfg_c = self.config.collection
@@ -176,7 +177,7 @@ class HardNegativeCollector:
                         continue
                     if len(src) > 120_000:
                         continue
-                    res = client.analyze_source(src, file_path=rel_path, mode="file")
+                    res = client.analyze_source(src, file_path=rel_path, mode="file", enable_net_analyzers=enable_net_analyzers)
                     if not res.success or res.has_syntax_errors:
                         continue
 

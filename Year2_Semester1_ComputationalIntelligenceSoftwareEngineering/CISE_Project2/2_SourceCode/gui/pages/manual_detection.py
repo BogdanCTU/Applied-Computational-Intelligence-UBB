@@ -121,7 +121,7 @@ def render() -> None:
     st.download_button(
         "Export JSON Results",
         data=json.dumps(export_payload, indent=2),
-        file_name="bug_detection_results_v7.json",
+        file_name="bug_detection_results_v8.json",
         mime="application/json",
     )
 

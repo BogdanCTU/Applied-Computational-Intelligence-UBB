@@ -45,6 +45,7 @@ def test_streamlit_pages_render_without_exceptions() -> None:
     for page_name in [
         "dashboard.py",
         "manual_detection.py",
+        "manual_evaluation.py",
         "results.py",
         "dataset_explorer.py",
         "model_training.py",

@@ -17,3 +17,18 @@ All `v7.0.0` feature, model-family, defect-specialist, calibration, and hybrid-r
 - **Validation-Only Thresholding (`calibrate_binary_threshold`) & Calibrated Confidence (`compute_validated_confidence`):**
   - `decision_threshold = 0.48` selected strictly on `v7.0.0` `dev` OOF predictions.
   - `bug_probability` comes from the rule override (`0.80` when `CS_DEREF_IN_NULL_BRANCH` triggers) or isotonic-calibrated `LogisticRegression`, while `confidence` combines distance from `decision_threshold` with validation-calibrated certainty without overriding the binary threshold decision.
+
+---
+
+## 3. `v8.0.0` Precision-Oriented ML Redesign (`2_SourceCode/bug_detector/ml/v8_experiments.py`)
+
+In `v8.0.0`, deterministic rule overrides were removed from the prediction path so classification is driven solely by a genuine trained scikit-learn estimator selected on `v8.0.0` `dev` (`594` methods across `136` repositories, 5-fold `StratifiedGroupKFold`, `random_state=42`):
+
+1. **Precision-Risk Structural Features (`2_SourceCode/bug_detector/features/precision_risk.py`):** Adds `26` `pr_*` features capturing unchecked nullable parameter/local dereference ratios, unresolved-symbol-adjusted structural risk, `using`/disposal coverage gaps, catch/exception protection ratios, and non-trivial code density.
+2. **Feature Representation Sweep (`V8_E0`–`V8_E3`):** Compares `N` (`v7` baseline `596` features), `P` (anti-shortcut structural/semantic + `precision_risk`, no TF-IDF), `Q` (all 9 feature groups + `precision_risk`), and `R` (compact defect-semantic `102` features: `data_flow`, `defect_patterns`, `semantic`, `precision_risk`). Validation selected **`V8_E3_Compact_R`** (`OOF PR-AUC = 0.7300`, `ROC-AUC = 0.8243`).
+3. **Model Family Sweep (`V8_E4`–`V8_E10` on `R`):** Evaluates `LogisticRegression`, `LinearSVC` (sigmoid-calibrated), `RandomForestClassifier`, `ExtraTreesClassifier`, `GradientBoostingClassifier`, `HistGradientBoostingClassifier`, and `SoftVotingEnsemble` (`ExtraTrees + GradientBoosting + LogisticRegression`).
+4. **Probability Calibration & Wilson Lower-Bound Thresholding (`V8_E11`, `calibrate_precision_oriented_threshold`):**
+   - Evaluates `none`, `sigmoid`, and `isotonic` calibration on `dev` OOF predictions.
+   - Selects `decision_threshold` strictly on `dev` OOF by requiring the **95% Wilson lower confidence bound** of precision to be `>= 0.75` (`precision >= 0.80`, `recall >= 0.15`), maximizing recall within that verified region.
+   - Selected champion: **`v8_ex_R_20261207_161830`** (`ExtraTreesClassifier`, `R`, `calibration=none`, **`decision_threshold = 0.695`**).
+   - Running training & evaluation: `PYTHONPATH=2_SourceCode .venv/bin/python -m bug_detector run-v8-experiments`.

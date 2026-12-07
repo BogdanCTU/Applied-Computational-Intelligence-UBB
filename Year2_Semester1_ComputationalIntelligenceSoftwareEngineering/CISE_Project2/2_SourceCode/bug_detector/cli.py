@@ -16,10 +16,18 @@ from bug_detector.collection import (
     InferredBugsIngestor,
 )
 from bug_detector.collection.dataset_audit import run_forensic_dataset_audit
+from bug_detector.collection.manual_annotation import export_annotation_queue, import_manual_annotations
 from bug_detector.collection.v6_dataset_builder import V6DatasetBuilder
 from bug_detector.collection.v7_dataset_audit import run_forensic_dataset_audit_v6
 from bug_detector.collection.v7_dataset_builder import V7DatasetBuilder
-from bug_detector.config import EXPERIMENT_DEFINITIONS, V6_EXPERIMENT_DEFINITIONS, V7_EXPERIMENT_DEFINITIONS, load_config
+from bug_detector.collection.v8_dataset_builder import V8DatasetBuilder
+from bug_detector.config import (
+    EXPERIMENT_DEFINITIONS,
+    V6_EXPERIMENT_DEFINITIONS,
+    V7_EXPERIMENT_DEFINITIONS,
+    V8_EXPERIMENT_DEFINITIONS,
+    load_config,
+)
 from bug_detector.db import BugDetectorRepository, DatabaseManager, run_migrations
 from bug_detector.ml import (
     BugDetectorPredictor,
@@ -29,10 +37,12 @@ from bug_detector.ml import (
     train_random_forest_with_cv,
 )
 from bug_detector.ml.evaluator import compute_classification_metrics
+from bug_detector.ml.manual_evaluation import generate_manual_evaluation_pack, score_manual_evaluation_file
 from bug_detector.ml.registry import load_model_bundle
 from bug_detector.ml.trainer import load_dataset_records_from_db
 from bug_detector.ml.v6_experiments import V6ExperimentRunner
 from bug_detector.ml.v7_experiments import V7ExperimentRunner
+from bug_detector.ml.v8_experiments import V8ExperimentRunner
 
 
 def _cmd_init_db(_: argparse.Namespace) -> int:
@@ -180,6 +190,8 @@ def _cmd_evaluate(args: argparse.Namespace) -> int:
 
 
 def _cmd_detect(args: argparse.Namespace) -> int:
+    import csv
+
     cfg = load_config()
     predictor = BugDetectorPredictor(model_path_or_version=args.model, config=cfg)
     results = []
@@ -204,6 +216,22 @@ def _cmd_detect(args: argparse.Namespace) -> int:
                 persist_run=not args.no_persist,
             )
         )
+    elif getattr(args, "batch_dir", None):
+        bdir = Path(args.batch_dir)
+        cs_files = sorted(bdir.rglob("*.cs"))
+        if not cs_files:
+            print(f"No .cs files found in directory: {bdir}", file=sys.stderr)
+            return 2
+        for cs_path in cs_files:
+            results.append(
+                predictor.predict_path(
+                    target_path=cs_path,
+                    analysis_mode="source_file",
+                    input_mode="cli",
+                    persist_run=not args.no_persist,
+                    include_tests=args.include_tests,
+                )
+            )
     elif args.files:
         for fpath_str in args.files:
             results.append(
@@ -216,8 +244,26 @@ def _cmd_detect(args: argparse.Namespace) -> int:
                 )
             )
     else:
-        print("Provide one or more paths (.cs/.csproj/.sln), --code, or --stdin.", file=sys.stderr)
+        print("Provide one or more paths (.cs/.csproj/.sln), --batch-dir, --code, or --stdin.", file=sys.stderr)
         return 2
+
+    if getattr(args, "output", None):
+        out_p = Path(args.output)
+        out_p.parent.mkdir(parents=True, exist_ok=True)
+        if out_p.suffix.lower() == ".csv":
+            fields = [
+                "file_name", "class_name", "method_name", "start_line", "end_line",
+                "prediction", "bug_probability", "confidence", "decision_threshold",
+                "defect_category", "model_version", "analysis_mode",
+            ]
+            with out_p.open("w", encoding="utf-8", newline="") as fh:
+                w = csv.DictWriter(fh, fieldnames=fields)
+                w.writeheader()
+                for res in results:
+                    for m in res.get("methods") or []:
+                        w.writerow({k: m.get(k) for k in fields})
+        else:
+            out_p.write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
 
     if args.json:
         print(json.dumps(results, indent=2))
@@ -328,6 +374,96 @@ def _cmd_run_v7_experiments(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_build_v8_dataset(_: argparse.Namespace) -> int:
+    cfg = load_config()
+    res = V8DatasetBuilder(cfg).build_all()
+    print(json.dumps(res, indent=2))
+    return 0
+
+
+def _cmd_run_v8_experiments(args: argparse.Namespace) -> int:
+    cfg = load_config()
+    summary = V8ExperimentRunner(cfg).run_all(
+        dataset_version=args.dataset_version,
+        frozen_dataset_version=args.frozen_dataset_version,
+    )
+    print(
+        json.dumps(
+            {
+                "champion_model_version": summary["champion_model_version"],
+                "selected_experiment": summary["selected_experiment"],
+                "algorithm": summary["algorithm"],
+                "decision_threshold": summary["decision_threshold"],
+                "independent_test": summary["independent_test_metrics"],
+                "frozen_eval_v8": summary["frozen_eval_v8_metrics"],
+                "manual_evaluation_pack": summary["manual_evaluation_pack"],
+            },
+            indent=2,
+        )
+    )
+    return 0
+
+
+def _cmd_export_manual_eval(args: argparse.Namespace) -> int:
+    cfg = load_config()
+    bundle = load_model_bundle(args.model, cfg)
+    dver = args.dataset_version or bundle["dataset_version"]
+    records, _ = load_dataset_records_from_db(dver, cfg)
+    if args.split != "all":
+        filtered = [r for r in records if r.get("split_partition") == args.split]
+        if filtered:
+            records = filtered
+    out_dir = Path(args.output_dir) if args.output_dir else (cfg.project_root / "3_TestResults" / "v8")
+    res = generate_manual_evaluation_pack(
+        bundle=bundle,
+        records=records,
+        split_name=f"{dver}_{args.split}",
+        out_dir=out_dir,
+        max_clean_sample=args.max_clean_sample,
+        config=cfg,
+        persist_to_db=not args.no_persist,
+    )
+    print(json.dumps(res, indent=2))
+    return 0
+
+
+def _cmd_score_manual_eval(args: argparse.Namespace) -> int:
+    cfg = load_config()
+    summary = score_manual_evaluation_file(
+        reviewed_path=Path(args.input),
+        config=cfg,
+        persist=not args.no_persist,
+        target_precision=args.target_precision,
+    )
+    print(json.dumps(summary, indent=2))
+    return 0
+
+
+def _cmd_export_annotations(args: argparse.Namespace) -> int:
+    cfg = load_config()
+    out_dir = Path(args.output_dir) if args.output_dir else (cfg.project_root / "1_Database" / "Datasets" / "v8")
+    paths = export_annotation_queue(
+        dataset_version=args.dataset_version,
+        output_dir=out_dir,
+        limit=args.limit,
+        config=cfg,
+        split_partition=args.split,
+    )
+    print(json.dumps({k: str(v) for k, v in paths.items()}, indent=2))
+    return 0
+
+
+def _cmd_import_annotations(args: argparse.Namespace) -> int:
+    cfg = load_config()
+    res = import_manual_annotations(
+        input_path=Path(args.input),
+        reviewer_name=args.reviewer,
+        config=cfg,
+    )
+    print(json.dumps(res, indent=2))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="bug_detector", description="CISE v5.0.0 C# Source-Code Bug Detector CLI")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -365,7 +501,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_tr = sub.add_parser("train", help="Train a Random Forest model on a chosen experiment configuration")
     p_tr.add_argument("--dataset-version", default=None)
-    p_tr.add_argument("--experiment", choices=list(V7_EXPERIMENT_DEFINITIONS.keys()), default="I")
+    p_tr.add_argument("--experiment", choices=list(V8_EXPERIMENT_DEFINITIONS.keys()), default="P")
     p_tr.add_argument("--n-estimators", type=int, default=None)
     p_tr.add_argument("--max-depth", type=int, default=None)
     p_tr.add_argument("--no-tune", action="store_true")
@@ -380,6 +516,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_det = sub.add_parser("detect", help="Analyze standalone methods, classes, .cs files, .csproj projects, or .sln solutions")
     p_det.add_argument("files", nargs="*", help="Paths to .cs, .csproj, or .sln targets")
+    p_det.add_argument("--batch-dir", default=None, help="Directory of .cs files to classify in batch mode")
+    p_det.add_argument("--output", default=None, help="Optional output file path (.json or .csv)")
     p_det.add_argument("--mode", choices=["auto", "standalone_method", "full_class", "source_file", "csproj", "sln"], default="auto")
     p_det.add_argument("--code", default=None, help="Inline C# method or class snippet to analyze")
     p_det.add_argument("--stdin", action="store_true", help="Read C# source snippet from stdin")
@@ -405,6 +543,40 @@ def build_parser() -> argparse.ArgumentParser:
     p_v7ex.add_argument("--dataset-version", default="v7.0.0")
     p_v7ex.add_argument("--real-world-dataset-version", default="real_world_eval_v7.0.0")
     p_v7ex.set_defaults(func=_cmd_run_v7_experiments)
+
+    sub.add_parser("build-v8-dataset", help="Build evidence-verified v8.0.0 and frozen_eval_v8.0.0 datasets").set_defaults(func=_cmd_build_v8_dataset)
+
+    p_v8ex = sub.add_parser("run-v8-experiments", help="Run precision-oriented v8 ML experiments and frozen evaluation")
+    p_v8ex.add_argument("--dataset-version", default="v8.0.0")
+    p_v8ex.add_argument("--frozen-dataset-version", default="frozen_eval_v8.0.0")
+    p_v8ex.set_defaults(func=_cmd_run_v8_experiments)
+
+    p_eme = sub.add_parser("export-manual-eval", help="Export professor-ready manual academic evaluation pack")
+    p_eme.add_argument("--model", default=None)
+    p_eme.add_argument("--dataset-version", default=None)
+    p_eme.add_argument("--split", default="all")
+    p_eme.add_argument("--max-clean-sample", type=int, default=25)
+    p_eme.add_argument("--output-dir", default=None)
+    p_eme.add_argument("--no-persist", action="store_true")
+    p_eme.set_defaults(func=_cmd_export_manual_eval)
+
+    p_sme = sub.add_parser("score-manual-eval", help="Score professor-reviewed manual evaluation CSV/JSON")
+    p_sme.add_argument("--input", required=True, help="Path to reviewed CSV or JSON file")
+    p_sme.add_argument("--target-precision", type=float, default=0.75)
+    p_sme.add_argument("--no-persist", action="store_true")
+    p_sme.set_defaults(func=_cmd_score_manual_eval)
+
+    p_ea = sub.add_parser("export-annotations", help="Export dataset samples for human label verification")
+    p_ea.add_argument("--dataset-version", default="v8.0.0")
+    p_ea.add_argument("--split", default=None)
+    p_ea.add_argument("--limit", type=int, default=100)
+    p_ea.add_argument("--output-dir", default=None)
+    p_ea.set_defaults(func=_cmd_export_annotations)
+
+    p_ia = sub.add_parser("import-annotations", help="Import human-reviewed dataset annotations into SQLite")
+    p_ia.add_argument("--input", required=True)
+    p_ia.add_argument("--reviewer", default=None)
+    p_ia.set_defaults(func=_cmd_import_annotations)
 
     return parser
 

@@ -1,0 +1,122 @@
+# Session: 2026-12-07
+
+**Started:** ~11:50 (+02:00)  
+**Last Updated:** 17:21 (+02:00)  
+**Project:** `/Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_ComputationalIntelligenceSoftwareEngineering/CISE_Project2` (`CISE_Project2`)  
+**Topic:** `v7.0.0` Semantic-Aware Hybrid System Implementation & Read-Only Diagnostic Audit / `v8` Research Direction
+
+---
+
+## What We Are Building
+
+This session completed two connected milestones for **CISE Project 2** (Machine Learning & Hybrid Roslyn C# Source-Code Bug Detection System):
+
+1. **Upgraded `v6.0.0` to `v7.0.0` (`Semantic-Aware Hybrid C# Bug Detection System`):** Upgraded `2_SourceCode/RoslynPreprocessor/` to `Microsoft.CodeAnalysis.* 4.14.0` + `Microsoft.Build.Locator 1.9.1` on `.NET 9.0.321` SDK to support 5 input modes (`standalone_method`, `full_class`, `source_file`/`.cs`, `.csproj`, and `.sln`), bundled `.NET` `NetAnalyzers`, `26` `sem_*` CFG/nullable/ownership features, class-level field/resource lifecycle analysis, defect-category specialists (`DefectSpecialistSuite`), an explicit hybrid policy, strict binary `BUG` / `CLEAN` outputs (`100%` coverage, zero `UNCERTAIN`, explicit `ANALYSIS_ERROR` on syntax failure), additive SQLite migration `003_v7_semantic_hybrid.sql`, audited `v7.0.0` + isolated `real_world_eval_v7.0.0` datasets, controlled `V7_E0`–`V7_E10` experiments, CLI/GUI support, and full documentation updates.
+2. **Performed a Strictly Read-Only `v7.0.0` Diagnostic Audit & Defined Next Research Direction (`v8` Proposal — Not Implemented):** After `v7.0.0` (`v7_lo_N_20261207_124708`) fell short of the `>= 75%` Precision (`48.53%`) and `>= 75%` Accuracy (`52.69%`) targets on the frozen unseen `real_world_eval_v7.0.0` holdout, we built a read-only diagnostic module (`2_SourceCode/bug_detector/diagnostics/v7_audit.py`), unit/parity tests, and a complete diagnostic report (`5_Documentation/05_Evaluation/V7_DIAGNOSTIC_AUDIT_AND_RESEARCH_DIRECTION.md`) diagnosing the exact causes of poor generalization and specifying a narrow, defensible `v8.0.0` research scope.
+
+All `v5.0.0`, `v6.0.0`, and `v7.0.0` datasets, trained models, SQLite records, evaluation manifests, and `4_AppBuild/Config/active_config.json` remain preserved and immutable.
+
+---
+
+## What WORKED (with evidence)
+
+- **Roslyn `4.14.0` + `MSBuildLocator 1.9.1` + `.NET 9.0.321` `NetAnalyzers` Release build:**
+  - Confirmed by: `dotnet build 2_SourceCode/RoslynPreprocessor/RoslynPreprocessor.csproj -c Release` exited `0` (`Build succeeded. 0 Warning(s), 0 Error(s)`).
+- **MSBuild Solution & Project Semantic Resolution (`5_Documentation` / `3_TestResults/v7/msbuild_semantic_benchmark_v7.json`):**
+  - Confirmed by: `SampleSolution.sln` achieved `msbuild_full_semantic` with `unresolved_symbol_ratio = 0.0`, `project_references_resolved = true`, `net_analyzers_available = true`, and deterministic detections (`GetCustomerCodeUnsafe` -> `CS_NULLABLE_FLOW_DEREF`, `ExportReceiptUnsafe` -> `CS_LOCAL_RESOURCE_LEAK`); across 6 benchmark targets (`SampleSolution` + 5 real `.csproj` repos), `5/6` loaded via `MSBuildWorkspace` and `6/6` ran `NetAnalyzers`.
+- **Forensic Fix & Audited `v7.0.0` + Isolated `real_world_eval_v7.0.0` Corpus Construction:**
+  - Confirmed by: `v7.0.0` (`4,540` methods: `1,792` `BUG`, `2,748` `CLEAN`, `323` repos, `16,921` exclusions, SHA-256 `f93a7104072d496f...`) and `real_world_eval_v7.0.0` (`520` methods: `238` `BUG`, `282` `CLEAN`, `16` active of `25` frozen repos, `2,472` exclusions, SHA-256 `208869fc2c4b8e9a...`) verified with `0` repo/lowercase-repo/`source_hash` overlap against each other and `real_world_eval_v6.0.0`.
+- **Steady `inferredbugs_post_fix` FPR Reduction & `InferredBugs` `RESOURCE_LEAK` Signal:**
+  - Confirmed by: `evaluation_summary_v7.json` shows `independent_test` `inferredbugs_post_fix` FPR dropped from `77.92%` (`v5.0.0`) and `60.32%` (`v6.0.0`) to **`39.66%`** (`23/58`); diagnostic near-twin audit (`v7_audit.py`) measured **`82.1%` pairwise ranking** (`mean Δp = +0.1711`, **`12 BUG->CLEAN` vs `0 CLEAN->BUG`**) on `independent_test` `InferredBugs` `RESOURCE_LEAK` (`n = 28` pairs).
+- **CLI `-W default` Across All 5 Analysis Modes + Syntax Guard:**
+  - Confirmed by: `PYTHONPATH=2_SourceCode .venv/bin/python -W default -m bug_detector detect ... --json --no-persist` exited `0` (`STDERR_LEN=0`) across `standalone_method`, `full_class`, `source_file`, `.csproj`, `.sln`, and `malformed_syntax.cs` (`ANALYSIS_ERROR`).
+- **Read-Only Diagnostic Audit Parity & Immutability (`v7_audit.py` + `test_v7_diagnostic_audit.py`):**
+  - Confirmed by: `PYTHONPATH=2_SourceCode .venv/bin/python -W default -m bug_detector.diagnostics.v7_audit` exited `0` with **zero warnings** after switching `diagnostics/__init__.py` to PEP 562 `__getattr__`, matching `real_world_evaluation_v7.json` identically (`TN = 142`, `FP = 140`, `FN = 106`, `TP = 132`, Precision `48.53%`, Accuracy `52.69%`, Recall `55.46%`, `0` hybrid rule overrides) with unchanged `active_config.json` SHA-256, `manifest.json` SHA-256, and SQLite row counts.
+- **Full Automated Test Suite:**
+  - Confirmed by: `.venv/bin/pytest 2_SourceCode/Tests/ -v` exited `0` with **`36 passed in 48.17s`** (`0` failures, `0` skipped — `32` `v5`/`v6`/`v7` tests + `4` new diagnostic audit tests).
+
+---
+
+## What Did NOT Work (and why)
+
+- **Achieving `>= 75%` Precision and `>= 75%` Accuracy on Frozen Unseen `real_world_eval_v7.0.0` (`520` methods, `16` active repos):**
+  - Measured: Precision **`48.53%`** (`95% CI [42.47%, 54.55%]`), Accuracy **`52.69%`** (`95% CI [48.27%, 57.31%]`), Recall `55.46%`, F1 `51.76%`, FPR `49.65%`, ROC-AUC `0.5370`, PR-AUC `0.4946`.
+  - Five confirmed root causes identified by the diagnostic audit (`V7_DIAGNOSTIC_AUDIT_AND_RESEARCH_DIRECTION.md`):
+    1. **Near-Twin Collapse (`RC1`):** `91.54%` (`476/520`) of `rw7` and `88.12%` (`786/892`) of `independent_test` are pre/post-fix pairs differing by median `5–6` lines (`median 732-dim cosine 0.9759–0.9836`). The model assigned identical verdicts to **`86.13%`** (`205/238`: `113 BUG->BUG`, `92 CLEAN->CLEAN`, `mean Δp = +0.0071`) of `rw7` pairs and **`92.54%`** (`310/335`) of `independent_test` GitHub pairs.
+    2. **Commit-Level & Diff-Regex Label Noise (`RC2`):** `86.77%` (`1,555/1,792`) of `v7.0.0` and `100%` (`238/238`) of `rw7` `BUG` labels are commit-inferred; `0%` of `post_fix` methods are independently verified `CLEAN`; `46.2%` of `rw7` & `37.8%` of `v7` GitHub `BUG`s come from multi-method commits; `25.2%` of `rw7` & `14.3%` of `v7` `BUG`s are UI/XAML/Form/Window files; `19.2%` `NULL` (bare `null`), `38.9%` `ASYNC` (edited existing `await`), and `72.7%` `RESOURCE_LEAK` (re-indented/unchanged `using`) on `rw7` fail strict code-diff checks. Manual audit of `18` `rw7` pairs found **`8/18` (`44.4%`)** non-defects/mislabeled features, **`9/18` (`50.0%`)** requiring external spec/caller context, and only **`1/18` (`5.6%`)** cleanly method-local (`ParseParametersIntoTask`).
+    3. **MSBuild & Semantic Starvation (`RC3`):** `100%` of `v7.0.0` (`4,540`) and `rw7` (`520`) dataset methods were extracted in `bcl_semantic_file` mode (`0` via MSBuild), so `79.7%` (`v7`) / `75.8%` (`rw7`) have unresolved `IErrorTypeSymbol` types and `sem_ca2000_count`/`sem_ca2213_count`/`sem_cs4014_unawaited_count` are `0` on `100%` of samples. On `rw7`, FPR climbed monotonically from **`36.51%`** (`unresolved = 0.0`) to **`66.07%`** (`unresolved >= 0.50`).
+    4. **Source-Origin Shortcuts & Inactive Hybrid Rule (`RC4`):** On `rw7`, `github_post_fix` (`mean_p = 0.4944`, `53.36%` `BUG`) tracks `github_bugfix_commit` (`0.5016`, `55.46%`) rather than `verified_hard_negative` (`0.4242`, `28.57%`). Active champion `v7_lo_N_20261207_124708` actually runs with `calibration_method = "none"`, `defect_specialists = None`, and `CS_DEREF_IN_NULL_BRANCH` firing **`0` times** across all `1,675` test/eval samples; L2 TF-IDF amplification + 4 constant `1.0` `cfg`/`dfg` flags caused 4-line `Cursor() { Line = 1; }` to score `p(BUG) = 0.7625`.
+    5. **Specialist Topic-Detection Illusion (`RC5`):** On `dev` OOF, `ExtraTrees` specialists beat the generalist against `ALL CLEAN` (`ASYNC` `0.8312`, `RESOURCE_LEAK` `0.7447`), **but scored `< 0.50` ROC-AUC (`0.4812–0.4932`) against pair-matched post-fix twins** on 5 of 6 categories (`RESOURCE_LEAK` was the sole exception).
+- **Pitfalls Encountered & Resolved During Development:**
+  - `ProjectSolutionLoader.cs` initially matched `TestPathRegex` against full filesystem paths, accidentally skipping solutions placed inside `2_SourceCode/Tests/fixtures/...`; fixed by matching project names (`IsTestProject`) and relative paths (`Path.GetRelativePath(projDir, docPath)`).
+  - Running `python -W default -m bug_detector.diagnostics.v7_audit` emitted `RuntimeWarning` when `diagnostics/__init__.py` eagerly imported `v7_audit`; resolved via PEP 562 `__getattr__` lazy exports.
+  - Root/summary docs initially misstated `v7_lo_N_20261207_124708` used `"isotonic"` calibration; verified `active_config.json` & `manifest.json` use `"none"` and corrected `VERSION_SUMMARY.md` (historical `v7` artifacts untouched).
+
+---
+
+## What Has NOT Been Tried Yet
+
+- **`v8.0.0` Scope (Proposed in Diagnostic Report — Explicitly NOT Implemented Yet):**
+  - Narrow classification strictly to **`RESOURCE_LEAK`** and **`NULL_DEREFERENCE`**.
+  - Anchor predictions to **diagnostic spans** (`start_line..end_line`, variable symbol, `rule_id`) rolled up cleanly to method/class verdicts, using Roslyn/`NetAnalyzers` (`CA2000`, `CA2213`, `CS8602`, extending `FirstOrDefault` nullability rules) paired with an ML false-positive filter trained on adjudicated findings rather than raw commit bags-of-tokens.
+  - Replace regex diff heuristics with **Roslyn AST/symbol diff verification** + **dual-rubric manual adjudication** across `~300–600` instances in **`>= 20` restored cross-platform `.NET 6/8/9` MSBuild solutions** (`msbuild_full_semantic`, `unresolved_symbol_ratio <= 0.15`), ablating `NetAnalyzers` alone vs. Roslyn rules vs. Roslyn + ML FP-filter.
+  - Optional secondary experiment: contrastive AST-delta pairwise learning strictly on AST-verified method-local leak/null pairs.
+
+---
+
+## Current State of Files
+
+| File | Status | Notes |
+| --- | --- | --- |
+| `2_SourceCode/RoslynPreprocessor/*` (`NetAnalyzerRunner.cs`, `SemanticExtractor.cs`, `ClassAnalyzer.cs`, `ProjectSolutionLoader.cs`, updated extractors/models) | PASS: Complete | Upgraded to Roslyn `4.14.0` + `MSBuildLocator 1.9.1`, `.NET 9.0.321` Release `0` warnings/errors |
+| `2_SourceCode/bug_detector/{config,preprocessing,features,collection,db,ml,explainability,cli.py}` & `2_SourceCode/gui/*` | PASS: Complete | Full 5-mode pipeline, SQLite `003` migration, Section 9 binary contract, frozen `v7` champion `v7_lo_N_20261207_124708` |
+| `2_SourceCode/bug_detector/diagnostics/{__init__,v7_audit}.py` | PASS: Complete | Strictly read-only diagnostic audit CLI/module (`0` warnings with `-W default`, exact `rw7` parity) |
+| `2_SourceCode/Tests/test_v7_semantic_hybrid.py` & `2_SourceCode/Tests/fixtures/v7/*` | PASS: Complete | 7 end-to-end `v7` semantic/MSBuild/hybrid/isolation tests passing |
+| `2_SourceCode/Tests/test_v7_diagnostic_audit.py` | PASS: Complete | 4 read-only diagnostic unit & immutability tests passing (`1.98s`) |
+| `5_Documentation/05_Evaluation/V7_DIAGNOSTIC_AUDIT_AND_RESEARCH_DIRECTION.md` | PASS: Complete | Full 9-section diagnostic report, 25-pair manual diff audit, 6-alternative comparison, `v8` scope & validation protocol |
+| `VERSION_SUMMARY.md`, `README.md`, `SUMMARY_DOC.md`, `FINAL_IMPLEMENTATION_REPORT.md`, & `5_Documentation/*` | PASS: Complete | Updated for `v7.0.0` (with `VERSION_SUMMARY.md` updated to fix `"none"` calibration & link diagnostic report) |
+| `1_Database/Datasets/{v5,v6,v7}/*`, `3_TestResults/{v5,v6,v7}/*`, `4_AppBuild/Models/{v5,v6,v7}/*`, `4_AppBuild/Config/active_config.json`, `1_Database/SQLite/bug_detector_v5.db` | PASS: Immutable | All `v5`, `v6`, and `v7` artifacts preserved untouched after diagnostic audit |
+| `7_AgentSession/2026-12-07-cise2-v7-semantic-audit-session.tmp` | PASS: Complete | This saved session handoff file |
+
+---
+
+## Decisions Made
+
+- **Preserve `v5`, `v6`, and `v7` Artifacts Immutably:** Treat all frozen datasets (`v5.0.0`, `v6.0.0`, `real_world_eval_v6.0.0`, `v7.0.0`, `real_world_eval_v7.0.0`), trained models, `active_config.json`, and `3_TestResults/` as read-only baselines; do not tune `v7` thresholds or start `v8` coding yet.
+- **No Unfounded `75%` Guarantees:** Report measured `v7.0.0` unseen performance (`48.53%` Precision / `52.69%` Accuracy) honestly and avoid claiming `>= 75%` for any proposed `v8` alternative without empirical evidence.
+- **Pivot Away from General Commit-Inferred Method Classification:** Recommend scoping `v8` strictly to **MSBuild-compiled `.NET` solutions**, **2 verifiable structural defect categories (`RESOURCE_LEAK`, `NULL_DEREFERENCE`)**, **span-anchored Roslyn/`NetAnalyzers` findings + ML FP-filter**, and **manual adjudication + AST-diff verification**.
+- **Environment Discipline:** Exclusively use project-local `.venv` (Python `3.13.16`) and `.NET 9.0.321` SDK; zero Git commands executed on the workspace.
+
+---
+
+## Blockers & Open Questions
+
+- **Windows-Only Frameworks on macOS (`WPF`/`WinForms`/`net48`):** External MSBuild benchmark showed `1/6` falling back to XML partial semantic and `12.6%–23.0%` unresolved symbols without Windows SDKs / NuGet restore; `v8` benchmark selection must target cross-platform `.NET 6/8/9` restorable repositories.
+- **Missing Verbatim Commit Messages in SQLite (`dataset_samples`):** Only commit URLs are stored in `bug_fix_reference`; auditing original commit subjects requires reading local `.git` mirrors (`1_Database/Repositories/`).
+- **Hypotheses Remaining for `v8` (`H1`, `H2`):** Exact false-label rate in multi-method commits (`37.8%` `v7.0.0`) and exact precision gain of ML FP-filtering over raw `CA2000`/`CA2213`/`CS8602` on compilable solutions remain to be measured empirically.
+
+---
+
+## Exact Next Step
+
+When resuming to start **`v8.0.0`**:
+1. Inspect local mirrors in `1_Database/Repositories/` excluding all repositories present in `v5.0.0`, `v6.0.0`, `real_world_eval_v6.0.0`, and `real_world_eval_v7.0.0` (or curate restorable cross-platform `.NET 6/8/9` repositories), run `dotnet restore` + `RoslynPreprocessor` `csproj`/`sln` health checks, and freeze a candidate manifest of `>= 20` MSBuild-compilable repositories with `unresolved_symbol_ratio <= 0.15` and active `NetAnalyzers` (`CA2000`, `CA2213`, `CS8602`).
+2. Before modifying or training any `v8` model, implement the dual-rubric manual adjudication schema and Roslyn AST-diff verifier scoped exclusively to `RESOURCE_LEAK` and `NULL_DEREFERENCE` as specified in Sections 7–8 of `5_Documentation/05_Evaluation/V7_DIAGNOSTIC_AUDIT_AND_RESEARCH_DIRECTION.md`.
+
+---
+
+## Environment & Setup Notes
+
+```bash
+# Build .NET 9.0 Roslyn Preprocessor (Release)
+dotnet build 2_SourceCode/RoslynPreprocessor/RoslynPreprocessor.csproj -c Release
+
+# Initialize / verify additive SQLite migrations (001-003)
+PYTHONPATH=2_SourceCode .venv/bin/python -W default -m bug_detector init-db
+
+# Re-run read-only v7 diagnostic audit (adds --include-dev-cv for dev OOF specialist comparison)
+PYTHONPATH=2_SourceCode .venv/bin/python -W default -m bug_detector.diagnostics.v7_audit
+
+# Run full automated test suite (currently 36 passed)
+.venv/bin/pytest 2_SourceCode/Tests/ -v
+```
