@@ -1,0 +1,587 @@
+sample_id,outcome,source,repository,commit_id,file_path,sample_type,bug_category,label_confidence,char_length,syntax_valid,actual_label,predicted_label,bugged_probability,confidence,threshold,license,code
+inferredbugs::couchbase-net-client::13::method::bugged,TP,inferredbugs,couchbase-net-client,ca23efee6041e23c9c82467f276d7c074e0e3548,Src/Couchbase.Tests/Helpers/ObjectFactory.cs,Method,RESOURCE_LEAK,high,300,True,1,1,0.537578,0.537578,0.519488,MIT,"        internal static IOStrategy CreateIOStrategy(string server)
+        {
+            var connectionPool = new DefaultConnectionPool(new PoolConfiguration(), Server.GetEndPoint(server));
+            var ioStrategy = new SocketAsyncStrategy(connectionPool);
+            return ioStrategy;
+        }"
+inferredbugs::couchbase-net-client::16::method::bugged,TP,inferredbugs,couchbase-net-client,ca23efee6041e23c9c82467f276d7c074e0e3548,Src/Couchbase.Tests/Core/ServerTests.cs,Method,RESOURCE_LEAK,high,401,True,1,1,0.533104,0.533104,0.519488,MIT,"        [TestFixtureSetUp]
+        public void TestFixtureSetup()
+        {
+            var configuration = new ClientConfiguration();
+            var connectionPool = new DefaultConnectionPool(new PoolConfiguration(), Server.GetEndPoint(Address));
+            var ioStrategy = new SocketAsyncStrategy(connectionPool);
+            _server = new Server(ioStrategy, new Node(), configuration);
+        }"
+inferredbugs::couchbase-net-client::12::method::bugged,TP,inferredbugs,couchbase-net-client,ca23efee6041e23c9c82467f276d7c074e0e3548,Src/Couchbase.Tests/Helpers/ObjectFactory.cs,Method,RESOURCE_LEAK,high,382,True,1,1,0.532801,0.532801,0.519488,MIT,"        internal static IOStrategy CreateIOStrategy(Node node)
+        {
+            var server = node.Hostname.Replace(""8091"", node.Ports.Direct.ToString());
+            var connectionPool = new DefaultConnectionPool(new PoolConfiguration(), Server.GetEndPoint(server));
+            var ioStrategy = new SocketAsyncStrategy(connectionPool);
+            return ioStrategy;
+        }"
+inferredbugs::couchbase-net-client::8::method::bugged,TP,inferredbugs,couchbase-net-client,227bc4b05cd03bdc9fda4b17df7c4e45ae4d8fe1,Src/Couchbase.Tests/Helpers/ObjectFactory.cs,Method,RESOURCE_LEAK,high,306,True,1,1,0.532053,0.532053,0.519488,MIT,"        internal static IOStrategy CreateIOStrategy(string server)
+        {
+            var connectionPool = new DefaultConnectionPool(new PoolConfiguration(), Server.GetEndPoint(server));
+            var ioStrategy = new AwaitableIOStrategy(connectionPool, null);
+            return ioStrategy;
+        }"
+inferredbugs::couchbase-net-client::7::method::bugged,TP,inferredbugs,couchbase-net-client,227bc4b05cd03bdc9fda4b17df7c4e45ae4d8fe1,Src/Couchbase.Tests/Helpers/ObjectFactory.cs,Method,RESOURCE_LEAK,high,388,True,1,1,0.529893,0.529893,0.519488,MIT,"        internal static IOStrategy CreateIOStrategy(Node node)
+        {
+            var server = node.Hostname.Replace(""8091"", node.Ports.Direct.ToString());
+            var connectionPool = new DefaultConnectionPool(new PoolConfiguration(), Server.GetEndPoint(server));
+            var ioStrategy = new AwaitableIOStrategy(connectionPool, null);
+            return ioStrategy;
+        }"
+inferredbugs::HarmonyX::1::method::bugged,TP,inferredbugs,HarmonyX,c40f67e9b56faa1751159bbdd503cdcdcba14eb1,Harmony/Patch.cs,Method,RESOURCE_LEAK,high,235,True,1,1,0.528875,0.528875,0.519488,MIT,"  public static byte[] Serialize(this PatchInfo patchInfo)
+		{
+			var streamMemory = new MemoryStream();
+			var formatter = new BinaryFormatter();
+			formatter.Serialize(streamMemory, patchInfo);
+			return streamMemory.GetBuffer();
+		}"
+inferredbugs::Nustache::2::method::bugged,TP,inferredbugs,Nustache,466b6e097b11d809cbc62f9ae9e8bda30bb4fad4,Nustache.Mvc3/NustacheView.cs,Method,RESOURCE_LEAK,high,385,True,1,1,0.528875,0.528875,0.519488,MIT,"        private Template GetTemplate(string path)
+        {
+            // TODO: Add caching?
+            var templatePath = _controllerContext.HttpContext.Server.MapPath(path);
+            var templateSource = File.ReadAllText(templatePath);
+            var template = new Template();
+            template.Load(new StringReader(templateSource));
+            return template;
+        }"
+inferredbugs::Neo4jClient::15::method::bugged,TP,inferredbugs,Neo4jClient,0bea690328e37612ac15c68b19ba525cfc78ec5a,Test/GraphClientTests/RootNodeTests.cs,Method,RESOURCE_LEAK,high,314,True,1,1,0.527936,0.527936,0.519488,MIT,"        [Test]
+        public void RootNodeShouldHaveReferenceBackToClient()
+        {
+            var client = new GraphClient(new Uri(baseUri), httpFactory);
+            client.Connect();
+            var rootNode = client.RootNode;
+            Assert.AreEqual(client, ((IGremlinQuery)rootNode).Client);
+        }"
+inferredbugs::Neo4jClient::14::method::bugged,TP,inferredbugs,Neo4jClient,0bea690328e37612ac15c68b19ba525cfc78ec5a,Test/GraphClientTests/RootNodeTests.cs,Method,RESOURCE_LEAK,high,400,True,1,1,0.527537,0.527537,0.519488,MIT,"        [Test]
+        public void RootNodeShouldSupportGremlinQueries()
+        {
+
+            var client = new GraphClient(new Uri(baseUri), httpFactory);
+            client.Connect();
+            var rootNode = client.RootNode;
+            Assert.AreEqual(""g.v(p0)"", ((IGremlinQuery)rootNode).QueryText);
+            Assert.AreEqual(123, ((IGremlinQuery)rootNode).QueryParameters[""p0""]);
+        }"
+inferredbugs::DotnetCrawler::1::method::bugged,TP,inferredbugs,DotnetCrawler,a57d5c1194c83cfc8860765afc48435c46dd770e,DotnetCrawler.Sample/Program.cs,Method,RESOURCE_LEAK,high,726,True,1,1,0.526954,0.526954,0.519488,MIT,"        static void Main(string[] args)
+        {
+            const string CrawleUrl = ""https://www.ebay.com/b/Apple-iPhone/9355/bn_319682"";
+
+            var crawler = new DotnetCrawler<Catalog>()
+                                 .AddRequest(new DotnetCrawlerRequest { Url = CrawleUrl, Regex = @"".*itm/.+"", TimeOut = 5000 })
+                                 .AddDownloader(new DotnetCrawlerDownloader { DownloderType = DotnetCrawlerDownloaderType.FromMemory, DownloadPath = @""C:\DotnetCrawlercrawler\"" })
+                                 .AddProcessor(new DotnetCrawlerProcessor<Catalog> { })
+                                 .AddPipeline(new DotnetCrawlerPipeline<Catalog> { });
+
+            await crawler.Crawle();
+        }"
+inferredbugs::MemBus::2::method::bugged,TP,inferredbugs,MemBus,7483d99c811f61fd64d92dc9a58365c5de73d33b,MemBus/Bus.cs,Method,RESOURCE_LEAK,high,341,True,1,1,0.52695,0.52695,0.519488,MIT,"        public IDisposable Subscribe<M>(Action<M> subscription, ISubscriptionShape customization)
+        {
+            var parms = new StandardServices();
+            parms.Add(subscription);
+            var sub = customization.ConstructSubscription<M>(parms);
+            resolvers.Add(sub);
+            return sub.GetDisposer();
+        }"
+inferredbugs::Nustache::1::method::bugged,TP,inferredbugs,Nustache,5d87b0852dca78ebecdb1dd62d4e3c3f6c527f22,Nustache.Mvc3/NustacheView.cs,Method,RESOURCE_LEAK,high,443,True,1,1,0.526717,0.526717,0.519488,MIT,"        public void Render(ViewContext viewContext, TextWriter writer)
+        {
+            var templatePath = _controllerContext.HttpContext.Server.MapPath(_viewPath);
+            var templateSource = File.ReadAllText(templatePath);
+            var template = new Template();
+            template.Load(new StringReader(templateSource));
+            template.Render(viewContext.ViewData.Model ?? viewContext.ViewData, writer, null);
+        }"
+inferredbugs::ecsrx::5::method::bugged,TP,inferredbugs,ecsrx,055e8b8e47b208ad442f7e9039bdf68e1143852e,src/EcsRx.Tests/Framework/SanityTests.cs,Method,RESOURCE_LEAK,high,914,True,1,1,0.52627,0.52627,0.519488,MIT,"        private SystemExecutor CreateExecutor(IEntityCollectionManager entityCollectionManager)
+        {
+            var reactsToEntityHandler = new ReactToEntitySystemHandler(entityCollectionManager);
+            var reactsToGroupHandler = new ReactToGroupSystemHandler(entityCollectionManager);
+            var reactsToDataHandler = new ReactToDataSystemHandler(entityCollectionManager);
+            var manualSystemHandler = new ManualSystemHandler(entityCollectionManager);
+            var setupHandler = new SetupSystemHandler(entityCollectionManager);
+
+            var conventionalSystems = new List<IConventionalSystemHandler>
+            {
+                setupHandler,
+                reactsToEntityHandler,
+                reactsToGroupHandler,
+                reactsToDataHandler,
+                manualSystemHandler
+            };
+
+            return new SystemExecutor(conventionalSystems);
+        }"
+inferredbugs::Neo4jClient::18::method::bugged,TP,inferredbugs,Neo4jClient,78156a7ec73c1bfc50ca541a9209620bc9934a0b,Test/GraphClientTests/CreateRelationshipTests.cs,Method,RESOURCE_LEAK,high,2262,True,1,1,0.526193,0.526193,0.519488,MIT,"        [Test]
+        public void ShouldReturnAttachedRelationshipReference()
+        {
+            var testRelationship = new TestRelationship(81);
+
+            var httpFactory = MockHttpFactory.Generate(""http://foo/db/data"", new Dictionary<IRestRequest, IHttpResponse>
+            {
+                {
+                    new RestRequest { Resource = """", Method = Method.GET },
+                    MockResponse.NeoRoot()
+                },
+                {
+                    new RestRequest {
+                        Resource = ""/node/81/relationships"",
+                        Method = Method.POST,
+                        RequestFormat = DataFormat.Json
+                    }.AddBody(new RelationshipTemplate
+                    {
+                        To = ""http://foo/db/data/node/81"",
+                        Type = testRelationship.RelationshipTypeKey
+                    }),
+                    new NeoHttpResponse {
+                        StatusCode = HttpStatusCode.Created,
+                        ContentType = ""application/json"",
+                        TestContent = @""{
+                                      'extensions' : {
+                                      },
+                                      'start' : 'http://foo/db/data/node/81',
+                                      'property' : 'http://foo/db/data/relationship/38/properties/{key}',
+                                      'self' : 'http://foo/db/data/relationship/38',
+                                      'properties' : 'http://foo/db/data/relationship/38/properties',
+                                      'type' : 'TEST_RELATIONSHIP',
+                                      'end' : 'http://foo/db/data/node/80',
+                                      'data' : {
+                                      }
+                                    }"".Replace('\'', '\""')
+                    }
+                }
+            });
+
+            var graphClient = new GraphClient(new Uri(""http://foo/db/data""), httpFactory);
+            graphClient.Connect();
+
+            var relationshipReference = graphClient.CreateRelationship(new NodeReference<TestNode>(81), testRelationship);
+
+            Assert.AreEqual(graphClient, ((IAttachedReference)relationshipReference).Client);
+        }"
+inferredbugs::dotnet-stellar-sdk::3::method::bugged,TP,inferredbugs,dotnet-stellar-sdk,3e1e4e70f6784944a13847e7d430c674bbf68d8f,stellar-dotnetcore-sdk/Operation.cs,Method,RESOURCE_LEAK,high,346,True,1,1,0.525502,0.525502,0.519488,MIT,"        public String ToXdrBase64()
+        {
+            xdr.Operation operation = this.ToXdr();
+            var memoryStream = new MemoryStream();
+            var writer = new xdr.XdrDataOutputStream(memoryStream);
+            xdr.Operation.Encode(writer, operation);
+            return Convert.ToBase64String(memoryStream.ToArray());
+        }"
+inferredbugs::Neo4jClient::1::method::bugged,TP,inferredbugs,Neo4jClient,d8a80000184518e3cd532c8678b15a3c8e89df27,Test/Class1.cs,Method,RESOURCE_LEAK,high,1630,True,1,1,0.523993,0.523993,0.519488,MIT,"        void Foo()
+        {
+            IGraphClient client = new GraphClient(new Uri(""""));
+
+            var readify = client.Create(
+                new Organisation {Name = ""Readify""});
+
+            // Can create a node from a POCO
+            var erik = client.Create(
+                new User { FirstName = ""Erik"", LastName = ""Natoli"", DateOfBirth = new DateTime(1988, 1, 1) });
+
+            // Can create a node with outgoing relationships
+            var sofia = client.Create(
+                new User { FirstName = ""Sofia"", LastName = ""Brighton"", DateOfBirth = new DateTime(1969, 6, 25) },
+                new HasMet(erik, new HasMet.Payload {DateMet = DateTime.UtcNow}),
+                new BelongsTo(readify));
+
+            // Can create a node with incoming relationships
+            client.Create(
+                new SecurityGroup {Name = ""Administrators""},
+                new BelongsTo(erik));
+
+            // Can create a node with incoming and outgoing relationships
+            client.Create(
+                new SecurityGroup { Name = ""Power Users"" },
+                new BelongsTo(erik),
+                new BelongsTo(readify));
+
+            // Can create outgoing relationships
+            client.CreateRelationships(
+                erik,
+                new BelongsTo(readify));
+
+            // Can create incoming relationships
+            client.CreateRelationships(
+                readify,
+                new BelongsTo(sofia));
+
+            // Can create self-referencing relationships
+            client.CreateRelationships(
+                readify,
+                new BelongsTo(readify));
+        }"
+inferredbugs::Neo4jClient::1::class::bugged,TP,inferredbugs,Neo4jClient,d8a80000184518e3cd532c8678b15a3c8e89df27,Test/Class1.cs,Class,RESOURCE_LEAK,high,1655,True,1,1,0.523614,0.523614,0.519488,MIT,"class Class1
+    {
+        void Foo()
+        {
+            IGraphClient client = new GraphClient(new Uri(""""));
+
+            var readify = client.Create(
+                new Organisation {Name = ""Readify""});
+
+            // Can create a node from a POCO
+            var erik = client.Create(
+                new User { FirstName = ""Erik"", LastName = ""Natoli"", DateOfBirth = new DateTime(1988, 1, 1) });
+
+            // Can create a node with outgoing relationships
+            var sofia = client.Create(
+                new User { FirstName = ""Sofia"", LastName = ""Brighton"", DateOfBirth = new DateTime(1969, 6, 25) },
+                new HasMet(erik, new HasMet.Payload {DateMet = DateTime.UtcNow}),
+                new BelongsTo(readify));
+
+            // Can create a node with incoming relationships
+            client.Create(
+                new SecurityGroup {Name = ""Administrators""},
+                new BelongsTo(erik));
+
+            // Can create a node with incoming and outgoing relationships
+            client.Create(
+                new SecurityGroup { Name = ""Power Users"" },
+                new BelongsTo(erik),
+                new BelongsTo(readify));
+
+            // Can create outgoing relationships
+            client.CreateRelationships(
+                erik,
+                new BelongsTo(readify));
+
+            // Can create incoming relationships
+            client.CreateRelationships(
+                readify,
+                new BelongsTo(sofia));
+
+            // Can create self-referencing relationships
+            client.CreateRelationships(
+                readify,
+                new BelongsTo(readify));
+        }
+    }"
+inferredbugs::python-language-server::7::method::bugged,TP,inferredbugs,python-language-server,e86edf11b2ede90696ab5ff1713114e546ca67d7,src/Parsing/Test/TokenizerTest.cs,Method,RESOURCE_LEAK,high,398,True,1,1,0.52345,0.52345,0.519488,MIT,"        private Tokenizer MakeTokenizer(PythonLanguageVersion version, TokenizerOptions optionSet, string text,
+            SourceLocation? initialSourceLocation = null) {
+            var tokenizer = new Tokenizer(version, options: optionSet);
+
+            tokenizer.Initialize(null, new StringReader(text), initialSourceLocation ?? SourceLocation.MinValue);
+            return tokenizer;
+        }"
+inferredbugs::AtomEventStore::5::method::bugged,TP,inferredbugs,AtomEventStore,7edeba54a8ef98a41967c5eb1d1ae3992832d64d,AtomEventStore.UnitTests/Demo/AcyclicVisitor/Stories.cs,Method,RESOURCE_LEAK,high,1610,True,1,1,0.523444,0.523444,0.519488,MIT,"        [Fact]
+        public void WriteASingleEventSynchronously()
+        {
+            var eventStreamId =
+                new Guid(""A0E50259-7345-48F9-84B4-BEEB5CEC662C"");
+            var storage = new AtomEventsInMemory();
+            var pageSize = 25;
+            var serializer =
+                new DataContractContentSerializer(
+                    new TypeResolutionTable(
+                        new TypeResolutionEntry(
+                            ""urn:grean:samples:user-on-boarding"",
+                            ""user-created"",
+                            typeof(UserCreated)),
+                        new TypeResolutionEntry(
+                            ""urn:grean:samples:user-on-boarding"",
+                            ""email-verified"",
+                            typeof(EmailVerified)),
+                        new TypeResolutionEntry(
+                            ""urn:grean:samples:user-on-boarding"",
+                            ""email-changed"",
+                            typeof(EmailChanged))));
+            IObserver<object> obs = new AtomEventObserver<object>(
+                eventStreamId, // a Guid
+                pageSize,      // an Int32
+                storage,       // an IAtomEventStorage object
+                serializer);   // an IContentSerializer object
+
+            var userCreated = new UserCreated
+            {
+                UserId = eventStreamId,
+                UserName = ""ploeh"",
+                Password = ""12345"",
+                Email = ""ploeh@fnaah.com""
+            };
+            obs.OnNext(userCreated);
+
+            Assert.NotEmpty(storage);
+        }"
+inferredbugs::sendgrid-csharp::3::method::bugged,TP,inferredbugs,sendgrid-csharp,46e54865e6fc8ba011b61e0ed2b4bb46ac443633,SendGrid/SendGridMail/SendGrid.cs,Method,RESOURCE_LEAK,high,190,True,1,1,0.52273,0.52273,0.519488,MIT,"        public void AddAttachment(Stream attachment, ContentType type)
+        {
+            var data = new Attachment(attachment, type);
+            message.Attachments.Add(data);
+        }"
+inferredbugs::Yoakke::1::method::bugged,TP,inferredbugs,Yoakke,d7a60fb28c8c05ff4dd8ce0ded5fbe492809590b,Sources/Examples/Yoakke.X86.Sample/Program.cs,Method,RESOURCE_LEAK,high,370,True,1,1,0.522681,0.522681,0.519488,MIT,"        static void Main(string[] args)
+        {
+            var sw = new StringWriter();
+            var writer = new IntelAssemblyWriter(sw);
+            writer.Write(new Add(
+                Registers.Eax,
+                new Indirect(DataWidth.Dword, new Address(Registers.Ecx, new ScaledIndex(Registers.Edx, 4), 23))));
+            Console.WriteLine(sw);
+        }"
+inferredbugs::Neo4jClient::19::method::bugged,TP,inferredbugs,Neo4jClient,78156a7ec73c1bfc50ca541a9209620bc9934a0b,Test/GraphClientTests/CreateRelationshipTests.cs,Method,RESOURCE_LEAK,high,2388,True,1,1,0.522575,0.522575,0.519488,MIT,"        [Test]
+        public void ShouldReturnRelationshipReference()
+        {
+            var testRelationship = new TestRelationship(81);
+
+            var httpFactory = MockHttpFactory.Generate(""http://foo/db/data"", new Dictionary<IRestRequest, IHttpResponse>
+            {
+                {
+                    new RestRequest { Resource = """", Method = Method.GET },
+                    MockResponse.NeoRoot()
+                },
+                {
+                    new RestRequest {
+                        Resource = ""/node/81/relationships"",
+                        Method = Method.POST,
+                        RequestFormat = DataFormat.Json
+                    }.AddBody(new RelationshipTemplate
+                    {
+                        To = ""http://foo/db/data/node/81"",
+                        Type = testRelationship.RelationshipTypeKey
+                    }),
+                    new NeoHttpResponse {
+                        StatusCode = HttpStatusCode.Created,
+                        ContentType = ""application/json"",
+                        TestContent = @""{
+                                      'extensions' : {
+                                      },
+                                      'start' : 'http://foo/db/data/node/81',
+                                      'property' : 'http://foo/db/data/relationship/38/properties/{key}',
+                                      'self' : 'http://foo/db/data/relationship/38',
+                                      'properties' : 'http://foo/db/data/relationship/38/properties',
+                                      'type' : 'TEST_RELATIONSHIP',
+                                      'end' : 'http://foo/db/data/node/80',
+                                      'data' : {
+                                      }
+                                    }"".Replace('\'', '\""')
+                    }
+                }
+            });
+
+            var graphClient = new GraphClient(new Uri(""http://foo/db/data""), httpFactory);
+            graphClient.Connect();
+
+            var relationshipReference = graphClient.CreateRelationship(new NodeReference<TestNode>(81), testRelationship);
+
+            Assert.IsInstanceOf<RelationshipReference>(relationshipReference);
+            Assert.IsNotInstanceOf<RelationshipReference<object>>(relationshipReference);
+            Assert.AreEqual(38, relationshipReference.Id);
+        }"
+inferredbugs::couchbase-net-client::41::method::bugged,TP,inferredbugs,couchbase-net-client,095a64bb1d36f96dc75da0a897c5505100364459,Src/Couchbase.Tests/N1QL/QueryClientTests.cs,Method,RESOURCE_LEAK,high,558,True,1,1,0.522245,0.522245,0.519488,MIT,"        [Test]
+        public void Test_Query_HelloWorld()
+        {
+            var config = new ClientConfiguration();
+            var client = new QueryClient(new HttpClient(), new JsonDataMapper(config), config);
+            var uri = new Uri(string.Format(""http://{0}:8093/query"", server));
+            const string query = ""SELECT 'Hello World' AS Greeting"";
+
+            var result = client.Query<dynamic>(uri, query);
+            Assert.IsNotNull(result);
+            Assert.AreEqual(""Hello World"", result.Rows.First().Greeting.ToString());
+        }"
+inferredbugs::AtomEventStore::4::method::bugged,TP,inferredbugs,AtomEventStore,7edeba54a8ef98a41967c5eb1d1ae3992832d64d,AtomEventStore.UnitTests/Demo/AcyclicVisitor/Stories.cs,Method,RESOURCE_LEAK,high,1873,True,1,1,0.522235,0.522235,0.519488,MIT,"        [Fact]
+        public void ReadASingleEvent()
+        {
+            var eventStreamId =
+                new Guid(""A0E50259-7345-48F9-84B4-BEEB5CEC662C"");
+            var storage = new AtomEventsInMemory();
+            var pageSize = 25;
+            var serializer =
+                new DataContractContentSerializer(
+                    new TypeResolutionTable(
+                        new TypeResolutionEntry(
+                            ""urn:grean:samples:user-on-boarding"",
+                            ""user-created"",
+                            typeof(UserCreated)),
+                        new TypeResolutionEntry(
+                            ""urn:grean:samples:user-on-boarding"",
+                            ""email-verified"",
+                            typeof(EmailVerified)),
+                        new TypeResolutionEntry(
+                            ""urn:grean:samples:user-on-boarding"",
+                            ""email-changed"",
+                            typeof(EmailChanged))));
+            var obs = new AtomEventObserver<object>(
+                eventStreamId,
+                pageSize,
+                storage,
+                serializer);
+            var userCreated = new UserCreated
+            {
+                UserId = eventStreamId,
+                UserName = ""ploeh"",
+                Password = ""12345"",
+                Email = ""ploeh@fnaah.com""
+            };
+            obs.OnNext(userCreated);
+
+            IEnumerable<object> events = new FifoEvents<object>(
+                eventStreamId, // a Guid
+                storage,       // an IAtomEventStorage object
+                serializer);   // an IContentSerializer object
+            var firstEvent = events.First();
+
+            var uc = Assert.IsAssignableFrom<UserCreated>(firstEvent);
+            Assert.Equal(userCreated, uc, new SemanticComparer<UserCreated>());
+        }"
+inferredbugs::Neo4jClient::17::method::bugged,TP,inferredbugs,Neo4jClient,78156a7ec73c1bfc50ca541a9209620bc9934a0b,Test/GraphClientTests/CreateRelationshipTests.cs,Method,RESOURCE_LEAK,high,944,True,1,1,0.522229,0.522229,0.519488,MIT,"        [Test]
+        [ExpectedException(typeof(NotSupportedException))]
+        public void ShouldThrowNotSupportedExceptionForIncomingRelationship()
+        {
+            var httpFactory = MockHttpFactory.Generate(""http://foo/db/data"", new Dictionary<IRestRequest, IHttpResponse>
+            {
+                {
+                    new RestRequest { Resource = """", Method = Method.GET },
+                    new NeoHttpResponse
+                    {
+                        StatusCode = HttpStatusCode.OK,
+                        ContentType = ""application/json"",
+                        TestContent = rootResponse
+                    }
+                }
+            });
+
+            var client = new GraphClient(new Uri(""http://foo/db/data""), httpFactory);
+            client.Connect();
+            client.CreateRelationship(new NodeReference<TestNode>(5), new TestRelationship(10) { Direction = RelationshipDirection.Incoming });
+        }"
+inferredbugs::couchbase-net-client::19::method::bugged,TP,inferredbugs,couchbase-net-client,95a1dbbdaa201d6661a680706ce1a0f7885c7480,Src/Couchbase/Core/ClusterManager.cs,Method,RESOURCE_LEAK,high,350,True,1,1,0.522116,0.522116,0.519488,MIT,"        private void Initialize()
+        {
+            _configProviders.Add(new CarrierPublicationProvider(_clientConfig, _ioStrategyFactory, _connectionPoolFactory, _saslFactory, _converter));
+            _configProviders.Add(new HttpStreamingProvider(_clientConfig, _ioStrategyFactory, _connectionPoolFactory, _saslFactory, _converter));
+        }"
+inferredbugs::serilog-sinks-async::1::method::bugged,TP,inferredbugs,serilog-sinks-async,67cfc0ee17f4650dbfa024e01e1bef203f494509,src/Serilog.Sinks.Async/LoggerConfigurationAsyncExtensions.cs,Method,RESOURCE_LEAK,high,532,True,1,1,0.521877,0.521877,0.519488,MIT,"        public static LoggerConfiguration Async(
+            this LoggerSinkConfiguration loggerSinkConfiguration,
+            Action<LoggerSinkConfiguration> configure,
+            int bufferSize = 10000)
+        {
+            var sublogger = new LoggerConfiguration();
+            sublogger.MinimumLevel.Is(LevelAlias.Minimum);
+
+            configure(sublogger.WriteTo);
+
+            var wrapper = new BackgroundWorkerSink(sublogger.CreateLogger(), bufferSize);
+
+            return loggerSinkConfiguration.Sink(wrapper);
+        }"
+inferredbugs::azure-cosmos-dotnet-v3::3::method::bugged,TP,inferredbugs,azure-cosmos-dotnet-v3,9ca6337f6a5c890de5efbab98abebd174c39d396,Microsoft.Azure.Cosmos/tests/Microsoft.Azure.Cosmos.Tests/ChangeFeed/ChangeFeedProcessorCoreTests.cs,Method,RESOURCE_LEAK,high,498,True,1,1,0.521401,0.521401,0.519488,MIT,"        private static CosmosClientContext GetMockedClientContext()
+        {
+            Mock<CosmosClientContext> mockContext = new Mock<CosmosClientContext>();
+            mockContext.Setup(x => x.ClientOptions).Returns(MockCosmosUtil.GetDefaultConfiguration());
+            mockContext.Setup(x => x.DocumentClient).Returns(new MockDocumentClient());
+            mockContext.Setup(x => x.CosmosSerializer).Returns(new CosmosJsonSerializerCore());
+            return mockContext.Object;
+        }"
+inferredbugs::TerminalGuiDesigner::8::method::bugged,TP,inferredbugs,TerminalGuiDesigner,b18885dc688d52e680284be86047b2aa4f646a55,src/MyWindow.Designer.cs,Method,RESOURCE_LEAK,high,3361,True,1,1,0.520271,0.520271,0.519488,MIT,"        private void InitializeComponent() {
+            this.tabview1 = new Terminal.Gui.TabView();
+            this.tabview1.Data = ""tabview1"";
+            this.tabview1.Text = """";
+            this.tabview1.Width = 50;
+            this.tabview1.Height = 5;
+            this.tabview1.X = 0;
+            this.tabview1.Y = 0;
+            Terminal.Gui.TabView.Tab tabview1Tab1;
+            tabview1Tab1 = new Terminal.Gui.TabView.Tab();
+            tabview1Tab1.Text = ""Tab1"";
+            tabview1.AddTab(tabview1Tab1, false);
+            Terminal.Gui.TabView.Tab tabview1Tab2;
+            tabview1Tab2 = new Terminal.Gui.TabView.Tab();
+            tabview1Tab2.Text = ""Tab2"";
+            tabview1.AddTab(tabview1Tab2, false);
+            this.Add(this.tabview1);
+            this.lblTitle = new Terminal.Gui.Label();
+            this.lblTitle.Data = ""lblTitle"";
+            this.lblTitle.Text = ""Welcome to Demo"";
+            this.lblTitle.Width = 15;
+            this.lblTitle.Height = 1;
+            this.lblTitle.X = 22;
+            this.lblTitle.Y = 4;
+            this.Add(this.lblTitle);
+            this.label2 = new Terminal.Gui.Label();
+            this.label2.Data = ""label2"";
+            this.label2.Text = ""Heya"";
+            this.label2.Width = 4;
+            this.label2.Height = 1;
+            this.label2.X = 22;
+            this.label2.Y = Pos.Bottom(lblTitle) + 1;
+            this.Add(this.label2);
+            this.tableview1 = new Terminal.Gui.TableView();
+            this.tableview1.Data = ""tableview1"";
+            this.tableview1.Text = """";
+            this.tableview1.Width = Dim.Fill(0);
+            this.tableview1.Height = 5;
+            this.tableview1.X = 0;
+            this.tableview1.Y = 9;
+            this.tableview1.Style.AlwaysShowHeaders = false;
+            this.tableview1.Style.ExpandLastColumn = true;
+            this.tableview1.Style.InvertSelectedCellFirstCharacter = false;
+            this.tableview1.Style.ShowHorizontalHeaderOverline = true;
+            this.tableview1.Style.ShowHorizontalHeaderUnderline = false;
+            this.tableview1.Style.ShowVerticalCellLines = true;
+            this.tableview1.Style.ShowVerticalHeaderLines = true;
+            System.Data.DataTable tableview1Table;
+            tableview1Table = new System.Data.DataTable();
+            System.Data.DataColumn tableview1TableCol0;
+            tableview1TableCol0 = new System.Data.DataColumn();
+            tableview1TableCol0.ColumnName = ""Column 0"";
+            tableview1Table.Columns.Add(tableview1TableCol0);
+            System.Data.DataColumn tableview1TableCol1;
+            tableview1TableCol1 = new System.Data.DataColumn();
+            tableview1TableCol1.ColumnName = ""Column 1"";
+            tableview1Table.Columns.Add(tableview1TableCol1);
+            System.Data.DataColumn tableview1TableCol2;
+            tableview1TableCol2 = new System.Data.DataColumn();
+            tableview1TableCol2.ColumnName = ""Column 2"";
+            tableview1Table.Columns.Add(tableview1TableCol2);
+            System.Data.DataColumn tableview1TableCol3;
+            tableview1TableCol3 = new System.Data.DataColumn();
+            tableview1TableCol3.ColumnName = ""Column 3"";
+            tableview1Table.Columns.Add(tableview1TableCol3);
+            this.tableview1.Table = tableview1Table;
+            this.Add(this.tableview1);
+        }"
+inferredbugs::DryIoc::8::method::bugged,TP,inferredbugs,DryIoc,b6eeefed62458d9eea2b4e3ef0febc7c11537915,DryIoc.UnitTests/CompositePatternTests.cs,Method,RESOURCE_LEAK,high,721,True,1,1,0.519768,0.519768,0.519488,MIT,"        [Test]
+        public void No_recursion_with_required_type()
+        {
+            var container = new Container();
+            container.Register<IOperation, OperationOne>(serviceKey: nameof(OperationOne));
+            container.Register<IOperation, OperationTwo>(serviceKey: nameof(OperationTwo));
+
+            container.RegisterMany(
+                new[] {typeof(IOperation), typeof(IAction)},
+                typeof(CompositeOpertaion));
+            container.Register<Service>(made: Parameters.Of.Type<IAction>(typeof(IOperation)));
+
+            var service = container.Resolve<Service>();
+            Assert.IsNotNull(service);
+            Assert.IsInstanceOf<CompositeOpertaion>(service.Action);
+        }"
+inferredbugs::azure-cosmos-dotnet-v3::1::method::bugged,TP,inferredbugs,azure-cosmos-dotnet-v3,19320f5dbc1af26011fcbeaeaca108d0721dd72f,Microsoft.Azure.Cosmos/tests/Microsoft.Azure.Cosmos.Tests/MockCosmosUtil.cs,Method,RESOURCE_LEAK,high,522,True,1,1,0.519593,0.519593,0.519488,MIT,"        public static CosmosClient CreateMockCosmosClient(Action<CosmosClientBuilder> customizeClientBuilder = null)
+        {
+            DocumentClient documentClient = new MockDocumentClient();
+
+            CosmosClientBuilder cosmosClientBuilder = new CosmosClientBuilder(""http://localhost"", MockAccountKey);
+            if (customizeClientBuilder != null)
+            {
+                customizeClientBuilder(cosmosClientBuilder);
+            }
+
+            return cosmosClientBuilder.Build(documentClient);
+        }"
+inferredbugs::couchbase-net-client::12::class::bugged,TP,inferredbugs,couchbase-net-client,ca23efee6041e23c9c82467f276d7c074e0e3548,Src/Couchbase.Tests/Helpers/ObjectFactory.cs,Class,RESOURCE_LEAK,high,730,True,1,1,0.519553,0.519553,0.519488,MIT,"public static class ObjectFactory
+    {
+        internal static IOStrategy CreateIOStrategy(string server)
+        {
+            var connectionPool = new DefaultConnectionPool(new PoolConfiguration(), Server.GetEndPoint(server));
+            var ioStrategy = new SocketAsyncStrategy(connectionPool);
+            return ioStrategy;
+        }
+
+        internal static IOStrategy CreateIOStrategy(Node node)
+        {
+            var server = node.Hostname.Replace(""8091"", node.Ports.Direct.ToString());
+            var connectionPool = new DefaultConnectionPool(new PoolConfiguration(), Server.GetEndPoint(server));
+            var ioStrategy = new SocketAsyncStrategy(connectionPool);
+            return ioStrategy;
+        }
+    }"

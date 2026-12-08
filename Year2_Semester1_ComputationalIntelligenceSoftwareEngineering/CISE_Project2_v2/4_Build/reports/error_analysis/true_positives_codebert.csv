@@ -1,0 +1,589 @@
+sample_id,outcome,source,repository,commit_id,file_path,sample_type,bug_category,label_confidence,char_length,syntax_valid,actual_label,predicted_label,bugged_probability,confidence,threshold,license,code
+inferredbugs::ecsrx::5::method::bugged,TP,inferredbugs,ecsrx,055e8b8e47b208ad442f7e9039bdf68e1143852e,src/EcsRx.Tests/Framework/SanityTests.cs,Method,RESOURCE_LEAK,high,914,True,1,1,0.489037,0.489037,0.485585,MIT,"        private SystemExecutor CreateExecutor(IEntityCollectionManager entityCollectionManager)
+        {
+            var reactsToEntityHandler = new ReactToEntitySystemHandler(entityCollectionManager);
+            var reactsToGroupHandler = new ReactToGroupSystemHandler(entityCollectionManager);
+            var reactsToDataHandler = new ReactToDataSystemHandler(entityCollectionManager);
+            var manualSystemHandler = new ManualSystemHandler(entityCollectionManager);
+            var setupHandler = new SetupSystemHandler(entityCollectionManager);
+
+            var conventionalSystems = new List<IConventionalSystemHandler>
+            {
+                setupHandler,
+                reactsToEntityHandler,
+                reactsToGroupHandler,
+                reactsToDataHandler,
+                manualSystemHandler
+            };
+
+            return new SystemExecutor(conventionalSystems);
+        }"
+inferredbugs::couchbase-net-client::8::method::bugged,TP,inferredbugs,couchbase-net-client,227bc4b05cd03bdc9fda4b17df7c4e45ae4d8fe1,Src/Couchbase.Tests/Helpers/ObjectFactory.cs,Method,RESOURCE_LEAK,high,306,True,1,1,0.488957,0.488957,0.485585,MIT,"        internal static IOStrategy CreateIOStrategy(string server)
+        {
+            var connectionPool = new DefaultConnectionPool(new PoolConfiguration(), Server.GetEndPoint(server));
+            var ioStrategy = new AwaitableIOStrategy(connectionPool, null);
+            return ioStrategy;
+        }"
+inferredbugs::couchbase-net-client::13::method::bugged,TP,inferredbugs,couchbase-net-client,ca23efee6041e23c9c82467f276d7c074e0e3548,Src/Couchbase.Tests/Helpers/ObjectFactory.cs,Method,RESOURCE_LEAK,high,300,True,1,1,0.488896,0.488896,0.485585,MIT,"        internal static IOStrategy CreateIOStrategy(string server)
+        {
+            var connectionPool = new DefaultConnectionPool(new PoolConfiguration(), Server.GetEndPoint(server));
+            var ioStrategy = new SocketAsyncStrategy(connectionPool);
+            return ioStrategy;
+        }"
+inferredbugs::MegaApiClient::1::method::bugged,TP,inferredbugs,MegaApiClient,d6035cca008c366eeb480a6c5e92a406ffb6711b,MegaApiClient.Tests/Context/TestContext.cs,Method,RESOURCE_LEAK,high,305,True,1,1,0.488642,0.488642,0.485585,MIT,"    protected virtual IMegaApiClient CreateClient()
+    {
+      Options = new Options(applicationKey: ""ewZQFBBC"");
+      WebClient = new TestWebClient(new WebClient(WebTimeout, null, new TestMessageHandler(), false), MaxRetry, _logMessageAction);
+
+      return new MegaApiClient(Options, WebClient);
+    }"
+inferredbugs::Flurl::1::method::bugged,TP,inferredbugs,Flurl,e1e5f9d3a050d2302b0f0d6668da61adf4d6ca26,src/Flurl.Http/Configuration/DefaultHttpClientFactory.cs,Method,RESOURCE_LEAK,high,138,True,1,1,0.488381,0.488381,0.485585,MIT,"  public virtual HttpClient CreateHttpClient(HttpMessageHandler handler) {
+			return new HttpClient(new FlurlMessageHandler(handler));
+		}"
+inferredbugs::dnlib::6::method::bugged,TP,inferredbugs,dnlib,570d444c86b7f0e9fe37b4eb87f396573995a6e4,dot10/dotNET/DotNetFile.cs,Method,RESOURCE_LEAK,high,93,True,1,1,0.488235,0.488235,0.485585,MIT,"  public static DotNetFile Load(string fileName) {
+			return Load(new PEImage(fileName));
+		}"
+inferredbugs::dnlib::4::method::bugged,TP,inferredbugs,dnlib,570d444c86b7f0e9fe37b4eb87f396573995a6e4,dot10/dotNET/DotNetFile.cs,Method,RESOURCE_LEAK,high,85,True,1,1,0.488196,0.488196,0.485585,MIT,"  public static DotNetFile Load(IntPtr addr) {
+			return Load(new PEImage(addr));
+		}"
+inferredbugs::Yoakke::1::method::bugged,TP,inferredbugs,Yoakke,d7a60fb28c8c05ff4dd8ce0ded5fbe492809590b,Sources/Examples/Yoakke.X86.Sample/Program.cs,Method,RESOURCE_LEAK,high,370,True,1,1,0.488166,0.488166,0.485585,MIT,"        static void Main(string[] args)
+        {
+            var sw = new StringWriter();
+            var writer = new IntelAssemblyWriter(sw);
+            writer.Write(new Add(
+                Registers.Eax,
+                new Indirect(DataWidth.Dword, new Address(Registers.Ecx, new ScaledIndex(Registers.Edx, 4), 23))));
+            Console.WriteLine(sw);
+        }"
+inferredbugs::couchbase-net-client::7::class::bugged,TP,inferredbugs,couchbase-net-client,227bc4b05cd03bdc9fda4b17df7c4e45ae4d8fe1,Src/Couchbase.Tests/Helpers/ObjectFactory.cs,Class,RESOURCE_LEAK,high,742,True,1,1,0.488043,0.488043,0.485585,MIT,"public static class ObjectFactory
+    {
+        internal static IOStrategy CreateIOStrategy(string server)
+        {
+            var connectionPool = new DefaultConnectionPool(new PoolConfiguration(), Server.GetEndPoint(server));
+            var ioStrategy = new AwaitableIOStrategy(connectionPool, null);
+            return ioStrategy;
+        }
+
+        internal static IOStrategy CreateIOStrategy(Node node)
+        {
+            var server = node.Hostname.Replace(""8091"", node.Ports.Direct.ToString());
+            var connectionPool = new DefaultConnectionPool(new PoolConfiguration(), Server.GetEndPoint(server));
+            var ioStrategy = new AwaitableIOStrategy(connectionPool, null);
+            return ioStrategy;
+        }
+    }"
+inferredbugs::couchbase-net-client::12::class::bugged,TP,inferredbugs,couchbase-net-client,ca23efee6041e23c9c82467f276d7c074e0e3548,Src/Couchbase.Tests/Helpers/ObjectFactory.cs,Class,RESOURCE_LEAK,high,730,True,1,1,0.487954,0.487954,0.485585,MIT,"public static class ObjectFactory
+    {
+        internal static IOStrategy CreateIOStrategy(string server)
+        {
+            var connectionPool = new DefaultConnectionPool(new PoolConfiguration(), Server.GetEndPoint(server));
+            var ioStrategy = new SocketAsyncStrategy(connectionPool);
+            return ioStrategy;
+        }
+
+        internal static IOStrategy CreateIOStrategy(Node node)
+        {
+            var server = node.Hostname.Replace(""8091"", node.Ports.Direct.ToString());
+            var connectionPool = new DefaultConnectionPool(new PoolConfiguration(), Server.GetEndPoint(server));
+            var ioStrategy = new SocketAsyncStrategy(connectionPool);
+            return ioStrategy;
+        }
+    }"
+inferredbugs::BiliBiliToolPro::1::method::bugged,TP,inferredbugs,BiliBiliToolPro,d15c2e74720d37710e26d4b937ddba05d8c6ed6d,BiliBiliTool/Task/DailyTask.cs,Method,RESOURCE_LEAK,high,702,True,1,1,0.487862,0.487862,0.485585,MIT,"        private string regionRanking(int rid, int day)
+        {
+            String urlParam = $""?rid={rid}&day={day}"";
+            var request = new HttpRequestMessage(HttpMethod.Get, ApiList.getRegionRanking + urlParam);
+            var client = _httpClientFactory.CreateClient(""bilibili"");
+            var response = client.SendAsync(request).Result;
+            var contentStr = response.Content.ReadAsStringAsync().Result;
+
+            _logger.LogInformation(""获取分区:{rid}的{day}日top10榜单成功"", rid, day);
+
+            var apiResponse = JsonSerializer.Deserialize<ApiResponse<List<RankingInfo>>>(contentStr);
+
+            return apiResponse.Data[new Random().Next(apiResponse.Data.Count)].Aid;
+        }"
+inferredbugs::couchbase-net-client::7::method::bugged,TP,inferredbugs,couchbase-net-client,227bc4b05cd03bdc9fda4b17df7c4e45ae4d8fe1,Src/Couchbase.Tests/Helpers/ObjectFactory.cs,Method,RESOURCE_LEAK,high,388,True,1,1,0.487766,0.487766,0.485585,MIT,"        internal static IOStrategy CreateIOStrategy(Node node)
+        {
+            var server = node.Hostname.Replace(""8091"", node.Ports.Direct.ToString());
+            var connectionPool = new DefaultConnectionPool(new PoolConfiguration(), Server.GetEndPoint(server));
+            var ioStrategy = new AwaitableIOStrategy(connectionPool, null);
+            return ioStrategy;
+        }"
+inferredbugs::couchbase-net-client::12::method::bugged,TP,inferredbugs,couchbase-net-client,ca23efee6041e23c9c82467f276d7c074e0e3548,Src/Couchbase.Tests/Helpers/ObjectFactory.cs,Method,RESOURCE_LEAK,high,382,True,1,1,0.487761,0.487761,0.485585,MIT,"        internal static IOStrategy CreateIOStrategy(Node node)
+        {
+            var server = node.Hostname.Replace(""8091"", node.Ports.Direct.ToString());
+            var connectionPool = new DefaultConnectionPool(new PoolConfiguration(), Server.GetEndPoint(server));
+            var ioStrategy = new SocketAsyncStrategy(connectionPool);
+            return ioStrategy;
+        }"
+inferredbugs::Nustache::2::method::bugged,TP,inferredbugs,Nustache,466b6e097b11d809cbc62f9ae9e8bda30bb4fad4,Nustache.Mvc3/NustacheView.cs,Method,RESOURCE_LEAK,high,385,True,1,1,0.487689,0.487689,0.485585,MIT,"        private Template GetTemplate(string path)
+        {
+            // TODO: Add caching?
+            var templatePath = _controllerContext.HttpContext.Server.MapPath(path);
+            var templateSource = File.ReadAllText(templatePath);
+            var template = new Template();
+            template.Load(new StringReader(templateSource));
+            return template;
+        }"
+inferredbugs::Yoakke::1::class::bugged,TP,inferredbugs,Yoakke,d7a60fb28c8c05ff4dd8ce0ded5fbe492809590b,Sources/Examples/Yoakke.X86.Sample/Program.cs,Class,RESOURCE_LEAK,high,396,True,1,1,0.487482,0.487482,0.485585,MIT,"class Program
+    {
+        static void Main(string[] args)
+        {
+            var sw = new StringWriter();
+            var writer = new IntelAssemblyWriter(sw);
+            writer.Write(new Add(
+                Registers.Eax,
+                new Indirect(DataWidth.Dword, new Address(Registers.Ecx, new ScaledIndex(Registers.Edx, 4), 23))));
+            Console.WriteLine(sw);
+        }
+    }"
+inferredbugs::dotnet-stellar-sdk::1::method::bugged,TP,inferredbugs,dotnet-stellar-sdk,3e1e4e70f6784944a13847e7d430c674bbf68d8f,stellar-dotnetcore-unittest/xdr/XdrDataStreamTest.cs,Method,RESOURCE_LEAK,high,586,True,1,1,0.487355,0.487355,0.485585,MIT,"        public static string BackAndForthXdrStreaming(string inputString)
+        {
+            MemoryStream byteOutputStream = new MemoryStream();
+            XdrDataOutputStream xdrOutputStream = new XdrDataOutputStream(byteOutputStream);
+            xdrOutputStream.WriteString(inputString);
+
+            byte[] xdrByteOutput = byteOutputStream.ToArray();
+
+            //XDR back to string
+            XdrDataInputStream xdrInputStream = new XdrDataInputStream(xdrByteOutput);
+            string outputString = xdrInputStream.ReadString();
+
+            return outputString;
+        }"
+inferredbugs::dnlib::5::method::bugged,TP,inferredbugs,dnlib,570d444c86b7f0e9fe37b4eb87f396573995a6e4,dot10/dotNET/DotNetFile.cs,Method,RESOURCE_LEAK,high,85,True,1,1,0.487309,0.487309,0.485585,MIT,"  public static DotNetFile Load(byte[] data) {
+			return Load(new PEImage(data));
+		}"
+inferredbugs::HarmonyX::1::method::bugged,TP,inferredbugs,HarmonyX,c40f67e9b56faa1751159bbdd503cdcdcba14eb1,Harmony/Patch.cs,Method,RESOURCE_LEAK,high,235,True,1,1,0.486989,0.486989,0.485585,MIT,"  public static byte[] Serialize(this PatchInfo patchInfo)
+		{
+			var streamMemory = new MemoryStream();
+			var formatter = new BinaryFormatter();
+			formatter.Serialize(streamMemory, patchInfo);
+			return streamMemory.GetBuffer();
+		}"
+inferredbugs::couchbase-net-client::16::method::bugged,TP,inferredbugs,couchbase-net-client,ca23efee6041e23c9c82467f276d7c074e0e3548,Src/Couchbase.Tests/Core/ServerTests.cs,Method,RESOURCE_LEAK,high,401,True,1,1,0.486961,0.486961,0.485585,MIT,"        [TestFixtureSetUp]
+        public void TestFixtureSetup()
+        {
+            var configuration = new ClientConfiguration();
+            var connectionPool = new DefaultConnectionPool(new PoolConfiguration(), Server.GetEndPoint(Address));
+            var ioStrategy = new SocketAsyncStrategy(connectionPool);
+            _server = new Server(ioStrategy, new Node(), configuration);
+        }"
+inferredbugs::Yoakke::2::method::bugged,TP,inferredbugs,Yoakke,a77383e24cdddc10c078c037fac7c2c782426c3d,Sources/Examples/Yoakke.X86.Sample/Program.cs,Method,RESOURCE_LEAK,high,872,True,1,1,0.48688,0.48688,0.485585,MIT,"        static void Main(string[] args)
+        {
+            var bs = new byte[] { 0x01, 0xC8, 0x50 };
+            var reader = new AssemblyBinaryReader(new BinaryReader(new MemoryStream(bs)));
+
+            var builder = new AssemblyBuilder();
+
+            for (var i = 0; i < 3; ++i)
+            {
+                builder.Write(reader.ReadNext(out var len));
+            }
+
+            var assembly = builder.Assembly;
+            var context = new AssemblyContext { AddressSize = DataWidth.Dword };
+
+            var writer = new AssemblyTextWriter
+            {
+                Settings = new AssemblyTextWriterSettings
+                {
+                    SyntaxFlavor = SyntaxFlavor.Intel,
+                    InstructionPadding = 5,
+                }
+            };
+            writer.Write(builder.Assembly);
+            Console.WriteLine(writer.Result);
+        }"
+inferredbugs::Yoakke::2::class::bugged,TP,inferredbugs,Yoakke,a77383e24cdddc10c078c037fac7c2c782426c3d,Sources/Examples/Yoakke.X86.Sample/Program.cs,Class,RESOURCE_LEAK,high,898,True,1,1,0.486876,0.486876,0.485585,MIT,"class Program
+    {
+        static void Main(string[] args)
+        {
+            var bs = new byte[] { 0x01, 0xC8, 0x50 };
+            var reader = new AssemblyBinaryReader(new BinaryReader(new MemoryStream(bs)));
+
+            var builder = new AssemblyBuilder();
+
+            for (var i = 0; i < 3; ++i)
+            {
+                builder.Write(reader.ReadNext(out var len));
+            }
+
+            var assembly = builder.Assembly;
+            var context = new AssemblyContext { AddressSize = DataWidth.Dword };
+
+            var writer = new AssemblyTextWriter
+            {
+                Settings = new AssemblyTextWriterSettings
+                {
+                    SyntaxFlavor = SyntaxFlavor.Intel,
+                    InstructionPadding = 5,
+                }
+            };
+            writer.Write(builder.Assembly);
+            Console.WriteLine(writer.Result);
+        }
+    }"
+inferredbugs::DryIoc::11::method::bugged,TP,inferredbugs,DryIoc,9db721342c6c75336e3b7064956a2655c2dd62e0,playground/DryIoc.Messages.MediatRLikeExample/Program.cs,Method,RESOURCE_LEAK,high,280,True,1,1,0.486803,0.486803,0.485585,MIT,"        [Test]
+        public Task Run()
+        {
+            var container = new Container();
+            var writer = new WrappingWriter(Console.Out);
+
+            BuildMediator(container, writer);
+
+            return Runner.Run(container, writer, ""DryIoc.Messages"");
+        }"
+inferredbugs::FFMpegSharp::1::method::bugged,TP,inferredbugs,FFMpegSharp,316275e89ffa62ea03423d66d7ed2dae46de6255,FFMpegSharp/Extend/BitmapExtensions.cs,Method,RESOURCE_LEAK,high,306,True,1,1,0.486726,0.486726,0.485585,MIT,"        public static VideoInfo AddAudio(this Bitmap poster, FileInfo audio, FileInfo output)
+        {
+            var destination = $""{Environment.TickCount}.png"";
+
+            poster.Save(destination);
+
+            return new FFMpeg().PosterWithAudio(new FileInfo(destination), audio, output);
+        }"
+inferredbugs::BiliBiliToolPro::2::method::bugged,TP,inferredbugs,BiliBiliToolPro,d15c2e74720d37710e26d4b937ddba05d8c6ed6d,BiliBiliTool/Task/DailyTask.cs,Method,RESOURCE_LEAK,high,866,True,1,1,0.486457,0.486457,0.485585,MIT,"        public DailyTaskInfo GetDailyTaskStatus()
+        {
+            var request = new HttpRequestMessage(HttpMethod.Get, ApiList.reward);
+            var client = _httpClientFactory.CreateClient(""bilibili"");
+            var response = client.SendAsync(request).Result;
+            var contentStr = response.Content.ReadAsStringAsync().Result;
+
+            var apiResponse = JsonSerializer.Deserialize<ApiResponse<DailyTaskInfo>>(contentStr);
+            if (apiResponse.Code == 0)
+            {
+                _logger.LogInformation(""请求本日任务完成状态成功"");
+                //desp.appendDesp(""请求本日任务完成状态成功"");
+                return apiResponse.Data;
+            }
+            else
+            {
+                _logger.LogDebug(JsonSerializer.Serialize(apiResponse));
+                return GetDailyTaskStatus();
+                //偶发性请求失败，再请求一次。
+            }
+        }"
+inferredbugs::dotnet-stellar-sdk::3::method::bugged,TP,inferredbugs,dotnet-stellar-sdk,3e1e4e70f6784944a13847e7d430c674bbf68d8f,stellar-dotnetcore-sdk/Operation.cs,Method,RESOURCE_LEAK,high,346,True,1,1,0.486359,0.486359,0.485585,MIT,"        public String ToXdrBase64()
+        {
+            xdr.Operation operation = this.ToXdr();
+            var memoryStream = new MemoryStream();
+            var writer = new xdr.XdrDataOutputStream(memoryStream);
+            xdr.Operation.Encode(writer, operation);
+            return Convert.ToBase64String(memoryStream.ToArray());
+        }"
+inferredbugs::InstaSharper::1::method::bugged,TP,inferredbugs,InstaSharper,dfc365d8cbdb6e0bc4bb5e9a38895a52159674e6,InstaSharper.Tests/Utils/TestHelpers.cs,Method,RESOURCE_LEAK,high,500,True,1,1,0.486275,0.486275,0.485585,MIT,"        public static IInstaApi GetDefaultInstaApiInstance(UserSessionData user)
+        {
+            var device = AndroidDeviceGenerator.GetByName(AndroidDevices.SAMSUNG_NOTE3);
+            var requestMessage = ApiRequestMessage.FromDevice(device);
+            var apiInstance = new InstaApiBuilder()
+                .SetUser(user)
+                .UseLogger(new TestLogger())
+                .SetApiRequestMessage(requestMessage)
+                .Build();
+            return apiInstance;
+        }"
+inferredbugs::Neo4jClient::1::method::bugged,TP,inferredbugs,Neo4jClient,d8a80000184518e3cd532c8678b15a3c8e89df27,Test/Class1.cs,Method,RESOURCE_LEAK,high,1630,True,1,1,0.486204,0.486204,0.485585,MIT,"        void Foo()
+        {
+            IGraphClient client = new GraphClient(new Uri(""""));
+
+            var readify = client.Create(
+                new Organisation {Name = ""Readify""});
+
+            // Can create a node from a POCO
+            var erik = client.Create(
+                new User { FirstName = ""Erik"", LastName = ""Natoli"", DateOfBirth = new DateTime(1988, 1, 1) });
+
+            // Can create a node with outgoing relationships
+            var sofia = client.Create(
+                new User { FirstName = ""Sofia"", LastName = ""Brighton"", DateOfBirth = new DateTime(1969, 6, 25) },
+                new HasMet(erik, new HasMet.Payload {DateMet = DateTime.UtcNow}),
+                new BelongsTo(readify));
+
+            // Can create a node with incoming relationships
+            client.Create(
+                new SecurityGroup {Name = ""Administrators""},
+                new BelongsTo(erik));
+
+            // Can create a node with incoming and outgoing relationships
+            client.Create(
+                new SecurityGroup { Name = ""Power Users"" },
+                new BelongsTo(erik),
+                new BelongsTo(readify));
+
+            // Can create outgoing relationships
+            client.CreateRelationships(
+                erik,
+                new BelongsTo(readify));
+
+            // Can create incoming relationships
+            client.CreateRelationships(
+                readify,
+                new BelongsTo(sofia));
+
+            // Can create self-referencing relationships
+            client.CreateRelationships(
+                readify,
+                new BelongsTo(readify));
+        }"
+inferredbugs::SummerBoot::1::method::bugged,TP,inferredbugs,SummerBoot,567f412521a6aa5911818d2a6625b345a222274b,SummerBoot/Repository/BaseRepository.cs,Method,NULL_DEREFERENCE,high,441,True,1,1,0.486008,0.486008,0.485585,MIT,"        public int Delete(Expression<Func<T, bool>> predicate)
+        {
+            var exp = this.Where(predicate).Expression;
+            var internalResult = InternalDelete(exp);
+            var dynamicParameters = ChangeDynamicParameters(internalResult.SqlParameters);
+            OpenDb();
+            var result = dbConnection.Execute(internalResult.Sql, dynamicParameters);
+            CloseDb();
+            return result;
+        }"
+inferredbugs::Reflexil::1::method::bugged,TP,inferredbugs,Reflexil,127c8fcebcea31eff93fa9b9f794291ec71c0d74,Libs/Sources/Mono.Cecil.Mdb/Mono.CompilerServices.SymbolWriter/MonoSymbolFile.cs,Method,NULL_DEREFERENCE,high,124,True,1,1,0.485982,0.485982,0.485585,MIT,"  public static MonoSymbolFile ReadSymbolFile (string mdbFilename)
+		{
+			return new MonoSymbolFile (mdbFilename, null);
+		}"
+inferredbugs::Transformalize::1::class::bugged,TP,inferredbugs,Transformalize,f2326a08b92a1559215d49c29957909973c29964,Transformalize/Core/Transform_/FromXmlTransform.cs,Class,RESOURCE_LEAK,high,2400,True,1,1,0.485969,0.485969,0.485585,MIT,"public class FromXmlTransform : AbstractTransform
+    {
+        private readonly string _xmlField;
+        private readonly XmlReaderSettings _settings = new XmlReaderSettings { IgnoreWhitespace = true, IgnoreComments = true };
+        private readonly Dictionary<string, string> _map = new Dictionary<string, string>();
+        private readonly Dictionary<string, string> _typeMap = new Dictionary<string, string>();
+        private readonly Dictionary<string, Func<string, object>> _conversionMap = new Dictionary<string, Func<string, object>> {
+            { ""string"", (x => x) },
+            { ""xml"" , (x => x)},
+            { ""int32"", (x => Convert.ToInt32(x)) },
+            { ""double"", (x => Convert.ToDouble(x)) },
+            { ""datetime"", (x => Convert.ToDateTime(x)) },
+            { ""boolean"", (x=> Convert.ToBoolean(x)) }
+        };
+
+        public override string Name { get { return ""FromXml Transform""; } }
+        public override bool RequiresParameters { get { return false; } }
+
+        public FromXmlTransform(string xmlField, IParameters parameters) : base(parameters)
+        {
+            RequiresRow = true;
+
+            _xmlField = xmlField;
+
+            foreach (var field in Parameters)
+            {
+                _map[field.Value.Name] = field.Key;  // in case of XML, the key should be the field's new alias (if present)
+            }
+
+            foreach (var field in Parameters)
+            {
+                _typeMap[field.Value.Name] = field.Value.SimpleType; // in case of XML, the name is the name of the XML element or attribute
+            }
+
+        }
+
+        public override void Transform(ref Row row, string resultKey)
+        {
+            using (var reader = XmlReader.Create(new StringReader(row[_xmlField].ToString()), _settings))
+            {
+                while (reader.Read())
+                {
+                    if (!reader.IsStartElement()) continue;
+                    while (_map.ContainsKey(reader.Name))
+                    {
+                        row[_map[reader.Name]] = _conversionMap[_typeMap[reader.Name]](reader.ReadElementContentAsString());
+                    }
+                }
+            }
+
+            //var x = XDocument.Parse(row[_xmlField].ToString());
+            //var nodes = _xmlRoot.Equals(string.Empty) ? x.Descendants() : x.Descendants(_xmlRoot);
+            //foreach (var node in nodes) { }
+        }
+
+    }"
+inferredbugs::CliWrap::1::method::bugged,TP,inferredbugs,CliWrap,19138b8fd6a652635929592c2492e062494d3255,CliWrap/Command.cs,Method,RESOURCE_LEAK,high,1348,True,1,1,0.48588,0.48588,0.485585,MIT,"        private ProcessStartInfo GetStartInfo()
+        {
+            var result = new ProcessStartInfo
+            {
+                FileName = TargetFilePath,
+                Arguments = Arguments,
+                WorkingDirectory = WorkingDirPath,
+                UserName = Credentials.UserName,
+                RedirectStandardInput = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+            };
+
+            // Domain and password are only supported on Windows
+            if (Credentials.Domain is not null || Credentials.Password is not null)
+            {
+                if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+                {
+                    result.Domain = Credentials.Domain;
+                    result.Password = Credentials.Password?.ToSecureString();
+                }
+                else
+                {
+                    throw new NotSupportedException(
+                        ""Starting a process using a custom domain and password is only supported on Windows.""
+                    );
+                }
+            }
+
+            foreach (var (key, value) in EnvironmentVariables)
+                result.Environment[key] = value;
+
+            return result;
+        }"
+inferredbugs::AtomEventStore::1::method::bugged,TP,inferredbugs,AtomEventStore,2cde10ccfe498a57cf72366e50c340f8da54c8c5,AtomEventStore/AtomEventsInMemory.cs,Method,RESOURCE_LEAK,high,244,True,1,1,0.485866,0.485866,0.485585,MIT,"        private static XmlReader CreateReaderOver(string xml)
+        {
+            var sr = new StringReader(xml);
+            return XmlReader.Create(
+                sr,
+                new XmlReaderSettings { CloseInput = true });
+        }"
+inferredbugs::python-language-server::7::method::bugged,TP,inferredbugs,python-language-server,e86edf11b2ede90696ab5ff1713114e546ca67d7,src/Parsing/Test/TokenizerTest.cs,Method,RESOURCE_LEAK,high,398,True,1,1,0.485839,0.485839,0.485585,MIT,"        private Tokenizer MakeTokenizer(PythonLanguageVersion version, TokenizerOptions optionSet, string text,
+            SourceLocation? initialSourceLocation = null) {
+            var tokenizer = new Tokenizer(version, options: optionSet);
+
+            tokenizer.Initialize(null, new StringReader(text), initialSourceLocation ?? SourceLocation.MinValue);
+            return tokenizer;
+        }"
+inferredbugs::Seq2SeqSharp::18::method::bugged,TP,inferredbugs,Seq2SeqSharp,56d3e176fc2fcfdff57dceba85e00d4d7492ac43,Seq2SeqSharp/Applications/SeqSimilarity.cs,Method,RESOURCE_LEAK,high,2126,True,1,1,0.485792,0.485792,0.485585,MIT,"        private bool CreateTrainableParameters()
+        {
+            Logger.WriteLine($""Creating encoders..."");
+            RoundArray<int> raDeviceIds = new RoundArray<int>(DeviceIds);
+
+            int contextDim;
+            (m_encoder, contextDim) = Encoder.CreateEncoders(m_modelMetaData, m_options, raDeviceIds);
+
+            m_encoderFFLayer = new MultiProcessorNetworkWrapper<IFeedForwardLayer>(new FeedForwardLayer($""FeedForward_Encoder"", contextDim, m_modelMetaData.ClsVocab.Count, dropoutRatio: 0.0f, deviceId: raDeviceIds.GetNextItem(), isTrainable: true), DeviceIds);
+
+            if (m_modelMetaData.EncoderType == EncoderTypeEnums.Transformer)
+            {
+                m_posEmbedding = new MultiProcessorNetworkWrapper<IWeightTensor>(PositionEmbedding.BuildPositionWeightTensor(
+                    Math.Max(m_options.MaxTrainSentLength, m_options.MaxTestSentLength) + 2,
+                    contextDim, DeviceIds[0], ""PosEmbedding"", false), DeviceIds, true);
+
+                if (m_modelMetaData.EnableSegmentEmbeddings)
+                {
+                    m_segmentEmbedding = new MultiProcessorNetworkWrapper<IWeightTensor>(new WeightTensor(new long[2] { m_options.MaxSegmentSize, m_modelMetaData.EncoderEmbeddingDim }, raDeviceIds.GetNextItem(), normType: NormType.Uniform, name: ""SegmentEmbedding"", isTrainable: true), DeviceIds);
+                }
+                else
+                {
+                    m_segmentEmbedding = null;
+                }
+            }
+            else
+            {
+                m_posEmbedding = null;
+                m_segmentEmbedding = null;
+            }
+
+            Logger.WriteLine($""Creating embeddings. Shape = '({m_modelMetaData.SrcVocab.Count} ,{m_modelMetaData.EncoderEmbeddingDim})'"");
+            m_srcEmbedding = new MultiProcessorNetworkWrapper<IWeightTensor>(new WeightTensor(new long[2] { m_modelMetaData.SrcVocab.Count, m_modelMetaData.EncoderEmbeddingDim }, raDeviceIds.GetNextItem(), normType: NormType.Uniform, fanOut: true, name: ""SrcEmbeddings"", isTrainable: m_options.IsEmbeddingTrainable), DeviceIds);
+
+            return true;
+        }"
+inferredbugs::MemBus::2::method::bugged,TP,inferredbugs,MemBus,7483d99c811f61fd64d92dc9a58365c5de73d33b,MemBus/Bus.cs,Method,RESOURCE_LEAK,high,341,True,1,1,0.485757,0.485757,0.485585,MIT,"        public IDisposable Subscribe<M>(Action<M> subscription, ISubscriptionShape customization)
+        {
+            var parms = new StandardServices();
+            parms.Add(subscription);
+            var sub = customization.ConstructSubscription<M>(parms);
+            resolvers.Add(sub);
+            return sub.GetDisposer();
+        }"
+inferredbugs::dnlib::1::method::bugged,TP,inferredbugs,dnlib,f0e51c6f8427881117530bb934e34151d44e0033,dot10/dotNET/DotNetFile.cs,Method,RESOURCE_LEAK,high,2274,True,1,1,0.485722,0.485722,0.485585,MIT,"  public static DotNetFile Load(IPEImage peImage) {
+			bool verify = true;
+
+			var dotNetDir = peImage.ImageNTHeaders.OptionalHeader.DataDirectories[14];
+			if (dotNetDir.VirtualAddress == RVA.Zero)
+				throw new BadImageFormatException("".NET data directory RVA is 0"");
+			if (dotNetDir.Size < 0x48)
+				throw new BadImageFormatException("".NET data directory size < 0x48"");
+			var reader = peImage.CreateReader(dotNetDir.VirtualAddress, 0x48);
+			var cor20Header = new ImageCor20Header(peImage.CreateReader(dotNetDir.VirtualAddress, 0x48), verify);
+			if (cor20Header.HasNativeHeader)
+				throw new BadImageFormatException("".NET native header isn't supported"");	//TODO: Fix this
+			if (cor20Header.MetaData.VirtualAddress == RVA.Zero)
+				throw new BadImageFormatException("".NET MetaData RVA is 0"");
+			if (cor20Header.MetaData.Size < 16)
+				throw new BadImageFormatException("".NET MetaData size is too small"");
+			var mdSize = cor20Header.MetaData.Size;
+			var mdOffs = peImage.ToFileOffset(cor20Header.MetaData.VirtualAddress);
+			reader = peImage.CreateReader(mdOffs, mdSize);
+			var mdHeader = new MetaDataHeader(reader, verify);
+			if (verify) {
+				foreach (var sh in mdHeader.StreamHeaders) {
+					if (sh.Offset + sh.Size < sh.Offset || sh.Offset > mdSize || sh.Offset + sh.Size > mdSize)
+						throw new BadImageFormatException(""Invalid stream header"");
+				}
+			}
+
+			var allStreams = new List<DotNetStream>(mdHeader.StreamHeaders.Count);
+			StringsStream stringsStream = null;
+			USStream usStream = null;
+			BlobStream blobStream = null;
+			GuidStream guidStream = null;
+			foreach (var sh in mdHeader.StreamHeaders) {
+				var data = peImage.CreateStream(mdOffs + sh.Offset, sh.Size);
+				switch (sh.Name) {
+				case ""#Strings"":
+					allStreams.Add(stringsStream = new StringsStream(data, sh));
+					break;
+
+				case ""#US"":
+					allStreams.Add(usStream = new USStream(data, sh));
+					break;
+
+				case ""#Blob"":
+					allStreams.Add(blobStream = new BlobStream(data, sh));
+					break;
+
+				case ""#GUID"":
+					allStreams.Add(guidStream = new GuidStream(data, sh));
+					break;
+
+				case ""#~"":
+				case ""#-"":
+				case ""#Schema"":
+				default:
+					allStreams.Add(new DotNetStream(data, sh));
+					break;
+				}
+			}
+
+			throw new NotImplementedException();	//TODO:
+		}"
+inferredbugs::couchbase-net-client::41::method::bugged,TP,inferredbugs,couchbase-net-client,095a64bb1d36f96dc75da0a897c5505100364459,Src/Couchbase.Tests/N1QL/QueryClientTests.cs,Method,RESOURCE_LEAK,high,558,True,1,1,0.485716,0.485716,0.485585,MIT,"        [Test]
+        public void Test_Query_HelloWorld()
+        {
+            var config = new ClientConfiguration();
+            var client = new QueryClient(new HttpClient(), new JsonDataMapper(config), config);
+            var uri = new Uri(string.Format(""http://{0}:8093/query"", server));
+            const string query = ""SELECT 'Hello World' AS Greeting"";
+
+            var result = client.Query<dynamic>(uri, query);
+            Assert.IsNotNull(result);
+            Assert.AreEqual(""Hello World"", result.Rows.First().Greeting.ToString());
+        }"
+inferredbugs::SummerBoot::2::method::bugged,TP,inferredbugs,SummerBoot,567f412521a6aa5911818d2a6625b345a222274b,SummerBoot/Repository/BaseRepository.cs,Method,NULL_DEREFERENCE,high,377,True,1,1,0.485647,0.485647,0.485585,MIT,"        public List<T> GetAll()
+        {
+            var internalResult = InternalGetAll();
+            var dynamicParameters = ChangeDynamicParameters(internalResult.SqlParameters);
+            OpenDb();
+            var result = dbConnection.Query<T>(internalResult.Sql, dynamicParameters, dbTransaction).ToList();
+            CloseDb();
+
+            return result;
+        }"
+inferredbugs::couchbase-net-client::40::method::bugged,TP,inferredbugs,couchbase-net-client,095a64bb1d36f96dc75da0a897c5505100364459,Src/Couchbase.Tests/N1QL/QueryClientTests.cs,Method,RESOURCE_LEAK,high,565,True,1,1,0.485586,0.485586,0.485585,MIT,"        [Test]
+        public void Test_Query_Incorrect_Syntax()
+        {
+            var config = new ClientConfiguration();
+            var client = new QueryClient(new HttpClient(), new JsonDataMapper(config), config);
+            var uri = new Uri(string.Format(""http://{0}:8093/query"", server));
+            const string query = ""SELECT 'Hello World' ASB Greeting"";
+
+            var result = client.Query<dynamic>(uri, query);
+            Assert.IsNotNull(result);
+            Assert.IsFalse(result.Success);
+            Assert.IsEmpty(result.Rows);
+        }"

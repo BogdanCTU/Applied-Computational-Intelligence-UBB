@@ -6,7 +6,7 @@ Supervised binary classification of C# source code snippets (`Method` or `Class`
 - `0` (`Clean`): No demonstrable bug detected.
 - `1` (`Bugged`): Source code contains a demonstrable bug.
 
-All training, threshold selection, and model comparison use **only** `train` (`3,476` samples) and `val` (`746` samples). The `test` split (`745` samples) is locked until final evaluation.
+All training, threshold selection, calibration, and model comparison use **only** the `train` and `val` splits (`v1_original`: `3,476` train / `746` val; `v2_audited`: `976` train / `210` val). The `test` splits (`745` for `v1_original`; `208` for `v2_audited`) remain locked until final held-out evaluation.
 
 ---
 
@@ -38,33 +38,68 @@ Two RoBERTa-based pretrained code encoders were fine-tuned and compared:
 
 ### Tokenization & Truncation Strategy
 - **Training & Validation (`head_tail`, `max_length=256`, `head_ratio=0.70`)**: Preserves method/class signatures and early declarations (`70%` budget) plus closing logic/return statements (`30%` budget) wrapped with `<s>` and `</s>`.
-- **Long-Class Inference (`use_sliding_window=True`)**: When an input class at inference time exceeds `max_length - 2` tokens, `TransformerBugClassifier.predict_proba` extracts C# methods via `tree-sitter-c-sharp` (`extract_methods`, up to `8` methods) and takes `max(method_probs)` (or falls back to overlapping token sliding windows averaged via `mean` when fewer than 2 methods exist).
+- **Long-Class Inference (`use_sliding_window=True`) & AST Method Decomposition**: When an input class at inference time exceeds `max_length - 2` tokens, `TransformerBugClassifier.predict_proba` extracts C# methods via `tree-sitter-c-sharp` (`extract_methods`, up to `8` methods) and takes `max(method_probs)` (or falls back to overlapping token sliding windows averaged via `mean` when fewer than 2 methods exist). Note that taking the `max` across extracted methods helps flag a single defective method inside a large clean class, but can also increase false positives if any boilerplate helper method receives a slightly noisy probability.
 
-### Training Configuration
-- Optimizer: `AdamW(lr=3e-5, weight_decay=0.01)`
-- Scheduler: Linear warmup (`10%` of steps) + linear decay
-- Loss: `CrossEntropyLoss` (`label_smoothing=0.0`)
-- Epochs: `3` (`batch_size=8`, `max_grad_norm=1.0`, `seed=42`)
-- Checkpoint Selection: Best epoch weights retained strictly by validation PR-AUC (`codebert`: epoch 2, `val_pr_auc=0.5687`; `unixcoder`: epoch 3, `val_pr_auc=0.5475`).
+### Training Configuration & Phase 2 Probability-Collapse Fixes
+- **Phase 1 Settings**: Uniform `AdamW(lr=3e-5, weight_decay=0.01)` across encoder and classification head, unweighted `CrossEntropyLoss`, `epochs=3`, `batch_size=8`, `freeze_bottom_layers=6`. In Phase 1, uniform low learning rate on the randomly initialized head caused severe probability collapse (`codebert` test probability `std=0.00225`, `unixcoder` `std=0.01200`).
+- **Phase 2 Fixes**:
+  - **Differential Learning Rates**: Classification head uses `head_lr = max(lr * 4, 1e-4)` while unfrozen encoder layers keep `lr = 3e-5` (or CLI `--learning-rate`).
+  - **Optional Class-Weighted Loss (`TransformerConfig.use_class_weights = True`)**: Computes balanced inverse-frequency class weights from the `train` split only.
+  - **Result**: Probability collapse was completely eliminated on `v2_audited` (`codebert` test probability `std` increased from `0.00225` to `0.03525`; `unixcoder` increased from `0.01200` to `0.15519`; `probability_collapse_detected = False` for all 8 models).
 
 ---
 
-## 4. Validation-Only Threshold Selection & Model Choice
+## 4. AST Structural Features & Improved ML Models (Phase 2)
+
+To capture deterministic C# structural defect signals that bag-of-words TF-IDF and truncated encoders miss, two new modules were added:
+
+### Tree-Sitter C# AST Features (`1_Source/dataset/preprocessors/ast_features.py`)
+`CSharpASTFeatureTransformer` extracts **45 deterministic AST and scope-aware features** (`AST_FEATURE_NAMES`), including:
+- **Resource management**: disposable allocations (`StreamReader`, `FileStream`, `SqlConnection`, `HttpClient`, etc.) inside vs outside `using` declarations/statements, `try-finally` blocks, and `.Dispose()`/`.Close()` calls, plus ratio of unmanaged allocations.
+- **Null-safety cues**: null checks (`== null`, `!= null`, `is null`, `is not null`, `string.IsNullOrEmpty`, `?.`, `??`) vs member dereferences and unguarded dereference density.
+- **Complexity & error indicators**: node counts, max AST depth, cyclomatic branches (`if`, `for`, `while`, `catch`, `case`), syntax `ERROR` / missing node counts, `try/catch` balance, and security-sensitive API patterns (`Process.Start`, `XmlDocument`, `BinaryFormatter`, SQL concatenation).
+
+### Improved ML Models (`1_Source/models/improved_models.py`, `ImprovedBugClassifier`)
+Four new CPU-fast, locally serializable architectures (`model_type="improved_ml"`):
+1. **`ast_rf`**: `RandomForestClassifier(class_weight="balanced", random_state=seed)` over the 45 AST features, calibrated internally with 3-fold sigmoid calibration (`CalibratedClassifierCV` on `train` split only).
+2. **`ast_hgb`**: `HistGradientBoostingClassifier(random_state=seed)` over the 45 AST features with train-internal sigmoid calibration.
+3. **`hybrid_lr`**: Combines word TF-IDF (1–2 n-grams), character `char_wb` TF-IDF (3–5 n-grams), and scaled 45 AST features via `StandardScaler`, classified by balanced `LogisticRegression(class_weight="balanced")` with train-internal calibration.
+4. **`hybrid_ensemble`**: Trains both `ast_rf` and `hybrid_lr` on `train` only, selects the optimal blend weight in `{0.0, 0.25, 0.5, 0.75, 1.0}` strictly on `val` PR-AUC, and freezes that blend weight for test/inference.
+
+---
+
+## 5. Validation-Only Threshold Selection & Registry (`evaluator.py`, `experiment_manager.py`)
 
 Implemented in `1_Source/models/evaluator.py` (`select_threshold_on_validation`):
-- Target: `Bugged` precision `>= 0.80`.
-- Degenerate-predictor guard: requires `num_predicted_bugged >= max(10, ceil(0.10 * num_actual_bugged))` (`>= 39` predictions on `val` where `num_actual_bugged = 384`).
-- None of the 4 models reached `0.80` precision on validation while satisfying `>= 39` predictions; each model therefore selected the highest-precision valid threshold on validation:
-  - **`codebert` (Winner)**: `threshold=0.4856`, `val_precision_bugged=0.7292`, `val_recall_bugged=0.0911`, `val_f1_bugged=0.1620` (`48` predicted Bugged).
-  - `baseline_svm`: `threshold=0.5766`, `val_precision_bugged=0.7250`, `val_recall_bugged=0.0755`, `val_pr_auc=0.5974`.
-  - `baseline_lr`: `threshold=0.7009`, `val_precision_bugged=0.7021`, `val_recall_bugged=0.0859`, `val_pr_auc=0.5843`.
-  - `unixcoder`: `threshold=0.5195`, `val_precision_bugged=0.6923`, `val_recall_bugged=0.0703`, `val_pr_auc=0.5475`.
+- **Target & Guards**: Targets `Bugged` precision `>= 0.80` while enforcing both `num_predicted_bugged >= max(10, ceil(0.10 * num_actual_bugged))` and **`recall_bugged >= min_recall`** (`0.10` default) so models cannot game precision by predicting only a tiny handful of samples.
 
-The winning `codebert` checkpoint and its frozen threshold (`0.485585`) were copied to `4_Build/models/best_model/`.
+### Phase 1 Validation Winner (`v1_original`, `val = 746`)
+- **`codebert`** (`th=0.4856`, `val_prec=0.7292`, `val_rec=0.0911`, `val_pr_auc=0.5687`) — preserved at `4_Build/models/codebert/`.
+
+### Phase 2 Group A Validation Results (`v1_original`, `val = 746`, `--version-tag v2_ast`, `--min-recall 0.10`)
+- **`hybrid_ensemble__v1_original__v2_ast`** (Group A Val Winner): `th=0.6230`, `val_prec=0.7143`, `val_rec=0.1302`, `val_f1=0.2203`, `val_pr_auc=0.5993` (`70` predicted Bugged)
+- `ast_rf__v1_original__v2_ast`: `th=0.5431`, `val_prec=0.7119`, `val_rec=0.1094`, `val_pr_auc=0.5964`
+- `hybrid_lr__v1_original__v2_ast`: `th=0.6903`, `val_prec=0.6833`, `val_rec=0.1068`, `val_pr_auc=0.5892`
+- `ast_hgb__v1_original__v2_ast`: `th=0.6170`, `val_prec=0.6322`, `val_rec=0.1432`, `val_pr_auc=0.5706`
+
+### Phase 2 Group B Validation Results (`v2_audited`, `val = 210`, `--version-tag v2_audited`, `--min-recall 0.10`)
+Every model met `>= 0.80` Bugged precision on validation with recall between `21.90%` and `54.29%`:
+- **`ast_rf__v2_audited__v2_audited` (Overall Val Winner -> `4_Build/models/best_model/`)**: `th=0.5691`, `val_prec=0.8382`, `val_rec=0.5429`, `val_f1=0.6590`, `val_pr_auc=0.7943`
+- `hybrid_ensemble__v2_audited__v2_audited`: `th=0.5900`, `val_prec=0.8116`, `val_rec=0.5333`, `val_f1=0.6437`, `val_pr_auc=0.7991`
+- `hybrid_lr__v2_audited__v2_audited`: `th=0.5925`, `val_prec=0.8060`, `val_rec=0.5143`, `val_f1=0.6279`, `val_pr_auc=0.8056`
+- `ast_hgb__v2_audited__v2_audited`: `th=0.7063`, `val_prec=0.8200`, `val_rec=0.3905`, `val_f1=0.5290`, `val_pr_auc=0.7268`
+- `baseline_svm__v2_audited__v2_audited`: `th=0.5969`, `val_prec=0.8163`, `val_rec=0.3810`, `val_f1=0.5195`, `val_pr_auc=0.7348`
+- `baseline_lr__v2_audited__v2_audited`: `th=0.5931`, `val_prec=0.8222`, `val_rec=0.3524`, `val_f1=0.4933`, `val_pr_auc=0.7195`
+- `codebert__v2_audited__v2_audited`: `th=0.5148`, `val_prec=0.8182`, `val_rec=0.2571`, `val_f1=0.3913`, `val_pr_auc=0.6925`
+- `unixcoder__v2_audited__v2_audited`: `th=0.7278`, `val_prec=0.8214`, `val_rec=0.2190`, `val_f1=0.3459`, `val_pr_auc=0.6978`
+
+### Experiment Management & Portable Model Registry (`1_Source/models/experiment_manager.py`)
+- `ExperimentManager` stores immutable JSON records under `4_Build/experiments/exp_<timestamp>_<model>_<hash>.json` capturing configuration, dataset version, split sizes, metrics, and runtime.
+- `ModelRegistry` maintains `4_Build/models/model_registry.json` using portable repo-relative artifact paths (works across Windows and macOS), indexing all **16** trained models across `v1_original` (`8` models) and `v2_audited` (`8` models).
 
 ---
 
-## 5. Local Inference Pipeline (`1_Source/application/inference.py`)
+## 6. Local Inference Pipeline (`1_Source/application/inference.py`)
 
-- `BugDetectionInferenceEngine` loads `inference_config.json` and model weights once (`local_files_only=True`, zero external network calls).
+- `BugDetectionInferenceEngine` loads `inference_config.json` and model weights once (`local_files_only=True`, zero external network calls), supporting `baseline`, `improved_ml`, and `transformer` model types uniformly.
 - Validates non-empty strings (`<= 200,000` chars), detects `Method` vs `Class` and `syntax_valid` via `tree-sitter-c-sharp`, computes probabilities and wall-clock latency (`inference_time_ms`), applies the frozen threshold, and returns a statistical-estimate disclaimer alongside the prediction.

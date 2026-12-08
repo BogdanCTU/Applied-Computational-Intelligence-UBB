@@ -1,0 +1,92 @@
+{
+  "experiment_id": "exp_20261208_145143_unixcoder_v2_audited_ae2141",
+  "timestamp": "2026-12-08T14:51:43.284560+00:00",
+  "model_name": "unixcoder",
+  "model_version": "v2_audited",
+  "model_type": "transformer",
+  "architecture": "microsoft/unixcoder-base-nine",
+  "dataset_version": "v2_audited",
+  "training_config": {
+    "pretrained_model": "microsoft/unixcoder-base-nine",
+    "epochs": 4,
+    "batch_size": 8,
+    "learning_rate": 2e-05,
+    "max_length": 256,
+    "freeze_bottom_layers": 4,
+    "use_class_weights": true,
+    "seed": 42
+  },
+  "seed": 42,
+  "device": "mps",
+  "training_duration_seconds": 246.52,
+  "validation_metrics": {
+    "threshold": 0.727797,
+    "precision_target": 0.8,
+    "precision_target_achieved": true,
+    "accuracy": 0.5857,
+    "precision_bugged": 0.8214,
+    "recall_bugged": 0.219,
+    "f1_bugged": 0.3459,
+    "precision_clean": 0.5495,
+    "recall_clean": 0.9524,
+    "f1_clean": 0.6969,
+    "macro_f1": 0.5214,
+    "weighted_f1": 0.5214,
+    "roc_auc": 0.688,
+    "pr_auc": 0.6978,
+    "confusion_matrix": [
+      [
+        100,
+        5
+      ],
+      [
+        82,
+        23
+      ]
+    ],
+    "tn": 100,
+    "fp": 5,
+    "fn": 82,
+    "tp": 23,
+    "num_samples": 210,
+    "num_predicted_bugged": 28,
+    "num_actual_bugged": 105
+  },
+  "selected_threshold": 0.727797,
+  "artifact_path": "4_Build/models/unixcoder__v2_audited__v2_audited",
+  "test_evaluation_status": "evaluated_on_v2_audited",
+  "test_metrics": {
+    "threshold": 0.727797,
+    "precision_target": 0.8,
+    "precision_target_achieved": false,
+    "accuracy": 0.5144,
+    "precision_bugged": 0.7143,
+    "recall_bugged": 0.0481,
+    "f1_bugged": 0.0901,
+    "precision_clean": 0.5075,
+    "recall_clean": 0.9808,
+    "f1_clean": 0.6689,
+    "macro_f1": 0.3795,
+    "weighted_f1": 0.3795,
+    "roc_auc": 0.5985,
+    "pr_auc": 0.5956,
+    "confusion_matrix": [
+      [
+        102,
+        2
+      ],
+      [
+        99,
+        5
+      ]
+    ],
+    "tn": 102,
+    "fp": 2,
+    "fn": 99,
+    "tp": 5,
+    "num_samples": 208,
+    "num_predicted_bugged": 7,
+    "num_actual_bugged": 104
+  },
+  "test_evaluated_at": "2026-12-08T14:52:19.659487+00:00"
+}

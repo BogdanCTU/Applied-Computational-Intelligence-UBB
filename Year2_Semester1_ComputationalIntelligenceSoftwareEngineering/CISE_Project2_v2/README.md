@@ -8,8 +8,11 @@ A locally executable Machine Learning project for the university course **Comput
 
 Given a C# method or complete class supplied by a user at runtime, predict whether the snippet contains a demonstrable software bug (`Bugged`) or not (`Clean`).
 
-- **Primary Evaluation Objective**: Achieve at least **80% precision (`0.80`) for the `Bugged` class** on a held-out, repository-disjoint test dataset while avoiding trivial classifiers that predict almost everything as `Clean`.
-- **Actual Measured Result**: On the held-out test set (`745` samples from `81` unseen repositories), the validation-selected best model (`microsoft/codebert-base`) achieved **`61.90%` (`0.6190`) Bugged precision** (`10.40%` recall, `63` predicted Bugged out of `375` actual Bugged), so the **80% target was not achieved** under strict cross-repository generalization. See [Evaluation Documentation](5_Documentation/evaluation_documentation.md) for the full breakdown and analysis.
+- **Primary Evaluation Objective**: Achieve at least **80% precision (`0.80`) for the `Bugged` class** on a held-out, repository-disjoint test dataset while avoiding trivial classifiers (`min_recall >= 0.10` and minimum predicted Bugged count).
+- **Actual Measured Result**:
+  - **Phase 1 (`v1_original`, `745` held-out test samples, `81` unseen repos)**: Validation-selected `codebert` achieved **`61.90%` (`0.6190`) Bugged precision** (`10.40%` recall, `17.81%` Bugged F1, `0.5519` PR-AUC).
+  - **Phase 2 (`v2_audited`, `1,394` verified paired samples, `208` held-out test samples, `65` unseen repos)**: Dataset quality audit removed `1,366` unverified `InferredBugs` pairs and `841` unpaired singletons while preserving `v1_original` intact. On `v2_audited`, all 8 models exceeded `80%` Bugged precision on validation (`83.82%` precision, `54.29%` recall for winner `ast_rf__v2_audited__v2_audited`), and on the held-out test set the validation winner achieved **`64.58%` Bugged precision**, **`29.81%` recall**, **`40.79%` Bugged F1**, and **`0.6174` PR-AUC** (`hybrid_lr` reached **`68.00%` test precision**, `32.69%` recall, `44.16%` F1, `0.6247` PR-AUC).
+  - **80% Test Target Status**: **Not achieved on the held-out test set** under strict cross-repository generalization, though dataset auditing and AST/hybrid modeling more than doubled Bugged F1 (`0.1781` -> `0.4079` / `0.4528`). See [Evaluation Documentation](5_Documentation/evaluation_documentation.md) and [Dataset Documentation](5_Documentation/dataset_documentation.md).
 
 ---
 
@@ -89,29 +92,42 @@ To re-run only splitting or preprocessing:
 .venv/bin/python -m application.cli split --seed 42
 ```
 
+### 2b. Audit Dataset Quality and Build `v2_audited`
+
+Audits before/after fix evidence, singletons, source skew, and syntax quality on `v1_original` (`4_Build/reports/dataset_audit/`) and creates `2_Dataset/versions/v2_audited/` without overwriting `v1_original`:
+
+```bash
+.venv/bin/python -m application.cli audit-dataset --seed 42
+```
+
 ### 3. Train Models (Validation-Only Selection)
 
-Trains TF-IDF baselines (`baseline_lr`, `baseline_svm`) on CPU and fine-tunes `microsoft/codebert-base` (`codebert`) and `microsoft/unixcoder-base-nine` (`unixcoder`) on GPU/MPS/CPU, selecting thresholds and the winning model strictly on the validation split:
+Trains traditional ML baselines (`baseline_lr`, `baseline_svm`), AST & hybrid classifiers (`ast_hgb`, `ast_rf`, `hybrid_lr`, `hybrid_ensemble`), and transformers (`codebert`, `unixcoder`) on `v1_original` or `v2_audited`, registering runs in `4_Build/models/model_registry.json` and `4_Build/experiments/`:
 
 ```bash
 .venv/bin/python -m application.cli train \
-  --models baseline_lr baseline_svm codebert unixcoder \
+  --models baseline_lr baseline_svm ast_hgb ast_rf hybrid_lr hybrid_ensemble codebert unixcoder \
+  --dataset-version v2_audited \
+  --version-tag v2_audited \
   --epochs 3 \
   --batch-size 8 \
   --max-length 256 \
   --learning-rate 3e-5 \
   --freeze-layers 6 \
+  --min-recall 0.10 \
   --seed 42 \
   --device auto \
   --target-precision 0.80
 ```
 
-### 4. Evaluate on Held-Out Test Split
+### 4. Evaluate on Held-Out Test Split & Run Error Analysis
 
-Evaluates all trained models once on `2_Dataset/splits/test.parquet` using their frozen validation thresholds, writing JSON/Markdown reports, PNG plots, and CSV predictions to `4_Build/`:
+Evaluates registered models once on the chosen held-out test split using their frozen validation thresholds, and inspects false positives/negatives and probability collapse:
 
 ```bash
-.venv/bin/python -m application.cli evaluate --device auto --target-precision 0.80
+.venv/bin/python -m application.cli evaluate --dataset-version v2_audited --version-tag v2_audited --device auto --target-precision 0.80
+.venv/bin/python -m application.cli error-analysis --dataset-version v2_audited --predictions-dir 4_Build/predictions/v2_audited --output-dir 4_Build/reports/error_analysis_v2_audited
+.venv/bin/python -m application.cli list-models
 ```
 
 ### 5. Real-Time Local Inference
@@ -123,9 +139,23 @@ Classify a `.cs` file or inline C# code completely offline:
 .venv/bin/python -m application.cli predict --code "public int Len(string s) { return s.Length; }"
 ```
 
-### 6. Launch Local Streamlit GUI
+### 6. Launch Local Cross-Platform Streamlit GUI
+
+The minimalist local web app (`1_Source/application/app.py`) provides 5 views (`Classify`, `Training`, `Evaluation`, `Dataset Inspection`, `Models`) plus a `Demonstration Mode` backed by verified local C# samples (`2_Dataset/demo_samples.json`).
+
+**Windows (PowerShell):**
+
+```powershell
+.venv\Scripts\python.exe -m streamlit run 1_Source/application/app.py
+# Or:
+.venv\Scripts\python.exe -m application.cli app
+```
+
+**macOS / Linux:**
 
 ```bash
+.venv/bin/python -m streamlit run 1_Source/application/app.py
+# Or:
 .venv/bin/python -m application.cli app
 ```
 
@@ -146,20 +176,20 @@ Classify a `.cs` file or inline C# code completely offline:
 ```text
 CISE_Project2_v2/
 ├── 1_Source/
-│   ├── application/          # CLI, Streamlit GUI (app.py), inference API, config.py
+│   ├── application/          # CLI, minimalist GUI (app.py, views/, components/, ui_state.py, demo_samples.py), inference.py, config.py
 │   ├── dataset/
 │   │   ├── collectors/       # InferredBugs, CVEfixes, GitHub REST, CrossVul C#
-│   │   ├── preprocessors/    # tree-sitter C# parser, cleaner
-│   │   ├── validators/       # deduplicator, quality_validator, leakage-free splitter
+│   │   ├── preprocessors/    # tree-sitter C# parser, cleaner, 45 AST structural features (ast_features.py)
+│   │   ├── validators/       # deduplicator, quality_validator, leakage-free splitter, auditor (auditor.py)
 │   │   ├── dataset_builder.py
 │   │   └── schema.py
-│   ├── models/               # baseline.py, codebert_classifier.py, trainer.py, evaluator.py
+│   ├── models/               # baseline.py, improved_models.py, codebert_classifier.py, trainer.py, evaluator.py, error_analyzer.py, experiment_manager.py
 │   ├── utilities/            # logging, I/O, deterministic seeds & device resolver
-│   └── tests/                # unit tests + integration tests
-├── 2_Dataset/                # raw/, processed/, splits/, dataset_metadata.json
+│   └── tests/                # 29 offline unit tests + 3 integration tests
+├── 2_Dataset/                # raw/, processed/, splits/ (v1_original), versions/v2_audited/, demo_samples.json, dataset_metadata.json
 ├── 3_Temporal/               # logs/, temporary/
-├── 4_Build/                  # models/, reports/, predictions/
-├── 5_Documentation/          # dataset, model, and evaluation documentation
+├── 4_Build/                  # models/ (16 models + model_registry.json + best_model/), experiments/, reports/, predictions/
+├── 5_Documentation/          # dataset, model, evaluation, and GUI documentation
 ├── .venv/
 ├── requirements.txt
 ├── README.md
@@ -170,15 +200,15 @@ CISE_Project2_v2/
 
 ## Hardware Requirements
 
-- **Minimum (Baselines + CPU Inference)**: Multi-core CPU, 8 GB RAM.
-- **Recommended (Transformer Fine-Tuning)**: NVIDIA CUDA GPU or Apple Silicon MPS (`>= 16 GB` unified memory). On Apple M4 (16 GB RAM), `batch_size=8`, `max_length=256`, and `freeze_bottom_layers=6` keeps peak Metal memory around `2.18 GB` and finishes 3 epochs in ~18 minutes per transformer model.
+- **Minimum (Baselines + AST/Hybrid ML + CPU Inference)**: Multi-core CPU, 8 GB RAM.
+- **Recommended (Transformer Fine-Tuning)**: NVIDIA CUDA GPU or Apple Silicon MPS (`>= 16 GB` unified memory). On Apple M4 (16 GB RAM), `batch_size=8`, `max_length=256`, and `freeze_bottom_layers=6` keeps peak Metal memory around `2.18 GB`.
 
 ---
 
 ## Limitations
 
-- **Cross-Repository Generalization**: When tested strictly on unseen C# repositories, the best model achieved `61.90%` Bugged precision at `10.40%` recall (`0.5519` PR-AUC), below the `80%` target.
-- **Single-Snippet Context**: Methods and classes are classified without project-wide compilation, call graphs, or runtime inputs, whereas many real C# bugs (e.g., resource leaks or null propagation across callers) span multiple files.
+- **Cross-Repository Generalization**: When tested strictly on unseen C# repositories, the Phase 2 `v2_audited` validation winner (`ast_rf__v2_audited__v2_audited`) reached `64.58%` Bugged precision at `29.81%` recall (`0.6174` PR-AUC), and `hybrid_lr__v2_audited__v2_audited` reached `68.00%` precision (`0.6247` PR-AUC), remaining below the `80%` held-out test target (`v1_original` `codebert`: `61.90%`).
+- **Single-Snippet Context**: Methods and classes are classified without project-wide compilation, call graphs, or runtime inputs, whereas many `InferredBugs` defects span multiple files or call boundaries.
 - **Statistical Estimate Only**: Predictions and confidence values do not guarantee code correctness or security.
 
 ---
@@ -188,4 +218,5 @@ CISE_Project2_v2/
 - [Dataset Documentation](5_Documentation/dataset_documentation.md)
 - [Model Documentation](5_Documentation/model_documentation.md)
 - [Evaluation Documentation](5_Documentation/evaluation_documentation.md)
+- [GUI Documentation](5_Documentation/gui_documentation.md)
 - [Version Summary](VERSION_SUMMARY.md)

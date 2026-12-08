@@ -1,0 +1,234 @@
+sample_id,outcome,source,repository,commit_id,file_path,sample_type,bug_category,label_confidence,char_length,syntax_valid,actual_label,predicted_label,bugged_probability,confidence,threshold,license,code
+inferredbugs::dotnet-stellar-sdk::3::method::clean,FP,inferredbugs,dotnet-stellar-sdk,3e1e4e70f6784944a13847e7d430c674bbf68d8f,stellar-dotnetcore-sdk/Operation.cs,Method,NONE,high,334,True,0,1,0.610968,0.610968,0.576603,MIT,"        public String ToXdrBase64()
+        {
+            xdr.Operation operation = this.ToXdr();
+            var memoryStream = new MemoryStream();
+            var writer = new xdr.XdrDataOutputStream();
+            xdr.Operation.Encode(writer, operation);
+            return Convert.ToBase64String(memoryStream.ToArray());
+        }"
+inferredbugs::consoleframework::18::method::clean,FP,inferredbugs,consoleframework,72f6379eef6917bb7408aa531794582e74434f58,ConsoleFramework/Xaml/XamlParser.cs,Method,NONE,high,612,True,0,1,0.608704,0.608704,0.576603,MIT,"        private ObjectInfo createObject( string name ) {
+            Type type = aliases.ContainsKey(name) ? aliases[ name ] : resolveType( name );
+
+            ConstructorInfo constructorInfo = type.GetConstructor(new Type[0]);
+            if (null == constructorInfo) {
+                throw new ApplicationException(
+                    String.Format(""Type {0} has no default constructor."", type.FullName));
+            }
+            Object invoke = constructorInfo.Invoke(new object[0]);
+            return new ObjectInfo() {
+                obj = invoke,
+                type = type
+            };
+        }"
+inferredbugs::couchbase-net-client::44::method::clean,FP,inferredbugs,couchbase-net-client,b79ba4823401a3f955f1b3361c04c159a2ecc8e6,Src/Couchbase.Tests/N1QL/QueryClientTests.cs,Method,NONE,high,651,True,0,1,0.6007,0.6007,0.576603,MIT,"        [Test]
+        public void Test_Query_Select_All_Where_Type_Is_Beer()
+        {
+            var config = new ClientConfiguration();
+            var client = new QueryClient(new HttpClient(), new JsonDataMapper(config), config);
+            var uri = new Uri(string.Format(""http://{0}:8093/query"", _server));
+            var query = new QueryRequest(""SELECT type, meta FROM `beer-sample` as d WHERE d.type='beer' LIMIT 10"")
+                .BaseUri(uri);
+
+            var result = client.Query<dynamic>(query);
+            Assert.IsNotNull(result);
+            Assert.IsTrue(result.Success);
+            Assert.IsNotNull(result.Rows);
+        }"
+inferredbugs::ecsrx::5::method::clean,FP,inferredbugs,ecsrx,055e8b8e47b208ad442f7e9039bdf68e1143852e,src/EcsRx.Tests/Framework/SanityTests.cs,Method,NONE,high,1033,True,0,1,0.595227,0.595227,0.576603,MIT,"        private SystemExecutor CreateExecutor(IEntityCollectionManager entityCollectionManager)
+        {
+            var reactsToEntityHandler = new ReactToEntitySystemHandler(entityCollectionManager);
+            var reactsToGroupHandler = new ReactToGroupSystemHandler(entityCollectionManager);
+            var reactsToDataHandler = new ReactToDataSystemHandler(entityCollectionManager);
+            var manualSystemHandler = new ManualSystemHandler(entityCollectionManager);
+            var setupHandler = new SetupSystemHandler(entityCollectionManager);
+            var teardownHandler = new TeardownSystemHandler(entityCollectionManager);
+
+            var conventionalSystems = new List<IConventionalSystemHandler>
+            {
+                setupHandler,
+                reactsToEntityHandler,
+                reactsToGroupHandler,
+                reactsToDataHandler,
+                manualSystemHandler,
+                teardownHandler
+            };
+
+            return new SystemExecutor(conventionalSystems);
+        }"
+inferredbugs::couchbase-net-client::45::method::clean,FP,inferredbugs,couchbase-net-client,b79ba4823401a3f955f1b3361c04c159a2ecc8e6,Src/Couchbase.Tests/N1QL/QueryClientTests.cs,Method,NONE,high,586,True,0,1,0.594719,0.594719,0.576603,MIT,"        [Test]
+        public void Test_Query_Select_All()
+        {
+            var config = new ClientConfiguration();
+            var client = new QueryClient(new HttpClient(), new JsonDataMapper(config), config);
+            var uri = new Uri(string.Format(""http://{0}:8093/query"", _server));
+            var query = new QueryRequest(""SELECT * FROM `beer-sample` as d LIMIT 10"").BaseUri(uri);
+
+            var result = client.Query<dynamic>(query);
+            Assert.IsNotNull(result);
+            Assert.IsTrue(result.Success);
+            Assert.IsNotNull(result.Rows);
+        }"
+inferredbugs::couchbase-net-client::52::method::clean,FP,inferredbugs,couchbase-net-client,41802f0fa76bce83f893accca996fb8ec738c007,Src/Couchbase.Tests/Views/ViewClientTests.cs,Method,NONE,high,842,True,0,1,0.591031,0.591031,0.576603,MIT,"        [Test]
+        public void When_Row_Is_Dynamic_Query_By_Key_Succeeds()
+        {
+            var query = new ViewQuery().
+             From(""beer_ext"", ""all_beers"").
+             Bucket(""beer-sample"").
+             Limit(1).
+             Development(false);;
+
+            var client = new ViewClient(new HttpClient(),
+                new JsonDataMapper(new ClientConfiguration()),
+                new BucketConfig { Name = ""beer-sample"" },
+                new ClientConfiguration());
+
+            var result = client.Execute<Beer>(query);
+
+            var query2 = new ViewQuery().
+             From(""beer_ext"", ""all_beers"").
+             Bucket(""beer-sample"").Key(result.Rows.First().Id);
+
+            var result2 = client.Execute<Beer>(query2);
+            Assert.AreEqual(result.Rows.First().Id, result2.Rows.First().Id);
+        }"
+inferredbugs::Yoakke::1::method::clean,FP,inferredbugs,Yoakke,d7a60fb28c8c05ff4dd8ce0ded5fbe492809590b,Sources/Examples/Yoakke.X86.Sample/Program.cs,Method,NONE,high,257,True,0,1,0.589704,0.589704,0.576603,MIT,"        static void Main(string[] args)
+        {
+            var writer = new AssemblyWriter();
+            writer.Write(new Add(Registers.Eax, Registers.Ecx)).Write(' ').WriteComment(""Hello\nWorld"");
+            Console.WriteLine(writer.Result);
+        }"
+inferredbugs::couchbase-net-client::47::method::clean,FP,inferredbugs,couchbase-net-client,b79ba4823401a3f955f1b3361c04c159a2ecc8e6,Src/Couchbase.Tests/N1QL/QueryClientTests.cs,Method,NONE,high,583,True,0,1,0.588256,0.588256,0.576603,MIT,"        [Test]
+        public void Test_Query_Incorrect_Syntax()
+        {
+            var config = new ClientConfiguration();
+            var client = new QueryClient(new HttpClient(), new JsonDataMapper(config), config);
+            var uri = new Uri(string.Format(""http://{0}:8093/query"", _server));
+            var query = new QueryRequest(""SELECT 'Hello World' ASB Greeting"").BaseUri(uri);
+
+            var result = client.Query<dynamic>(query);
+            Assert.IsNotNull(result);
+            Assert.IsFalse(result.Success);
+            Assert.IsEmpty(result.Rows);
+        }"
+inferredbugs::MMALSharp::1::method::clean,FP,inferredbugs,MMALSharp,d1fcd952e59864e07c69ba79c22a6371d99669f3,MMALSharp/Components/MMALEncoderComponent.cs,Method,NONE,high,813,True,0,1,0.587976,0.587976,0.576603,MIT,"        public override void Initialize()
+        {
+            var input = this.Inputs.ElementAt(0);
+            var output = this.Outputs.ElementAt(0);
+
+            input.ShallowCopy(output);
+
+            output.Ptr->format->encoding = MMALCameraConfigImpl.Config.Encoding;
+            output.Ptr->bufferNum = Math.Max(output.Ptr->bufferNumRecommended, output.Ptr->bufferNumMin);
+            output.Ptr->bufferSize = Math.Max(output.Ptr->bufferSizeRecommended, output.Ptr->bufferSizeMin);
+
+            output.Commit();
+
+            SetParameter(MMALParametersCamera.MMAL_PARAMETER_JPEG_Q_FACTOR, 90, output.Ptr);
+
+            Console.WriteLine(""Create pool"");
+
+            if (this.BufferPool != null)
+                this.BufferPool.Destroy();
+
+            this.BufferPool = new MMALPoolImpl(output);
+        }"
+inferredbugs::Yoakke::1::class::clean,FP,inferredbugs,Yoakke,d7a60fb28c8c05ff4dd8ce0ded5fbe492809590b,Sources/Examples/Yoakke.X86.Sample/Program.cs,Class,NONE,medium,283,True,0,1,0.586755,0.586755,0.576603,MIT,"class Program
+    {
+        static void Main(string[] args)
+        {
+            var writer = new AssemblyWriter();
+            writer.Write(new Add(Registers.Eax, Registers.Ecx)).Write(' ').WriteComment(""Hello\nWorld"");
+            Console.WriteLine(writer.Result);
+        }
+    }"
+inferredbugs::couchbase-net-client::46::method::clean,FP,inferredbugs,couchbase-net-client,b79ba4823401a3f955f1b3361c04c159a2ecc8e6,Src/Couchbase.Tests/N1QL/QueryClientTests.cs,Method,NONE,high,864,True,0,1,0.580494,0.580494,0.576603,MIT,"        [Test]
+        public void Test_Query_Select_Where_Type_Is_Beer_As_Poco()
+        {
+            var config = new ClientConfiguration();
+            var client = new QueryClient(new HttpClient(), new JsonDataMapper(config), config);
+            var uri = new Uri(string.Format(""http://{0}:8093/query"", _server));
+            var query = new QueryRequest(
+                ""SELECT abv, brewery_id, category, description, ibu, name, srm, style, type, upc, updated "" +
+                ""FROM `beer-sample` as beer "" +
+                ""WHERE beer.type='beer' LIMIT 10"").BaseUri(uri);
+
+            var result = client.Query<Beer>(query);
+            Assert.IsNotNull(result);
+            Assert.IsTrue(result.Success);
+            Assert.IsNotNull(result.Rows);
+
+            var beer = result.Rows.First();
+            Assert.IsNotNullOrEmpty(beer.Name);
+        }"
+inferredbugs::couchbase-net-client::48::method::clean,FP,inferredbugs,couchbase-net-client,b79ba4823401a3f955f1b3361c04c159a2ecc8e6,Src/Couchbase.Tests/N1QL/QueryClientTests.cs,Method,NONE,high,576,True,0,1,0.578975,0.578975,0.576603,MIT,"        [Test]
+        public void Test_Query_HelloWorld()
+        {
+            var config = new ClientConfiguration();
+            var client = new QueryClient(new HttpClient(), new JsonDataMapper(config), config);
+            var uri = new Uri(string.Format(""http://{0}:8093/query"", _server));
+            var query = new QueryRequest(""SELECT 'Hello World' AS Greeting"").BaseUri(uri);
+
+            var result = client.Query<dynamic>(query);
+            Assert.IsNotNull(result);
+            Assert.AreEqual(""Hello World"", result.Rows.First().Greeting.ToString());
+        }"
+inferredbugs::ipnetwork::36::method::clean,FP,inferredbugs,ipnetwork,005ba06545a52131009d3d651435e39b7d5210be,src/System.Net.IPNetwork.TestProject.Source/IPNetworkUnitTest.cs,Method,NONE,high,293,True,0,1,0.578883,0.578883,0.576603,MIT,"        [TestMethod]
+        [ExpectedException(typeof(ArgumentOutOfRangeException))]
+        public void TestSubnet3() {
+
+            IPNetwork ipnetwork = IPNetwork.IANA_ABLK_RESERVED1;
+            byte cidr = 55;
+
+            IPNetworkCollection subnets = ipnetwork.Subnet(cidr);
+
+        }"
+inferredbugs::couchbase-net-client::9::method::clean,FP,inferredbugs,couchbase-net-client,227bc4b05cd03bdc9fda4b17df7c4e45ae4d8fe1,Src/Couchbase.Tests/Core/ServerTests.cs,Method,NONE,high,315,True,0,1,0.578249,0.578249,0.576603,MIT,"        [TestFixtureSetUp]
+        public void TestFixtureSetup()
+        {
+            var connectionPool = new DefaultConnectionPool(new PoolConfiguration(), Server.GetEndPoint(Address));
+            var ioStrategy = new SocketAsyncStrategy(connectionPool);
+            _server = new Server(ioStrategy);
+        }"
+inferredbugs::ini-parser::4::method::clean,FP,inferredbugs,ini-parser,88aade23a7404e52d695525b0f09d2b7dcaf808c,src/IniFileParser/IniDataParser.cs,Method,NONE,high,802,True,0,1,0.577386,0.577386,0.576603,MIT,"        private void AddKeyToKeyValueCollection(string key, string value, PropertyCollection keyDataCollection, string sectionName)
+        {
+            // Check for duplicated keys
+            if (keyDataCollection.Contains(key))
+            {
+                // We already have a key with the same name defined in the current section
+                HandleDuplicatedKeyInCollection(key, value, keyDataCollection, sectionName);
+            }
+            else
+            {
+                // Save the keys
+                keyDataCollection.AddKeyAndValue(key, value);
+            }
+
+            if (Configuration.ParseComments)
+            {
+                keyDataCollection.GetKeyData(key).Comments = _currentCommentListTemp;
+                _currentCommentListTemp.Clear();
+            }
+        }"
+inferredbugs::ipnetwork::24::method::clean,FP,inferredbugs,ipnetwork,005ba06545a52131009d3d651435e39b7d5210be,src/System.Net.IPNetwork.TestProject.Source/IPNetworkV6UnitTest.cs,Method,NONE,high,286,True,0,1,0.576962,0.576962,0.576603,MIT,"        [TestMethod]
+        [ExpectedException(typeof(ArgumentOutOfRangeException))]
+        public void TestSubnet3() {
+
+            IPNetwork ipnetwork = IPNetwork.Parse(""::"");
+            byte cidr = 129;
+
+            IPNetworkCollection subnets = ipnetwork.Subnet(cidr);
+
+        }"
+inferredbugs::couchbase-net-client::34::method::clean,FP,inferredbugs,couchbase-net-client,db34d715b135969df4c379b4fef968a3b2a0d495,Src/Couchbase.Tests/Views/ViewClientTests.cs,Method,NONE,high,541,True,0,1,0.576669,0.576669,0.576603,MIT,"        [Test]
+        public void When_Query_Is_Succesful_Rows_Are_Returned()
+        {
+            var query = new ViewQuery().
+                From(""beer"", ""brewery_beers"").
+                Bucket(""beer-sample"");
+
+            var client = new ViewClient(new HttpClient(), new JsonDataMapper(), new BucketConfig{Name = ""beer-sample""}, new ClientConfiguration());
+            var result = client.Execute<dynamic>(query);
+            Assert.IsNotNull(result.Rows);
+            Assert.AreEqual(result.StatusCode, HttpStatusCode.OK);
+        }"

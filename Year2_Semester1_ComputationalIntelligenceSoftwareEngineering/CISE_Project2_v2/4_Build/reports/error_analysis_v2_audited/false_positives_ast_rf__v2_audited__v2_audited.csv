@@ -1,0 +1,496 @@
+sample_id,outcome,source,repository,commit_id,file_path,sample_type,bug_category,label_confidence,char_length,syntax_valid,actual_label,predicted_label,bugged_probability,confidence,threshold,license,code
+inferredbugs::csharp-driver::14::method::clean,FP,inferredbugs,csharp-driver,dd0e188446acffc28b1aa8976294b5ba6c004211,src/Cassandra.IntegrationTests/Linq/ContextUTTests.cs,Method,NONE,high,948,True,0,1,0.839553,0.839553,0.569135,MIT,"        [TestMethod]
+        [WorksForMe]
+        public void TestCqlFromContext()
+        {
+            var context = new Context(null);
+            context.AddTable<TestTable>();
+            ContextTable<TestTable> table = context.GetTable<TestTable>(null);
+
+            table.AddNew(new TestTable {ck1 = 1, ck2 = 2, f1 = 3, pk = ""x""});
+            Assert.AreEqual(ContextLine(context, 1), @""INSERT INTO """"x_t""""(""""x_pk"""", """"x_ck1"""", """"x_ck2"""", """"x_f1"""") VALUES ('x', 1, 2, 3)"");
+
+            var e = new TestTable {ck1 = 3, ck2 = 4, f1 = 5, pk = ""y""};
+            table.Attach(e);
+
+            e.f1 = null;
+            Assert.AreEqual(ContextLine(context, 2), @""UPDATE """"x_t"""" SET """"x_f1"""" = NULL  WHERE """"x_pk"""" = 'y'  AND """"x_ck1"""" = 3  AND """"x_ck2"""" = 4 "");
+
+            e.f1 = 10;
+            Assert.AreEqual(ContextLine(context, 2), @""UPDATE """"x_t"""" SET """"x_f1"""" = 10  WHERE """"x_pk"""" = 'y'  AND """"x_ck1"""" = 3  AND """"x_ck2"""" = 4 "");
+        }"
+cvefixes::CVE-2024-21907::7e77bbe1be::snippet::clean,FP,cvefixes,JamesNK/Newtonsoft.Json,7e77bbe1beccceac4fc7b174b53abfefac278b66,"Src/Newtonsoft.Json.Tests/Serialization/JsonSerializerTest.cs, Src/Newtonsoft.Json/JsonReader.cs, Src/Newtonsoft.Json/JsonSerializer.cs",Method,NONE,medium,1843,False,0,1,0.805711,0.805711,0.569135,Apache-2.0 (derived from CVEfixes CC-BY-4.0),"        [Test]
+        public void SetMaxDepth_DepthExceeded()
+        {
+            JsonTextReader reader = new JsonTextReader(new StringReader(""[[['text']]]""));
+            Assert.AreEqual(128, reader.MaxDepth);
+
+            JsonSerializerSettings settings = new JsonSerializerSettings();
+            Assert.AreEqual(128, settings.MaxDepth);
+            Assert.AreEqual(false, settings._maxDepthSet);
+
+            // Default should be the same
+            Assert.AreEqual(reader.MaxDepth, settings.MaxDepth);
+
+            settings.MaxDepth = 2;
+            Assert.AreEqual(2, settings.MaxDepth);
+            Assert.AreEqual(true, settings._maxDepthSet);
+
+            JsonSerializer serializer = JsonSerializer.Create(settings);
+            Assert.AreEqual(2, serializer.MaxDepth);
+
+            ExceptionAssert.Throws<JsonReaderException>(
+                () => serializer.Deserialize(reader),
+                ""The reader's MaxDepth of 2 has been exceeded. Path '[0][0]', line 1, position 3."");
+        }
+
+        [Test]
+        public void SetMaxDepth_DepthNotExceeded()
+        {
+            JsonTextReader reader = new JsonTextReader(new StringReader(""['text']""));
+            JsonSerializerSettings settings = new JsonSerializerSettings();
+
+            settings.MaxDepth = 2;
+
+            JsonSerializer serializer = JsonSerializer.Create(settings);
+            Assert.AreEqual(2, serializer.MaxDepth);
+
+            serializer.Deserialize(reader);
+
+            Assert.AreEqual(128, reader.MaxDepth);
+        }
+        /// A null value means there is no maximum.
+        /// The default value is <c>128</c>.
+            _maxDepth = 128;
+        /// The default value is <c>128</c>.
+        internal const int DefaultMaxDepth = 128;
+        /// The default value is <c>128</c>.
+            get => _maxDepthSet ? _maxDepth : DefaultMaxDepth;"
+inferredbugs::docusign-esign-csharp-client::5::method::clean,FP,inferredbugs,docusign-esign-csharp-client,05a8900638cd946f8d085ee2d31c077b94c5c6b2,sdk/src/DocuSign.eSign/Client/ApiClient.cs,Method,NONE,high,885,True,0,1,0.787657,0.787657,0.569135,MIT,"        private static RSA CreateRSAKeyFromPem(string key)
+        {
+            TextReader reader = new StringReader(key);
+            PemReader pemReader = new PemReader(reader);
+
+            object result = pemReader.ReadObject();
+
+            var provider = RSA.Create();
+
+            if (result is AsymmetricCipherKeyPair keyPair)
+            {
+                var rsaParams = DotNetUtilities.ToRSAParameters((RsaPrivateCrtKeyParameters)keyPair.Private);
+                provider.ImportParameters(rsaParams);
+                return provider;
+            }
+            else if (result is RsaKeyParameters keyParameters)
+            {
+                var rsaParams = DotNetUtilities.ToRSAParameters(keyParameters);
+                provider.ImportParameters(rsaParams);
+                return provider;
+            }
+
+            throw new Exception(""Unexpected PEM type"");
+        }"
+crossvul::4352_1::m0::clean,FP,crossvul,crossvul_pair_4352_1,4352_1,crossvul_4352_1.cs,Method,NONE,medium,3444,True,0,1,0.785799,0.785799,0.569135,Apache-2.0,"public CommandContext()
+        {
+            Streams = new StandardStreams();
+            Trace   = new Trace();
+
+            if (PlatformUtils.IsWindows())
+            {
+                FileSystem        = new WindowsFileSystem();
+                SessionManager    = new WindowsSessionManager();
+                SystemPrompts     = new WindowsSystemPrompts();
+                Environment       = new WindowsEnvironment(FileSystem);
+                Terminal          = new WindowsTerminal(Trace);
+                string gitPath    = GetGitPath(Environment, FileSystem);
+                Git               = new GitProcess(
+                                            Trace,
+                                            gitPath,
+                                            FileSystem.GetCurrentDirectory()
+                                        );
+                Settings          = new Settings(Environment, Git);
+                CredentialStore   = new WindowsCredentialManager(Settings.CredentialNamespace);
+            }
+            else if (PlatformUtils.IsMacOS())
+            {
+                FileSystem        = new MacOSFileSystem();
+                SessionManager    = new MacOSSessionManager();
+                SystemPrompts     = new MacOSSystemPrompts();
+                Environment       = new PosixEnvironment(FileSystem);
+                Terminal          = new PosixTerminal(Trace);
+                string gitPath    = GetGitPath(Environment, FileSystem);
+                Git               = new GitProcess(
+                                            Trace,
+                                            gitPath,
+                                            FileSystem.GetCurrentDirectory()
+                                        );
+                Settings          = new Settings(Environment, Git);
+                CredentialStore   = new MacOSKeychain(Settings.CredentialNamespace);
+            }
+            else if (PlatformUtils.IsLinux())
+            {
+                FileSystem        = new LinuxFileSystem();
+                // TODO: support more than just 'Posix' or X11
+                SessionManager    = new PosixSessionManager();
+                SystemPrompts     = new LinuxSystemPrompts();
+                Environment       = new PosixEnvironment(FileSystem);
+                Terminal          = new PosixTerminal(Trace);
+                string gitPath    = GetGitPath(Environment, FileSystem);
+                Git               = new GitProcess(
+                                            Trace,
+                                            gitPath,
+                                            FileSystem.GetCurrentDirectory()
+                                        );
+                Settings          = new Settings(Environment, Git);
+                IGpg gpg          = new Gpg(
+                                            Environment.LocateExecutable(""gpg""),
+                                            SessionManager
+                                        );
+                CredentialStore   = new LinuxCredentialStore(FileSystem, Settings, SessionManager, gpg, Environment);
+            }
+            else
+            {
+                throw new PlatformNotSupportedException();
+            }
+
+            HttpClientFactory = new HttpClientFactory(Trace, Settings, Streams);
+
+            // Set the parent window handle/ID
+            SystemPrompts.ParentWindowId = Settings.ParentWindowId;
+        }"
+inferredbugs::csharp-driver::14::class::clean,FP,inferredbugs,csharp-driver,dd0e188446acffc28b1aa8976294b5ba6c004211,src/Cassandra.IntegrationTests/Linq/ContextUTTests.cs,Class,NONE,medium,1750,True,0,1,0.735959,0.735959,0.569135,MIT,"[TestClass]
+    public class ContextUTTests
+    {
+        private string ContextLine(Context context, int line)
+        {
+            var sr = new StringReader(context.ToString());
+            for (int i = 0; i < line; i++)
+                sr.ReadLine();
+            return sr.ReadLine().Split(';').First();
+        }
+
+        [TestMethod]
+        [WorksForMe]
+        public void TestCqlFromContext()
+        {
+            var context = new Context(null);
+            context.AddTable<TestTable>();
+            ContextTable<TestTable> table = context.GetTable<TestTable>(null);
+
+            table.AddNew(new TestTable {ck1 = 1, ck2 = 2, f1 = 3, pk = ""x""});
+            Assert.AreEqual(ContextLine(context, 1), @""INSERT INTO """"x_t""""(""""x_pk"""", """"x_ck1"""", """"x_ck2"""", """"x_f1"""") VALUES ('x', 1, 2, 3)"");
+
+            var e = new TestTable {ck1 = 3, ck2 = 4, f1 = 5, pk = ""y""};
+            table.Attach(e);
+
+            e.f1 = null;
+            Assert.AreEqual(ContextLine(context, 2), @""UPDATE """"x_t"""" SET """"x_f1"""" = NULL  WHERE """"x_pk"""" = 'y'  AND """"x_ck1"""" = 3  AND """"x_ck2"""" = 4 "");
+
+            e.f1 = 10;
+            Assert.AreEqual(ContextLine(context, 2), @""UPDATE """"x_t"""" SET """"x_f1"""" = 10  WHERE """"x_pk"""" = 'y'  AND """"x_ck1"""" = 3  AND """"x_ck2"""" = 4 "");
+        }
+
+        [AllowFiltering]
+        [Table(""x_t"")]
+        public class TestTable
+        {
+            [PartitionKey]
+            [Column(""x_pk"")]
+            public string pk { get; set; }
+
+            [ClusteringKey(1)]
+            [Column(""x_ck1"")]
+            public int? ck1 { get; set; }
+
+            [ClusteringKey(2)]
+            [Column(""x_ck2"")]
+            public int ck2 { get; set; }
+
+            [Column(""x_f1"")]
+            public int? f1 { get; set; }
+        }
+    }"
+inferredbugs::InstaSharper::1::class::clean,FP,inferredbugs,InstaSharper,dfc365d8cbdb6e0bc4bb5e9a38895a52159674e6,InstaSharper.Tests/Utils/TestHelpers.cs,Class,NONE,medium,1808,True,0,1,0.68844,0.68844,0.569135,MIT,"public class TestHelpers
+    {
+        public static IInstaApi GetDefaultInstaApiInstance(string username)
+        {
+            var device = AndroidDeviceGenerator.GetByName(AndroidDevices.SAMSUNG_NOTE3);
+            var requestMessage = ApiRequestMessage.FromDevice(device);
+            var apiInstance = new InstaApiBuilder()
+                .SetUserName(username)
+                .UseLogger(new TestLogger())
+                .SetApiRequestMessage(requestMessage)
+                .Build();
+            return apiInstance;
+        }
+
+        public static IInstaApi GetDefaultInstaApiInstance(UserSessionData user)
+        {
+            var device = AndroidDeviceGenerator.GetByName(AndroidDevices.SAMSUNG_NOTE3);
+            var requestMessage = ApiRequestMessage.FromDevice(device);
+            var apiInstance = new InstaApiBuilder()
+                .SetUser(user)
+                .SetApiRequestMessage(requestMessage)
+                .SetRequestDelay(TimeSpan.FromSeconds(1))
+                .Build();
+            return apiInstance;
+        }
+
+        public static IInstaApi GetProxifiedInstaApiInstance(UserSessionData user, InstaProxy proxy)
+        {
+            var handler = new HttpClientHandler {Proxy = proxy};
+            var apiInstance = new InstaApiBuilder()
+                .UseHttpClientHandler(handler)
+                .SetUser(user)
+                .Build();
+            return apiInstance;
+        }
+
+        public static async Task<bool> Login(IInstaApi apiInstance, ITestOutputHelper output)
+        {
+            var loginResult = await apiInstance.LoginAsync();
+            if (!loginResult.Succeeded)
+            {
+                output.WriteLine($""Can't login: {loginResult.Info.Message}"");
+                return false;
+            }
+            return true;
+        }
+    }"
+inferredbugs::nunit-console::1::method::clean,FP,inferredbugs,nunit-console,3dc64e49fb83f683af86b0b2941dabc60639b358,NUnitFramework/src/framework/Internal/Commands/CommandRunner.cs,Method,NONE,high,808,True,0,1,0.598345,0.598345,0.569135,MIT,"        public static TestSuiteResult RunChildCommands(TestSuiteCommand command, TestExecutionContext context)
+        {
+            TestSuiteResult suiteResult = TestExecutionContext.CurrentContext.CurrentResult as TestSuiteResult;
+            suiteResult.SetResult(ResultState.Success);
+
+            foreach (TestCommand childCommand in command.Children)
+            {
+                TestResult childResult = CommandRunner.Execute(childCommand);
+
+                suiteResult.AddResult(childResult);
+
+                if (childResult.ResultState == ResultState.Cancelled)
+                    break;
+
+                if (childResult.ResultState.Status == TestStatus.Failed && TestExecutionContext.CurrentContext.StopOnError)
+                    break;
+            }
+
+            return suiteResult;
+        }"
+inferredbugs::Crc32.NET::1::method::clean,FP,inferredbugs,Crc32.NET,21934c312ce7ed1584e4c74a7ec7be30834e03c0,Crc32.NET.Tests/ImplementationTest.cs,Method,NONE,high,316,True,0,1,0.592728,0.592728,0.569135,MIT,"  [Test]
+		public void PartIsWhole()
+		{
+			var bytes = new byte[30000];
+			new Random().NextBytes(bytes);
+			var r1 = Crc32Algorithm.Append(0, bytes, 0, 15000);
+			var r2 = Crc32Algorithm.Append(r1, bytes, 15000, 15000);
+			var r3 = Crc32Algorithm.Append(0, bytes, 0, 30000);
+			Assert.That(r2, Is.EqualTo(r3));
+		}"
+inferredbugs::PowerApps-Language-Tooling::1::method::clean,FP,inferredbugs,PowerApps-Language-Tooling,4d536f05ef2445421387d6e9c1174631361a0f9f,src/PAModel/PAConvert/Parser/Parser.cs,Method,NONE,high,856,True,0,1,0.589491,0.589491,0.569135,MIT,"        private (string propertyName, string script) ParseRule(string propertyName)
+        {
+            var propertySeparator = _tokenizer.GetNextToken();
+            if (propertySeparator.Kind != TokenKind.PropertyStart)
+            {
+                _errorContainer.AddError(propertySeparator.Span, $""Unexpected token {propertySeparator.Kind}, expected {TokenKind.PropertyStart}"");
+                return (propertyName, null);
+            }
+
+            var ruleScript = _tokenizer.GetNextToken(expectedExpression: true);
+            if (ruleScript.Kind != TokenKind.PAExpression)
+            {
+                _errorContainer.AddError(propertySeparator.Span, $""Unexpected token {propertySeparator.Kind}, expected expression"");
+                return (propertyName, null);
+            }
+
+            return (propertyName, ruleScript.Content);
+        }"
+inferredbugs::NPoco::1::class::clean,FP,inferredbugs,NPoco,fdcb0a90325a63eef14186870fb1f2ef26dec5e7,src/NPoco.Tests/SnapshotterTests.cs,Class,NONE,medium,2141,True,0,1,0.579283,0.579283,0.569135,MIT,"[TestFixture]
+    public class SnapshotterTests
+    {
+        private IDatabase _database;
+
+        [TestFixtureSetUp]
+        public void Setup()
+        {
+            var dbfactory = new DatabaseFactory();
+            dbfactory
+                .Config()
+                .UsingDatabase(() => new Database(""""))
+                .WithFluentConfig(FluentMappingConfiguration.Configure(new MyMappings()));
+
+            _database = dbfactory.GetDatabase();
+        }
+
+        public class MyMappings : Mappings
+        {
+            public MyMappings()
+            {
+                For<Admin>().Columns(y => y.Column(x => x.Age).WithName(""TheAge""));
+            }
+        }
+
+        [Test]
+        public void BasicDiffUsingSnapshotter()
+        {
+            var user = new Admin { UserId = 1 };
+            var snap = _database.StartSnapshot(user);
+
+            user.Name = ""Name1"";
+            user.Savings = 50.50m;
+            user.DateOfBirth = new DateTime(2001, 1, 1);
+            user.Age = 21;
+
+            Assert.AreEqual(4, snap.Changes().Count);
+            Assert.AreEqual(4, snap.UpdatedColumns().Count);
+        }
+
+        [Test]
+        public void ValuesAlreadySetUsingSnapshotter()
+        {
+            var user = new Admin { UserId = 1 };
+            user.Name = ""Name1"";
+            user.Savings = 50.50m;
+            user.DateOfBirth = new DateTime(2001, 1, 1);
+            user.Age = 21;
+
+            var snap = _database.StartSnapshot(user);
+            user.Age = 22;
+
+            Assert.AreEqual(""Age"", snap.Changes().First().Name);
+            Assert.AreEqual(""TheAge"", snap.Changes().First().ColumnName);
+            Assert.AreEqual(21, snap.Changes().First().OldValue);
+            Assert.AreEqual(22, snap.Changes().First().NewValue);
+            Assert.AreEqual(1, snap.UpdatedColumns().Count);
+        }
+
+        [Test]
+        public void NoChangesUsingSnapshotter()
+        {
+            var user = new Admin { UserId = 1 };
+            var snap = _database.StartSnapshot(user);
+
+            Assert.AreEqual(0, snap.Changes().Count);
+            Assert.AreEqual(0, snap.UpdatedColumns().Count);
+        }
+    }"
+inferredbugs::OSS.Core::2::method::clean,FP,inferredbugs,OSS.Core,82507dbb86e5593d924a0060b3d1f79c72a3c269,Apis/OSS.Core.WebApi/App_Codes/AuthProviders/UserAuthProvider.cs,Method,NONE,high,356,True,0,1,0.579273,0.579273,0.569135,MIT,"        public static Task<Resp<UserIdentity>> GetMyself(HttpRequest req)
+        {
+            var appinfo = CoreAppContext.Identity;
+            if (appinfo.SourceMode >= AppSourceMode.Browser)
+            {
+                appinfo.token = GetCookie(req);
+            }
+            return InsContainer<IPortalServiceProxy>.Instance.GetMyself();
+        }"
+inferredbugs::OSS.Core::3::method::clean,FP,inferredbugs,OSS.Core,458c27592486c73649913f168c9b7fdd2f9082fe,Apis/OSS.Core.WebApi/App_Codes/AuthProviders/UserAuthProvider.cs,Method,NONE,high,357,True,0,1,0.578511,0.578511,0.569135,MIT,"        public static Task<Resp<UserIdentity>> GetMyself(HttpRequest req)
+        {
+            var appInfo = CoreAppContext.Identity;
+            if (appInfo.source_mode >= AppSourceMode.Browser)
+            {
+                appInfo.token = GetCookie(req);
+            }
+            return InsContainer<IPortalServiceProxy>.Instance.GetMyself();
+        }"
+inferredbugs::Quic.NET::1::class::clean,FP,inferredbugs,Quic.NET,9418a5c0f1c2ab11678eb666d122924cae9e9194,QuicNet.Infrastructure/Packets/Unpacker.cs,Class,NONE,medium,1291,True,0,1,0.577643,0.577643,0.569135,MIT,"public class Unpacker
+    {
+        private Dictionary<byte, PacketType> _typeMap = new Dictionary<byte, PacketType>()
+        {
+            { 0xFF, PacketType.InitialPacket },
+            { 0xFE, PacketType.RetryPacket },
+            { 0x8E, PacketType.ShortHeaderPacket },
+            { 0x77, PacketType.LongHeaderPacket },
+            { 0x80, PacketType.VersionNegotiationPacket },
+            { 0x7D, PacketType.HandshakePacket }
+        };
+
+        public Unpacker()
+        {
+
+        }
+
+        public Packet Unpack(byte[] data)
+        {
+            Packet result = null;
+
+            PacketType type = GetPacketType(data);
+            switch(type)
+            {
+                case PacketType.InitialPacket:
+                    result = new InitialPacket();
+                    break;
+            }
+
+            if (result == null)
+                return null;
+
+            result.Decode(data);
+
+            return result;
+        }
+
+        public PacketType GetPacketType(byte[] data)
+        {
+            if (data == null || data.Length <= 0)
+                return PacketType.BrokenPacket;
+            byte type = data[0];
+
+            if (_typeMap.ContainsKey(type) == false)
+                return PacketType.BrokenPacket;
+
+            return _typeMap[type];
+        }
+    }"
+inferredbugs::OpenAI-API-dotnet::2::method::clean,FP,inferredbugs,OpenAI-API-dotnet,729ca97a136484952766f569048eba7f799c7733,OpenAI_Tests/AuthTests.cs,Method,NONE,high,266,True,0,1,0.577451,0.577451,0.569135,MIT,"  [Test]
+		public void GetDefault()
+		{
+			var auth = OpenAI_API.APIAuthentication.Default;
+			var envAuth = OpenAI_API.APIAuthentication.LoadFromEnv();
+			Assert.IsNotNull(auth);
+			Assert.IsNotNull(auth.ApiKey);
+			Assert.AreEqual(envAuth.ApiKey, auth.ApiKey);
+		}"
+inferredbugs::sledge::4::method::clean,FP,inferredbugs,sledge,afe4fa975d9c160e941468f8d6c1f21874ab1eff,Sledge.Packages/Pak/PakPackage.cs,Method,NONE,high,339,True,0,1,0.575244,0.575244,0.569135,MIT,"        public Stream OpenStream(IPackageEntry entry)
+        {
+            var pe = entry as PakEntry;
+            if (pe == null) throw new ArgumentException(""This package is only compatible with PakEntry objects."");
+            return new SubStream(OpenFile(PackageFile), pe.Offset, pe.Length) { CloseParentOnDispose = true };
+        }"
+crossvul::4558_4::m0::clean,FP,crossvul,crossvul_pair_4558_4,4558_4,crossvul_4558_4.cs,Method,NONE,medium,1225,True,0,1,0.574208,0.574208,0.569135,Apache-2.0,"[TestMethod]
+        public void Saml2ArtifactBinding_Unbind_FromGet_ArtifactIsntHashOfEntityId()
+        {
+            var issuer = new EntityId(""https://idp.example.com"");
+            var artifact = Uri.EscapeDataString(
+                Convert.ToBase64String(
+                    Saml2ArtifactBinding.CreateArtifact(
+                        new EntityId(""https://this.entityid.is.invalid""),
+                        0x1234)));
+
+            var relayState = ""relayState"";
+
+            var r = new HttpRequestData(
+                ""GET"",
+                new Uri($""http://example.com/path/acs?SAMLart={artifact}&RelayState={relayState}""),
+                null,
+                null,
+                new StoredRequestState(issuer, null, null, null));
+
+            var result = Saml2Binding.Get(Saml2BindingType.Artifact).Unbind(r, StubFactory.CreateOptions());
+
+            var xmlDocument = XmlHelpers.XmlDocumentFromString(
+                ""<message>   <child-node /> </message>"");
+
+            var expected = new UnbindResult(xmlDocument.DocumentElement, relayState, TrustLevel.None);
+
+            result.Should().BeEquivalentTo(expected);
+            StubServer.LastArtifactResolutionWasSigned.Should().BeFalse();
+        }"
+cvefixes::CVE-2021-4248::cf7105aa2a::snippet::clean,FP,cvefixes,kapetan/dns,cf7105aa2aae90d6656088fe5a8ee1d5730773b6,DNS/Protocol/Request.cs,Method,NONE,medium,370,True,0,1,0.573551,0.573551,0.569135,Apache-2.0 (derived from CVEfixes CC-BY-4.0),"using System.Security.Cryptography;
+        private static readonly RandomNumberGenerator RANDOM = new RNGCryptoServiceProvider();
+            this.header.Id = NextRandomId();
+
+        private ushort NextRandomId() {
+            byte[] buffer = new byte[sizeof(ushort)];
+            RANDOM.GetBytes(buffer);
+            return BitConverter.ToUInt16(buffer, 0);
+        }"

@@ -93,13 +93,15 @@ def select_threshold_on_validation(
     y_val_probs: Sequence[float] | np.ndarray,
     target_precision: float = 0.80,
     min_bugged_predictions: Optional[int] = None,
+    min_recall: Optional[float] = None,
     config: EvaluationConfig | None = None,
 ) -> Dict[str, Any]:
-    """Select probability threshold strictly on validation data avoiding trivial predictors."""
+    """Select probability threshold strictly on validation data with precision & recall guards."""
     cfg = config or EvaluationConfig(target_precision=target_precision)
     yt = np.asarray(list(y_val), dtype=int)
     yp = np.asarray(list(y_val_probs), dtype=np.float64)
     actual_bugged = int((yt == 1).sum())
+    eff_min_recall = float(min_recall if min_recall is not None else cfg.min_recall)
 
     if min_bugged_predictions is None:
         raw_min = max(
@@ -131,6 +133,8 @@ def select_threshold_on_validation(
             "selected_threshold": 0.50,
             "target_met_on_validation": False,
             "min_bugged_predictions_enforced": min_preds,
+            "min_recall_enforced": eff_min_recall,
+            "min_recall_satisfied": bool(fallback_metrics["recall_bugged"] >= eff_min_recall),
             "note": (
                 "No threshold satisfied min_bugged_predictions constraint; "
                 "defaulted to 0.50."
@@ -138,8 +142,14 @@ def select_threshold_on_validation(
             "validation_metrics": fallback_metrics,
         }
 
+    recall_candidates = [
+        m for m in valid_candidates if m["recall_bugged"] >= eff_min_recall
+    ]
+    min_recall_satisfied = len(recall_candidates) > 0
+    pool = recall_candidates if min_recall_satisfied else valid_candidates
+
     meeting_target = [
-        m for m in valid_candidates if m["precision_bugged"] >= target_precision
+        m for m in pool if m["precision_bugged"] >= target_precision
     ]
 
     if meeting_target:
@@ -156,6 +166,8 @@ def select_threshold_on_validation(
             "selected_threshold": float(chosen["threshold"]),
             "target_met_on_validation": True,
             "min_bugged_predictions_enforced": min_preds,
+            "min_recall_enforced": eff_min_recall,
+            "min_recall_satisfied": min_recall_satisfied,
             "note": (
                 f"Selected threshold {chosen['threshold']:.4f} achieving "
                 f"validation Bugged precision={chosen['precision_bugged']:.4f} "
@@ -165,7 +177,7 @@ def select_threshold_on_validation(
         }
 
     chosen = max(
-        valid_candidates,
+        pool,
         key=lambda m: (
             m["precision_bugged"],
             m["f1_bugged"],
@@ -173,14 +185,18 @@ def select_threshold_on_validation(
             -abs(m["threshold"] - 0.50),
         ),
     )
+    recall_note = "" if min_recall_satisfied else f" (fell back below min_recall={eff_min_recall:.2f})"
     return {
         "selected_threshold": float(chosen["threshold"]),
         "target_met_on_validation": False,
         "min_bugged_predictions_enforced": min_preds,
+        "min_recall_enforced": eff_min_recall,
+        "min_recall_satisfied": min_recall_satisfied,
         "note": (
             f"No validation threshold met Bugged precision >= {target_precision:.2f} "
-            f"with >= {min_preds} Bugged predictions. Selected highest-precision valid "
-            f"threshold {chosen['threshold']:.4f} (val precision={chosen['precision_bugged']:.4f})."
+            f"with >= {min_preds} Bugged predictions and recall >= {eff_min_recall:.2f}{recall_note}. "
+            f"Selected highest-precision valid threshold {chosen['threshold']:.4f} "
+            f"(val precision={chosen['precision_bugged']:.4f}, val recall={chosen['recall_bugged']:.4f})."
         ),
         "validation_metrics": chosen,
     }

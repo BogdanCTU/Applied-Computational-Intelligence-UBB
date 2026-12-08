@@ -11,6 +11,7 @@ from application.config import BEST_MODEL_DIR, InferenceConfig
 from dataset.preprocessors.csharp_parser import clean_raw_code, parse_csharp
 from models.baseline import BaselineBugClassifier
 from models.codebert_classifier import TransformerBugClassifier
+from models.improved_models import ImprovedBugClassifier
 from utilities.io_utils import read_json
 
 
@@ -47,6 +48,8 @@ class BugDetectionInferenceEngine:
             self.model_type = str(self.model_meta.get("model_type", ""))
             if self.model_type == "baseline":
                 self.model = BaselineBugClassifier.load(self.model_dir)
+            elif self.model_type == "improved_ml":
+                self.model = ImprovedBugClassifier.load(self.model_dir)
             elif self.model_type == "transformer":
                 self.model = TransformerBugClassifier.load(
                     self.model_dir, device=self.device_arg

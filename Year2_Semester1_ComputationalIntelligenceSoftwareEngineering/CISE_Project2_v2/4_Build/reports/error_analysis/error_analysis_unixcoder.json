@@ -1,0 +1,294 @@
+{
+  "model_name": "unixcoder",
+  "predictions_csv": "/Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_ComputationalIntelligenceSoftwareEngineering/CISE_Project2_v2/4_Build/predictions/test_predictions_unixcoder.csv",
+  "num_samples": 745,
+  "outcome_counts": {
+    "TP": 32,
+    "FP": 21,
+    "FN": 343,
+    "TN": 349
+  },
+  "probability_stats": {
+    "overall": {
+      "mean": 0.502712,
+      "std": 0.011997,
+      "min": 0.468499,
+      "p25": 0.494231,
+      "median": 0.503735,
+      "p75": 0.510193,
+      "max": 0.537578,
+      "probability_collapse_detected": true
+    },
+    "by_outcome": {
+      "FN": {
+        "count": 343,
+        "mean_bugged_prob": 0.501753,
+        "mean_confidence": 0.498247
+      },
+      "FP": {
+        "count": 21,
+        "mean_bugged_prob": 0.525778,
+        "mean_confidence": 0.525778
+      },
+      "TN": {
+        "count": 349,
+        "mean_bugged_prob": 0.50019,
+        "mean_confidence": 0.49981
+      },
+      "TP": {
+        "count": 32,
+        "mean_bugged_prob": 0.525344,
+        "mean_confidence": 0.525344
+      }
+    }
+  },
+  "error_by_source": {
+    "crossvul": {
+      "TP": 0,
+      "FP": 0,
+      "FN": 3,
+      "TN": 3,
+      "total": 6,
+      "error_rate": 0.5
+    },
+    "cvefixes": {
+      "TP": 0,
+      "FP": 0,
+      "FN": 4,
+      "TN": 3,
+      "total": 7,
+      "error_rate": 0.5714
+    },
+    "inferredbugs": {
+      "TP": 32,
+      "FP": 21,
+      "FN": 336,
+      "TN": 343,
+      "total": 732,
+      "error_rate": 0.4877
+    }
+  },
+  "error_by_bug_category": {
+    "NONE": {
+      "TP": 0,
+      "FP": 21,
+      "FN": 0,
+      "TN": 349,
+      "total": 370,
+      "error_rate": 0.0568
+    },
+    "NULL_DEREFERENCE": {
+      "TP": 0,
+      "FP": 0,
+      "FN": 55,
+      "TN": 0,
+      "total": 55,
+      "error_rate": 1.0
+    },
+    "RESOURCE_LEAK": {
+      "TP": 32,
+      "FP": 0,
+      "FN": 275,
+      "TN": 0,
+      "total": 307,
+      "error_rate": 0.8958
+    },
+    "SECURITY_CWE-307": {
+      "TP": 0,
+      "FP": 0,
+      "FN": 1,
+      "TN": 0,
+      "total": 1,
+      "error_rate": 1.0
+    },
+    "SECURITY_CWE-502": {
+      "TP": 0,
+      "FP": 0,
+      "FN": 2,
+      "TN": 0,
+      "total": 2,
+      "error_rate": 1.0
+    },
+    "SECURITY_CWE-611": {
+      "TP": 0,
+      "FP": 0,
+      "FN": 1,
+      "TN": 0,
+      "total": 1,
+      "error_rate": 1.0
+    },
+    "SECURITY_CWE-79": {
+      "TP": 0,
+      "FP": 0,
+      "FN": 1,
+      "TN": 0,
+      "total": 1,
+      "error_rate": 1.0
+    },
+    "SECURITY_CWE-918": {
+      "TP": 0,
+      "FP": 0,
+      "FN": 1,
+      "TN": 0,
+      "total": 1,
+      "error_rate": 1.0
+    },
+    "SECURITY_NVD-CWE-NOINFO": {
+      "TP": 0,
+      "FP": 0,
+      "FN": 1,
+      "TN": 0,
+      "total": 1,
+      "error_rate": 1.0
+    },
+    "UNINITIALIZED_VALUE": {
+      "TP": 0,
+      "FP": 0,
+      "FN": 6,
+      "TN": 0,
+      "total": 6,
+      "error_rate": 1.0
+    }
+  },
+  "error_by_sample_type": {
+    "Class": {
+      "TP": 2,
+      "FP": 3,
+      "FN": 74,
+      "TN": 72,
+      "total": 151,
+      "error_rate": 0.5099
+    },
+    "Method": {
+      "TP": 30,
+      "FP": 18,
+      "FN": 269,
+      "TN": 277,
+      "total": 594,
+      "error_rate": 0.4832
+    }
+  },
+  "error_by_length_bucket": {
+    "1800+": {
+      "TP": 4,
+      "FP": 2,
+      "FN": 77,
+      "TN": 70,
+      "total": 153,
+      "error_rate": 0.5163
+    },
+    "300-799": {
+      "TP": 21,
+      "FP": 15,
+      "FN": 124,
+      "TN": 138,
+      "total": 298,
+      "error_rate": 0.4664
+    },
+    "800-1799": {
+      "TP": 5,
+      "FP": 3,
+      "FN": 100,
+      "TN": 97,
+      "total": 205,
+      "error_rate": 0.5024
+    },
+    "<300": {
+      "TP": 2,
+      "FP": 1,
+      "FN": 42,
+      "TN": 44,
+      "total": 89,
+      "error_rate": 0.4831
+    }
+  },
+  "top_error_repositories": {
+    "couchbase-net-client": {
+      "errors": 48,
+      "fp": 10,
+      "fn": 38
+    },
+    "Neo4jClient": {
+      "errors": 31,
+      "fp": 3,
+      "fn": 28
+    },
+    "ipnetwork": {
+      "errors": 25,
+      "fp": 0,
+      "fn": 25
+    },
+    "TerminalGuiDesigner": {
+      "errors": 16,
+      "fp": 1,
+      "fn": 15
+    },
+    "Seq2SeqSharp": {
+      "errors": 16,
+      "fp": 0,
+      "fn": 16
+    },
+    "msgraph-sdk-dotnet": {
+      "errors": 12,
+      "fp": 0,
+      "fn": 12
+    },
+    "DryIoc": {
+      "errors": 12,
+      "fp": 0,
+      "fn": 12
+    },
+    "BiliBiliToolPro": {
+      "errors": 10,
+      "fp": 0,
+      "fn": 10
+    },
+    "spectre.console": {
+      "errors": 8,
+      "fp": 0,
+      "fn": 8
+    },
+    "python-language-server": {
+      "errors": 8,
+      "fp": 0,
+      "fn": 8
+    },
+    "DefaultDocumentation": {
+      "errors": 8,
+      "fp": 0,
+      "fn": 8
+    },
+    "Flurl": {
+      "errors": 6,
+      "fp": 0,
+      "fn": 6
+    },
+    "dnlib": {
+      "errors": 6,
+      "fp": 0,
+      "fn": 6
+    },
+    "MemBus": {
+      "errors": 6,
+      "fp": 1,
+      "fn": 5
+    },
+    "Simple.Web": {
+      "errors": 6,
+      "fp": 0,
+      "fn": 6
+    }
+  },
+  "identified_failure_patterns": [
+    "Severe probability collapse detected (std=0.01200, range=[0.4685, 0.5376]): predictions depend on tiny logit fluctuations near 0.50.",
+    "High false-negative rate (343 FN vs 32 TP): high precision threshold misses subtle single-line defects.",
+    "RESOURCE_LEAK misses: 275 FN vs 32 TP (many leaks span method boundaries or lack explicit disposal cues).",
+    "NULL_DEREFERENCE misses: 55 FN vs 0 TP (subtle missing null guards or non-null-diff pairs in InferredBugs)."
+  ],
+  "exports": {
+    "false_positives": "/Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_ComputationalIntelligenceSoftwareEngineering/CISE_Project2_v2/4_Build/reports/error_analysis/false_positives_unixcoder.csv",
+    "false_negatives": "/Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_ComputationalIntelligenceSoftwareEngineering/CISE_Project2_v2/4_Build/reports/error_analysis/false_negatives_unixcoder.csv",
+    "true_positives": "/Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_ComputationalIntelligenceSoftwareEngineering/CISE_Project2_v2/4_Build/reports/error_analysis/true_positives_unixcoder.csv",
+    "all_outcomes": "/Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_ComputationalIntelligenceSoftwareEngineering/CISE_Project2_v2/4_Build/reports/error_analysis/all_outcomes_unixcoder.csv"
+  }
+}

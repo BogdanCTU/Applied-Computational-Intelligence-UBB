@@ -275,9 +275,21 @@ class TransformerBugClassifier:
         total_steps = max(1, len(train_loader) * self.config.epochs)
         warmup_steps = int(total_steps * self.config.warmup_ratio)
 
-        trainable_params = [p for p in self.model.parameters() if p.requires_grad]
+        head_params = [
+            p for n, p in self.model.named_parameters() if p.requires_grad and "classifier" in n
+        ]
+        encoder_params = [
+            p for n, p in self.model.named_parameters() if p.requires_grad and "classifier" not in n
+        ]
+        param_groups = []
+        if encoder_params:
+            param_groups.append({"params": encoder_params, "lr": self.config.learning_rate})
+        if head_params:
+            head_lr = max(self.config.learning_rate * 4.0, 1e-4)
+            param_groups.append({"params": head_params, "lr": head_lr})
+
         optimizer = torch.optim.AdamW(
-            trainable_params,
+            param_groups,
             lr=self.config.learning_rate,
             weight_decay=self.config.weight_decay,
         )
@@ -286,7 +298,18 @@ class TransformerBugClassifier:
             num_warmup_steps=warmup_steps,
             num_training_steps=total_steps,
         )
-        criterion = nn.CrossEntropyLoss(label_smoothing=self.config.label_smoothing)
+
+        class_weights_tensor = None
+        if getattr(self.config, "use_class_weights", True):
+            y_arr = np.asarray(list(train_labels), dtype=int)
+            counts = np.bincount(y_arr, minlength=2)
+            if counts[0] > 0 and counts[1] > 0:
+                weights = len(y_arr) / (2.0 * counts.astype(np.float32))
+                class_weights_tensor = torch.tensor(weights, dtype=torch.float32, device=self.device)
+        criterion = nn.CrossEntropyLoss(
+            weight=class_weights_tensor,
+            label_smoothing=self.config.label_smoothing,
+        )
 
         best_val_score = float("-inf")
         best_state_dict: Optional[Dict[str, torch.Tensor]] = None
@@ -392,7 +415,14 @@ class TransformerBugClassifier:
         batch_size: int | None = None,
         use_sliding_window: bool = False,
     ) -> np.ndarray:
-        """Predict Bugged-class probabilities (0.0 to 1.0) for C# code snippets."""
+        """Predict Bugged-class probabilities (0.0 to 1.0) for C# code snippets.
+
+        When ``use_sliding_window=True`` and an input exceeds ``max_length - 2`` tokens:
+        - If >= 2 C# methods are extracted via Tree-Sitter, scores up to 8 methods
+          and aggregates via max probability (a class-to-method aggregation heuristic,
+          not cross-method inter-procedural class reasoning).
+        - Otherwise scores overlapping token windows and averages their probabilities.
+        """
         if not codes:
             return np.zeros((0,), dtype=np.float64)
 

@@ -1,0 +1,341 @@
+{
+  "model_name": "ast_hgb__v2_audited__v2_audited",
+  "predictions_csv": "4_Build/predictions/v2_audited/test_predictions_ast_hgb__v2_audited__v2_audited.csv",
+  "num_samples": 208,
+  "outcome_counts": {
+    "TP": 24,
+    "FP": 22,
+    "FN": 80,
+    "TN": 82
+  },
+  "probability_stats": {
+    "overall": {
+      "mean": 0.518803,
+      "std": 0.242076,
+      "min": 0.023087,
+      "p25": 0.350174,
+      "median": 0.532759,
+      "p75": 0.683266,
+      "max": 0.98844,
+      "probability_collapse_detected": false
+    },
+    "by_outcome": {
+      "FN": {
+        "count": 80,
+        "mean_bugged_prob": 0.435086,
+        "mean_confidence": 0.564914
+      },
+      "FP": {
+        "count": 22,
+        "mean_bugged_prob": 0.831653,
+        "mean_confidence": 0.831653
+      },
+      "TN": {
+        "count": 82,
+        "mean_bugged_prob": 0.417236,
+        "mean_confidence": 0.582764
+      },
+      "TP": {
+        "count": 24,
+        "mean_bugged_prob": 0.858102,
+        "mean_confidence": 0.858102
+      }
+    }
+  },
+  "error_by_source": {
+    "crossvul": {
+      "TP": 2,
+      "FP": 2,
+      "FN": 8,
+      "TN": 8,
+      "total": 20,
+      "error_rate": 0.5
+    },
+    "cvefixes": {
+      "TP": 1,
+      "FP": 3,
+      "FN": 10,
+      "TN": 8,
+      "total": 22,
+      "error_rate": 0.5909
+    },
+    "inferredbugs": {
+      "TP": 21,
+      "FP": 17,
+      "FN": 62,
+      "TN": 66,
+      "total": 166,
+      "error_rate": 0.4759
+    }
+  },
+  "error_by_bug_category": {
+    "CONCURRENCY_DEFECT": {
+      "TP": 0,
+      "FP": 0,
+      "FN": 2,
+      "TN": 0,
+      "total": 2,
+      "error_rate": 1.0
+    },
+    "NONE": {
+      "TP": 0,
+      "FP": 22,
+      "FN": 0,
+      "TN": 82,
+      "total": 104,
+      "error_rate": 0.2115
+    },
+    "NULL_DEREFERENCE": {
+      "TP": 6,
+      "FP": 0,
+      "FN": 31,
+      "TN": 0,
+      "total": 37,
+      "error_rate": 0.8378
+    },
+    "RESOURCE_LEAK": {
+      "TP": 15,
+      "FP": 0,
+      "FN": 28,
+      "TN": 0,
+      "total": 43,
+      "error_rate": 0.6512
+    },
+    "SECURITY_CWE-20": {
+      "TP": 0,
+      "FP": 0,
+      "FN": 3,
+      "TN": 0,
+      "total": 3,
+      "error_rate": 1.0
+    },
+    "SECURITY_CWE-22": {
+      "TP": 0,
+      "FP": 0,
+      "FN": 1,
+      "TN": 0,
+      "total": 1,
+      "error_rate": 1.0
+    },
+    "SECURITY_CWE-294": {
+      "TP": 1,
+      "FP": 0,
+      "FN": 0,
+      "TN": 0,
+      "total": 1,
+      "error_rate": 0.0
+    },
+    "SECURITY_CWE-330": {
+      "TP": 0,
+      "FP": 0,
+      "FN": 1,
+      "TN": 0,
+      "total": 1,
+      "error_rate": 1.0
+    },
+    "SECURITY_CWE-502": {
+      "TP": 1,
+      "FP": 0,
+      "FN": 3,
+      "TN": 0,
+      "total": 4,
+      "error_rate": 0.75
+    },
+    "SECURITY_CWE-706": {
+      "TP": 1,
+      "FP": 0,
+      "FN": 1,
+      "TN": 0,
+      "total": 2,
+      "error_rate": 0.5
+    },
+    "SECURITY_CWE-74": {
+      "TP": 0,
+      "FP": 0,
+      "FN": 1,
+      "TN": 0,
+      "total": 1,
+      "error_rate": 1.0
+    },
+    "SECURITY_CWE-755": {
+      "TP": 0,
+      "FP": 0,
+      "FN": 1,
+      "TN": 0,
+      "total": 1,
+      "error_rate": 1.0
+    },
+    "SECURITY_CWE-79": {
+      "TP": 0,
+      "FP": 0,
+      "FN": 2,
+      "TN": 0,
+      "total": 2,
+      "error_rate": 1.0
+    },
+    "SECURITY_CWE-918": {
+      "TP": 0,
+      "FP": 0,
+      "FN": 1,
+      "TN": 0,
+      "total": 1,
+      "error_rate": 1.0
+    },
+    "SECURITY_NVD-CWE-NOINFO": {
+      "TP": 0,
+      "FP": 0,
+      "FN": 4,
+      "TN": 0,
+      "total": 4,
+      "error_rate": 1.0
+    },
+    "UNINITIALIZED_VALUE": {
+      "TP": 0,
+      "FP": 0,
+      "FN": 1,
+      "TN": 0,
+      "total": 1,
+      "error_rate": 1.0
+    }
+  },
+  "error_by_sample_type": {
+    "Class": {
+      "TP": 3,
+      "FP": 2,
+      "FN": 21,
+      "TN": 22,
+      "total": 48,
+      "error_rate": 0.4792
+    },
+    "Method": {
+      "TP": 21,
+      "FP": 20,
+      "FN": 59,
+      "TN": 60,
+      "total": 160,
+      "error_rate": 0.4938
+    }
+  },
+  "error_by_length_bucket": {
+    "1800+": {
+      "TP": 1,
+      "FP": 3,
+      "FN": 21,
+      "TN": 21,
+      "total": 46,
+      "error_rate": 0.5217
+    },
+    "300-799": {
+      "TP": 10,
+      "FP": 8,
+      "FN": 26,
+      "TN": 23,
+      "total": 67,
+      "error_rate": 0.5075
+    },
+    "800-1799": {
+      "TP": 8,
+      "FP": 8,
+      "FN": 25,
+      "TN": 29,
+      "total": 70,
+      "error_rate": 0.4714
+    },
+    "<300": {
+      "TP": 5,
+      "FP": 3,
+      "FN": 8,
+      "TN": 9,
+      "total": 25,
+      "error_rate": 0.44
+    }
+  },
+  "top_error_repositories": {
+    "Riz.XFramework": {
+      "errors": 8,
+      "fp": 1,
+      "fn": 7
+    },
+    "csharp-driver": {
+      "errors": 6,
+      "fp": 4,
+      "fn": 2
+    },
+    "OSS.Core": {
+      "errors": 5,
+      "fp": 1,
+      "fn": 4
+    },
+    "umbraco/Umbraco-CMS": {
+      "errors": 4,
+      "fp": 1,
+      "fn": 3
+    },
+    "OpenAI-API-dotnet": {
+      "errors": 4,
+      "fp": 2,
+      "fn": 2
+    },
+    "data-accelerator": {
+      "errors": 3,
+      "fp": 2,
+      "fn": 1
+    },
+    "logging": {
+      "errors": 2,
+      "fp": 1,
+      "fn": 1
+    },
+    "crossvul_pair_4326_10": {
+      "errors": 2,
+      "fp": 0,
+      "fn": 2
+    },
+    "SmartSql": {
+      "errors": 2,
+      "fp": 0,
+      "fn": 2
+    },
+    "Quic.NET": {
+      "errors": 2,
+      "fp": 0,
+      "fn": 2
+    },
+    "OpenSAGE": {
+      "errors": 2,
+      "fp": 0,
+      "fn": 2
+    },
+    "kapetan/dns": {
+      "errors": 2,
+      "fp": 1,
+      "fn": 1
+    },
+    "Nowin": {
+      "errors": 2,
+      "fp": 0,
+      "fn": 2
+    },
+    "NPoco": {
+      "errors": 2,
+      "fp": 0,
+      "fn": 2
+    },
+    "Snapper": {
+      "errors": 2,
+      "fp": 0,
+      "fn": 2
+    }
+  },
+  "identified_failure_patterns": [
+    "High false-negative rate (80 FN vs 24 TP): high precision threshold misses subtle single-line defects.",
+    "RESOURCE_LEAK misses: 28 FN vs 15 TP (many leaks span method boundaries or lack explicit disposal cues).",
+    "NULL_DEREFERENCE misses: 31 FN vs 6 TP (subtle missing null guards or non-null-diff pairs in InferredBugs)."
+  ],
+  "exports": {
+    "false_positives": "4_Build/reports/error_analysis_v2_audited/false_positives_ast_hgb__v2_audited__v2_audited.csv",
+    "false_negatives": "4_Build/reports/error_analysis_v2_audited/false_negatives_ast_hgb__v2_audited__v2_audited.csv",
+    "true_positives": "4_Build/reports/error_analysis_v2_audited/true_positives_ast_hgb__v2_audited__v2_audited.csv",
+    "all_outcomes": "4_Build/reports/error_analysis_v2_audited/all_outcomes_ast_hgb__v2_audited__v2_audited.csv"
+  }
+}

@@ -1,0 +1,796 @@
+sample_id,outcome,source,repository,commit_id,file_path,sample_type,bug_category,label_confidence,char_length,syntax_valid,actual_label,predicted_label,bugged_probability,confidence,threshold,license,code
+inferredbugs::ini-parser::2::method::clean,FP,inferredbugs,ini-parser,5a9eebb5b6f63618c026ee6a56d57c7d78c2538a,src/IniFileParser.Tests/Unit/Parser/StringBufferTests.cs,Method,NONE,high,360,True,0,1,0.616279,0.616279,0.543111,MIT,"        [Test]
+        public void check_default_reset()
+        {
+            var buffer = new StringBuffer(0);
+
+            buffer.Reset(new StringReader(string.Empty));
+
+            Assert.That(buffer.ToString(), Is.EqualTo(string.Empty));
+            Assert.That(buffer.Count, Is.EqualTo(0));
+            Assert.That(buffer.ReadLine(), Is.False);
+        }"
+inferredbugs::dotnet-stellar-sdk::3::method::clean,FP,inferredbugs,dotnet-stellar-sdk,3e1e4e70f6784944a13847e7d430c674bbf68d8f,stellar-dotnetcore-sdk/Operation.cs,Method,NONE,high,334,True,0,1,0.593015,0.593015,0.543111,MIT,"        public String ToXdrBase64()
+        {
+            xdr.Operation operation = this.ToXdr();
+            var memoryStream = new MemoryStream();
+            var writer = new xdr.XdrDataOutputStream();
+            xdr.Operation.Encode(writer, operation);
+            return Convert.ToBase64String(memoryStream.ToArray());
+        }"
+inferredbugs::MegaApiClient::1::method::clean,FP,inferredbugs,MegaApiClient,d6035cca008c366eeb480a6c5e92a406ffb6711b,MegaApiClient.Tests/Context/TestContext.cs,Method,NONE,high,279,True,0,1,0.583291,0.583291,0.543111,MIT,"    protected virtual IMegaApiClient CreateClient()
+    {
+      Options = new Options(applicationKey: ""ewZQFBBC"");
+      WebClient = new TestWebClient(new WebClient(WebTimeout, null, false), MaxRetry, _logMessageAction);
+
+      return new MegaApiClient(Options, WebClient);
+    }"
+inferredbugs::Yoakke::2::class::clean,FP,inferredbugs,Yoakke,a77383e24cdddc10c078c037fac7c2c782426c3d,Sources/Examples/Yoakke.X86.Sample/Program.cs,Class,NONE,medium,1226,True,0,1,0.579211,0.579211,0.543111,MIT,"class Program
+    {
+        static void Main(string[] args)
+        {
+            var bs = new byte[]
+            {
+                0x55, 0x89, 0xE5, 0x83, 0xEC, 0x10, 0xC7, 0x45, 0xFC, 0x00, 0x00, 0x00, 0x00,
+                0xC7, 0x45, 0xF8, 0x00, 0x00, 0x00, 0x00, 0xEB, 0x0A, 0x8B, 0x45, 0xF8, 0x01,
+                0x45, 0xFC, 0x83, 0x45, 0xF8, 0x01, 0x83, 0x7D, 0xF8, 0x09, 0x7E, 0xF0, 0x8B,
+                0x45, 0xFC, 0xC9, 0xC3
+            };
+            var reader = new AssemblyBinaryReader(new BinaryReader(new MemoryStream(bs)));
+
+            var builder = new AssemblyBuilder();
+
+            for (var i = 0; i < 6; ++i)
+            {
+                builder.Write(reader.ReadNext(out var len));
+            }
+
+            var assembly = builder.Assembly;
+            var context = new AssemblyContext { AddressSize = DataWidth.Dword };
+
+            var writer = new AssemblyTextWriter
+            {
+                Settings = new AssemblyTextWriterSettings
+                {
+                    SyntaxFlavor = SyntaxFlavor.Intel,
+                    InstructionPadding = 5,
+                }
+            };
+            writer.Write(builder.Assembly);
+            Console.WriteLine(writer.Result);
+        }
+    }"
+inferredbugs::dotnet-stellar-sdk::1::method::clean,FP,inferredbugs,dotnet-stellar-sdk,3e1e4e70f6784944a13847e7d430c674bbf68d8f,stellar-dotnetcore-unittest/xdr/XdrDataStreamTest.cs,Method,NONE,high,505,True,0,1,0.572698,0.572698,0.543111,MIT,"        public static string BackAndForthXdrStreaming(string inputString)
+        {
+            XdrDataOutputStream xdrOutputStream = new XdrDataOutputStream();
+            xdrOutputStream.WriteString(inputString);
+
+            byte[] xdrByteOutput = xdrOutputStream.ToArray();
+
+            //XDR back to string
+            XdrDataInputStream xdrInputStream = new XdrDataInputStream(xdrByteOutput);
+            string outputString = xdrInputStream.ReadString();
+
+            return outputString;
+        }"
+inferredbugs::GB28181.Solution::1::method::clean,FP,inferredbugs,GB28181.Solution,452a4dec7cc7978c66e13e2217266aec1b19defc,RegisterService/Program.cs,Method,NONE,high,96,True,0,1,0.5683,0.5683,0.543111,MIT,"        static void Main(string[] args)
+        {
+            new MainProcess().Run();
+        }"
+inferredbugs::Yoakke::1::class::clean,FP,inferredbugs,Yoakke,d7a60fb28c8c05ff4dd8ce0ded5fbe492809590b,Sources/Examples/Yoakke.X86.Sample/Program.cs,Class,NONE,medium,283,True,0,1,0.567337,0.567337,0.543111,MIT,"class Program
+    {
+        static void Main(string[] args)
+        {
+            var writer = new AssemblyWriter();
+            writer.Write(new Add(Registers.Eax, Registers.Ecx)).Write(' ').WriteComment(""Hello\nWorld"");
+            Console.WriteLine(writer.Result);
+        }
+    }"
+inferredbugs::couchbase-net-client::34::method::clean,FP,inferredbugs,couchbase-net-client,db34d715b135969df4c379b4fef968a3b2a0d495,Src/Couchbase.Tests/Views/ViewClientTests.cs,Method,NONE,high,541,True,0,1,0.566554,0.566554,0.543111,MIT,"        [Test]
+        public void When_Query_Is_Succesful_Rows_Are_Returned()
+        {
+            var query = new ViewQuery().
+                From(""beer"", ""brewery_beers"").
+                Bucket(""beer-sample"");
+
+            var client = new ViewClient(new HttpClient(), new JsonDataMapper(), new BucketConfig{Name = ""beer-sample""}, new ClientConfiguration());
+            var result = client.Execute<dynamic>(query);
+            Assert.IsNotNull(result.Rows);
+            Assert.AreEqual(result.StatusCode, HttpStatusCode.OK);
+        }"
+inferredbugs::couchbase-net-client::33::method::clean,FP,inferredbugs,couchbase-net-client,db34d715b135969df4c379b4fef968a3b2a0d495,Src/Couchbase.Tests/Views/ViewClientTests.cs,Method,NONE,high,654,True,0,1,0.565079,0.565079,0.543111,MIT,"        [Test]
+        public void When_View_Is_Not_Found_404_Is_Returned()
+        {
+            var query = new ViewQuery().
+                From(""beer"", ""view_that_does_not_exist"").
+                Bucket(""beer-sample"");
+
+            var client = new ViewClient(new HttpClient(), new JsonDataMapper(), new BucketConfig { Name = ""beer-sample"" }, new ClientConfiguration());
+            var result = client.Execute<dynamic>(query);
+
+            Assert.IsNotNull(result.Message);
+            Assert.AreEqual(HttpStatusCode.NotFound, result.StatusCode);
+            Assert.IsFalse(result.Success);
+
+            Console.WriteLine(result.Message);
+        }"
+inferredbugs::couchbase-net-client::32::method::clean,FP,inferredbugs,couchbase-net-client,db34d715b135969df4c379b4fef968a3b2a0d495,Src/Couchbase.Tests/Views/ViewClientTests.cs,Method,NONE,high,753,True,0,1,0.564292,0.564292,0.543111,MIT,"        [Test]
+        public void When_View_Is_Called_With_Invalid_Parameters_Error_Is_Returned()
+        {
+            var query = new ViewQuery().
+                From(""beer"", ""brewery_beers"").
+                Bucket(""beer-sample"").
+                Group(true);
+
+            var client = new ViewClient(new HttpClient(), new JsonDataMapper(), new BucketConfig { Name = ""beer-sample"" }, new ClientConfiguration());
+            var result = client.Execute<dynamic>(query);
+
+            Assert.AreEqual(""The remote server returned an error: (400) Bad Request."", result.Error);
+            Assert.AreEqual(HttpStatusCode.BadRequest, result.StatusCode);
+            Assert.IsFalse(result.Success);
+
+            Console.WriteLine(result.Message);
+        }"
+inferredbugs::Nustache::2::method::clean,FP,inferredbugs,Nustache,466b6e097b11d809cbc62f9ae9e8bda30bb4fad4,Nustache.Mvc3/NustacheView.cs,Method,NONE,high,675,True,0,1,0.56404,0.56404,0.543111,MIT,"        private Template GetTemplate(string path)
+        {
+            var key = ""Nustache:"" + path;
+
+            if (_controllerContext.HttpContext.Cache[key] != null)
+            {
+                return (Template)_controllerContext.HttpContext.Cache[key];
+            }
+
+            var templatePath = _controllerContext.HttpContext.Server.MapPath(path);
+            var templateSource = File.ReadAllText(templatePath);
+            var template = new Template();
+            template.Load(new StringReader(templateSource));
+
+            _controllerContext.HttpContext.Cache.Insert(key, template, new CacheDependency(templatePath));
+
+            return template;
+        }"
+inferredbugs::azure-cosmos-dotnet-v3::1::method::clean,FP,inferredbugs,azure-cosmos-dotnet-v3,19320f5dbc1af26011fcbeaeaca108d0721dd72f,Microsoft.Azure.Cosmos/tests/Microsoft.Azure.Cosmos.Tests/MockCosmosUtil.cs,Method,NONE,high,533,True,0,1,0.56217,0.56217,0.543111,MIT,"        public static CosmosClient CreateMockCosmosClient(Action<CosmosClientBuilder> customizeClientBuilder = null)
+        {
+            DocumentClient documentClient = new MockDocumentClient();
+
+            CosmosClientBuilder cosmosClientBuilder = new CosmosClientBuilder(""http://localhost"", Guid.NewGuid().ToString());
+            if (customizeClientBuilder != null)
+            {
+                customizeClientBuilder(cosmosClientBuilder);
+            }
+
+            return cosmosClientBuilder.Build(documentClient);
+        }"
+inferredbugs::couchbase-net-client::45::method::clean,FP,inferredbugs,couchbase-net-client,b79ba4823401a3f955f1b3361c04c159a2ecc8e6,Src/Couchbase.Tests/N1QL/QueryClientTests.cs,Method,NONE,high,586,True,0,1,0.561522,0.561522,0.543111,MIT,"        [Test]
+        public void Test_Query_Select_All()
+        {
+            var config = new ClientConfiguration();
+            var client = new QueryClient(new HttpClient(), new JsonDataMapper(config), config);
+            var uri = new Uri(string.Format(""http://{0}:8093/query"", _server));
+            var query = new QueryRequest(""SELECT * FROM `beer-sample` as d LIMIT 10"").BaseUri(uri);
+
+            var result = client.Query<dynamic>(query);
+            Assert.IsNotNull(result);
+            Assert.IsTrue(result.Success);
+            Assert.IsNotNull(result.Rows);
+        }"
+inferredbugs::couchbase-net-client::44::method::clean,FP,inferredbugs,couchbase-net-client,b79ba4823401a3f955f1b3361c04c159a2ecc8e6,Src/Couchbase.Tests/N1QL/QueryClientTests.cs,Method,NONE,high,651,True,0,1,0.56148,0.56148,0.543111,MIT,"        [Test]
+        public void Test_Query_Select_All_Where_Type_Is_Beer()
+        {
+            var config = new ClientConfiguration();
+            var client = new QueryClient(new HttpClient(), new JsonDataMapper(config), config);
+            var uri = new Uri(string.Format(""http://{0}:8093/query"", _server));
+            var query = new QueryRequest(""SELECT type, meta FROM `beer-sample` as d WHERE d.type='beer' LIMIT 10"")
+                .BaseUri(uri);
+
+            var result = client.Query<dynamic>(query);
+            Assert.IsNotNull(result);
+            Assert.IsTrue(result.Success);
+            Assert.IsNotNull(result.Rows);
+        }"
+inferredbugs::couchbase-net-client::47::method::clean,FP,inferredbugs,couchbase-net-client,b79ba4823401a3f955f1b3361c04c159a2ecc8e6,Src/Couchbase.Tests/N1QL/QueryClientTests.cs,Method,NONE,high,583,True,0,1,0.560845,0.560845,0.543111,MIT,"        [Test]
+        public void Test_Query_Incorrect_Syntax()
+        {
+            var config = new ClientConfiguration();
+            var client = new QueryClient(new HttpClient(), new JsonDataMapper(config), config);
+            var uri = new Uri(string.Format(""http://{0}:8093/query"", _server));
+            var query = new QueryRequest(""SELECT 'Hello World' ASB Greeting"").BaseUri(uri);
+
+            var result = client.Query<dynamic>(query);
+            Assert.IsNotNull(result);
+            Assert.IsFalse(result.Success);
+            Assert.IsEmpty(result.Rows);
+        }"
+inferredbugs::msgraph-sdk-dotnet::10::method::clean,FP,inferredbugs,msgraph-sdk-dotnet,1b33dc4477055721a57badd375faefc30871b659,tests/Microsoft.Graph.DotnetCore.Core.Test/Extensions/BaseRequestExtensionsTests.cs,Method,NONE,high,488,True,0,1,0.560533,0.560533,0.543111,MIT,"        [Fact]
+        public void WithMaxRedirects_ShouldAddMaxRedirectsToRedirectOption()
+        {
+            var baseRequest = new BaseRequest(requestUrl, baseClient);
+            baseRequest.WithMaxRedirects(4);
+
+            Assert.IsType<GraphRequestContext>(baseRequest.GetHttpRequestMessage().Properties[typeof(GraphRequestContext).ToString()]);
+            Assert.Equal(4, baseRequest.GetHttpRequestMessage().GetMiddlewareOption<RedirectHandlerOption>().MaxRedirects);
+        }"
+inferredbugs::couchbase-net-client::49::method::clean,FP,inferredbugs,couchbase-net-client,41802f0fa76bce83f893accca996fb8ec738c007,Src/Couchbase.Tests/Views/ViewClientTests.cs,Method,NONE,high,843,True,0,1,0.56052,0.56052,0.543111,MIT,"        [Test]
+        public void When_Url_Is_Invalid_WebException_Is_Returned_2()
+        {
+            var query = new ViewQuery().
+                From(""beer"", ""brewery_beers"").
+                Bucket(""beer-sample"").
+                BaseUri(""http://192.168.62.200:8092/"");
+
+            var client = new ViewClient(new HttpClient(),
+                new JsonDataMapper(new ClientConfiguration()),
+                new BucketConfig { Name = ""beer-sample"" },
+                new ClientConfiguration{ViewRequestTimeout = 5000});
+
+            var result = client.Execute<dynamic>(query);
+            Assert.IsNotNull(result.Rows);
+            Assert.IsFalse(result.Success);
+            Assert.AreEqual(HttpStatusCode.ServiceUnavailable, result.StatusCode);
+            Assert.AreEqual(typeof(WebException), result.Exception.GetType());
+        }"
+inferredbugs::couchbase-net-client::50::method::clean,FP,inferredbugs,couchbase-net-client,41802f0fa76bce83f893accca996fb8ec738c007,Src/Couchbase.Tests/Views/ViewClientTests.cs,Method,NONE,high,841,True,0,1,0.560287,0.560287,0.543111,MIT,"        [Test]
+        public void When_Url_Is_Invalid_WebException_Is_Returned()
+        {
+            var query = new ViewQuery().
+                From(""beer"", ""brewery_beers"").
+                Bucket(""beer-sample"").
+                BaseUri(""http://192.168.56.105:8092/"");
+
+            var client = new ViewClient(new HttpClient(),
+                new JsonDataMapper(new ClientConfiguration()),
+                new BucketConfig { Name = ""beer-sample"" },
+                new ClientConfiguration{ViewRequestTimeout = 5000});
+
+            var result = client.Execute<dynamic>(query);
+            Assert.IsNotNull(result.Rows);
+            Assert.IsFalse(result.Success);
+            Assert.AreEqual(HttpStatusCode.ServiceUnavailable, result.StatusCode);
+            Assert.AreEqual(typeof(WebException), result.Exception.GetType());
+        }"
+inferredbugs::couchbase-net-client::31::method::clean,FP,inferredbugs,couchbase-net-client,db34d715b135969df4c379b4fef968a3b2a0d495,Src/Couchbase.Tests/Views/ViewClientTests.cs,Method,NONE,high,817,True,0,1,0.560273,0.560273,0.543111,MIT,"        [Test]
+        public void When_Url_Is_Invalid_WebException_Is_Returned()
+        {
+            var query = new ViewQuery().
+                From(""beer"", ""brewery_beers"").
+                Bucket(""beer-sample"").
+                BaseUri(""http://192.168.56.105:8092/"");
+
+            var client = new ViewClient(new HttpClient(),
+                new JsonDataMapper(),
+                new BucketConfig { Name = ""beer-sample"" },
+                new ClientConfiguration{ViewRequestTimeout = 30000});
+
+            var result = client.Execute<dynamic>(query);
+            Assert.IsNotNull(result.Rows);
+            Assert.IsFalse(result.Success);
+            Assert.AreEqual(HttpStatusCode.ServiceUnavailable, result.StatusCode);
+            Assert.AreEqual(typeof(WebException), result.Exception.GetType());
+        }"
+inferredbugs::dotnet-stellar-sdk::1::class::clean,FP,inferredbugs,dotnet-stellar-sdk,3e1e4e70f6784944a13847e7d430c674bbf68d8f,stellar-dotnetcore-unittest/xdr/XdrDataStreamTest.cs,Class,NONE,medium,780,True,0,1,0.559932,0.559932,0.543111,MIT,"[TestClass]
+    public class XdrDataStreamTest
+    {
+        public static string BackAndForthXdrStreaming(string inputString)
+        {
+            XdrDataOutputStream xdrOutputStream = new XdrDataOutputStream();
+            xdrOutputStream.WriteString(inputString);
+
+            byte[] xdrByteOutput = xdrOutputStream.ToArray();
+
+            //XDR back to string
+            XdrDataInputStream xdrInputStream = new XdrDataInputStream(xdrByteOutput);
+            string outputString = xdrInputStream.ReadString();
+
+            return outputString;
+        }
+
+        [TestMethod]
+        public void BackAndForthXdrStreamingWithStandardAscii()
+        {
+            string memo = ""Dollar Sign $"";
+            Assert.AreEqual(memo, BackAndForthXdrStreaming(memo));
+        }
+    }"
+inferredbugs::msgraph-sdk-dotnet::11::method::clean,FP,inferredbugs,msgraph-sdk-dotnet,1b33dc4477055721a57badd375faefc30871b659,tests/Microsoft.Graph.DotnetCore.Core.Test/Extensions/BaseRequestExtensionsTests.cs,Method,NONE,high,466,True,0,1,0.559823,0.559823,0.543111,MIT,"        [Fact]
+        public void WithMaxRetry_ShouldAddMaxRetryToRetryOption()
+        {
+            var baseRequest = new BaseRequest(requestUrl, baseClient);
+            baseRequest.WithMaxRetry(3);
+
+            Assert.IsType<GraphRequestContext>(baseRequest.GetHttpRequestMessage().Properties[typeof(GraphRequestContext).ToString()]);
+            Assert.Equal(3, baseRequest.GetHttpRequestMessage().GetMiddlewareOption<RetryHandlerOption>().MaxRetry);
+        }"
+inferredbugs::couchbase-net-client::48::method::clean,FP,inferredbugs,couchbase-net-client,b79ba4823401a3f955f1b3361c04c159a2ecc8e6,Src/Couchbase.Tests/N1QL/QueryClientTests.cs,Method,NONE,high,576,True,0,1,0.559778,0.559778,0.543111,MIT,"        [Test]
+        public void Test_Query_HelloWorld()
+        {
+            var config = new ClientConfiguration();
+            var client = new QueryClient(new HttpClient(), new JsonDataMapper(config), config);
+            var uri = new Uri(string.Format(""http://{0}:8093/query"", _server));
+            var query = new QueryRequest(""SELECT 'Hello World' AS Greeting"").BaseUri(uri);
+
+            var result = client.Query<dynamic>(query);
+            Assert.IsNotNull(result);
+            Assert.AreEqual(""Hello World"", result.Rows.First().Greeting.ToString());
+        }"
+inferredbugs::couchbase-net-client::46::method::clean,FP,inferredbugs,couchbase-net-client,b79ba4823401a3f955f1b3361c04c159a2ecc8e6,Src/Couchbase.Tests/N1QL/QueryClientTests.cs,Method,NONE,high,864,True,0,1,0.558835,0.558835,0.543111,MIT,"        [Test]
+        public void Test_Query_Select_Where_Type_Is_Beer_As_Poco()
+        {
+            var config = new ClientConfiguration();
+            var client = new QueryClient(new HttpClient(), new JsonDataMapper(config), config);
+            var uri = new Uri(string.Format(""http://{0}:8093/query"", _server));
+            var query = new QueryRequest(
+                ""SELECT abv, brewery_id, category, description, ibu, name, srm, style, type, upc, updated "" +
+                ""FROM `beer-sample` as beer "" +
+                ""WHERE beer.type='beer' LIMIT 10"").BaseUri(uri);
+
+            var result = client.Query<Beer>(query);
+            Assert.IsNotNull(result);
+            Assert.IsTrue(result.Success);
+            Assert.IsNotNull(result.Rows);
+
+            var beer = result.Rows.First();
+            Assert.IsNotNullOrEmpty(beer.Name);
+        }"
+inferredbugs::CoreShop::1::method::clean,FP,inferredbugs,CoreShop,6c44a5c6ad97fae47cc17467e30725dca918a5dc,CoreCms.Net.WeChat.Service/Services/HttpClients/WechatApiHttpClientFactory.cs,Method,NONE,high,674,True,0,1,0.558013,0.558013,0.543111,MIT,"        public WechatApiClient CreateWxOpenClient()
+        {
+            if (string.IsNullOrEmpty(_weChatOptions.WxOpenAppId) || string.IsNullOrEmpty(_weChatOptions.WxOpenAppSecret))
+                throw new Exception(""未在配置项中找到微信小程序配置讯息。"");
+
+            var WechatApiClient = new WechatApiClient(new WechatApiClientOptions()
+            {
+                AppId = _weChatOptions.WxOpenAppId,
+                AppSecret = _weChatOptions.WxOpenAppSecret
+            });
+
+            WechatApiClient.Configure(settings =>
+            {
+                settings.JsonSerializer = new FlurlNewtonsoftJsonSerializer();
+            });
+
+            return WechatApiClient;
+        }"
+inferredbugs::CoreShop::2::method::clean,FP,inferredbugs,CoreShop,6c44a5c6ad97fae47cc17467e30725dca918a5dc,CoreCms.Net.WeChat.Service/Services/HttpClients/WechatApiHttpClientFactory.cs,Method,NONE,high,674,True,0,1,0.558013,0.558013,0.543111,MIT,"        public WechatApiClient CreateWeXinClient()
+        {
+            if (string.IsNullOrEmpty(_weChatOptions.WeiXinAppId) || string.IsNullOrEmpty(_weChatOptions.WeiXinAppSecret))
+                throw new Exception(""未在配置项中找到微信公众号配置讯息。"");
+
+            var wechatApiClient = new WechatApiClient(new WechatApiClientOptions()
+            {
+                AppId = _weChatOptions.WeiXinAppId,
+                AppSecret = _weChatOptions.WeiXinAppSecret,
+            });
+
+            wechatApiClient.Configure(settings =>
+            {
+                settings.JsonSerializer = new FlurlNewtonsoftJsonSerializer();
+            });
+
+            return wechatApiClient;
+        }"
+inferredbugs::azure-functions-core-tools::1::class::clean,FP,inferredbugs,azure-functions-core-tools,133b830c3eee327317ef5366b3d35c71c103ac72,src/Azure.Functions.Cli/Extensions/HttpExtension.cs,Class,NONE,medium,1995,True,0,1,0.557804,0.557804,0.543111,MIT,"public static class HttpExtension
+    {
+        /// <summary>
+        /// Clones HttpRequestMessage
+        /// </summary>
+        /// <param name=""request"">The HttpRequestMessage to be cloned</param>
+        /// <returns></returns>
+        public static HttpRequestMessage Clone(this HttpRequestMessage request)
+        {
+            if (request == null)
+            {
+                return null;
+            }
+
+            var clone = new HttpRequestMessage(request.Method, request.RequestUri)
+            {
+                Content = request.Content.Clone(),
+                Version = request.Version
+            };
+            // We can use TryAdd method below without checking if the method is successful because we are
+            // guaranteed that keys are not duplicated in request.Options, as it implements IDictionary
+            foreach (KeyValuePair<string, object> option in request.Options)
+            {
+                clone.Options.TryAdd(option.Key, option.Value);
+            }
+            foreach (KeyValuePair<string, IEnumerable<string>> header in request.Headers)
+            {
+                clone.Headers.TryAddWithoutValidation(header.Key, header.Value);
+            }
+
+            return clone;
+        }
+
+        /// <summary>
+        /// Clones HttpContent object
+        /// </summary>
+        /// <param name=""content"">HttpContent to be cloned</param>
+        /// <returns>The cloned HttpContent object</returns>
+        public static HttpContent Clone(this HttpContent content)
+        {
+            if (content == null)
+            {
+                return null;
+            }
+
+            var ms = new MemoryStream();
+            content.CopyToAsync(ms).Wait();
+            ms.Position = 0;
+
+            var clone = new StreamContent(ms);
+            foreach (KeyValuePair<string, IEnumerable<string>> header in content.Headers)
+            {
+                clone.Headers.Add(header.Key, header.Value);
+            }
+            return clone;
+        }
+    }"
+inferredbugs::Yoakke::1::method::clean,FP,inferredbugs,Yoakke,d7a60fb28c8c05ff4dd8ce0ded5fbe492809590b,Sources/Examples/Yoakke.X86.Sample/Program.cs,Method,NONE,high,257,True,0,1,0.557676,0.557676,0.543111,MIT,"        static void Main(string[] args)
+        {
+            var writer = new AssemblyWriter();
+            writer.Write(new Add(Registers.Eax, Registers.Ecx)).Write(' ').WriteComment(""Hello\nWorld"");
+            Console.WriteLine(writer.Result);
+        }"
+inferredbugs::msgraph-sdk-dotnet::8::method::clean,FP,inferredbugs,msgraph-sdk-dotnet,52c7da5f6701ee3b363bdc0e605d504f5eeb7178,tests/Microsoft.Graph.DotnetCore.Core.Test/Extensions/BaseRequestExtensionsTests.cs,Method,NONE,high,544,True,0,1,0.556361,0.556361,0.543111,MIT,"        [Fact]
+        public void WithScopes_ShouldAddScopesToAuthOption()
+        {
+            string[] scopes = new string[] { ""foo.bar"", ""user.bar"", ""user.foo""};
+            var baseRequest = new BaseRequest(requestUrl, this.baseClient);
+            baseRequest.WithScopes(scopes);
+
+            Assert.IsType<GraphRequestContext>(baseRequest.GetHttpRequestMessage().Properties[typeof(GraphRequestContext).ToString()]);
+            Assert.Same(scopes, baseRequest.GetHttpRequestMessage().GetMiddlewareOption<AuthOption>().Scopes);
+        }"
+inferredbugs::DryIoc::11::method::clean,FP,inferredbugs,DryIoc,9db721342c6c75336e3b7064956a2655c2dd62e0,playground/DryIoc.Messages.MediatRLikeExample/Program.cs,Method,NONE,high,329,True,0,1,0.555257,0.555257,0.543111,MIT,"        [Test]
+        public Task Run()
+        {
+            var container = new Container(rules => rules.WithTrackingDisposableTransients());
+            var writer = new WrappingWriter(Console.Out);
+
+            BuildMediator(container, writer);
+
+            return Runner.Run(container, writer, ""DryIoc.Messages"");
+        }"
+inferredbugs::couchbase-net-client::35::method::clean,FP,inferredbugs,couchbase-net-client,a7abebd68f9db022abb14731814dea13e81d3a8f,Src/Couchbase.Tests/Views/ViewClientTests.cs,Method,NONE,high,768,True,0,1,0.554124,0.554124,0.543111,MIT,"        [Test]
+        public void When_Query_Is_Succesful_Rows_Are_Returned()
+        {
+            var query = new ViewQuery().
+                From(""beer"", ""brewery_beers"").
+                Bucket(""beer-sample"").
+                Limit(10);
+
+            var client = new ViewClient(new HttpClient(),
+                new JsonDataMapper(new ClientConfiguration()),
+                new BucketConfig { Name = ""beer-sample"" },
+                new ClientConfiguration());
+
+            var result = client.Execute<dynamic>(query);
+            Assert.IsNotNull(result.Rows);
+            foreach (var viewRow in result.Rows)
+            {
+                Assert.IsNotNull(viewRow.Id);
+            }
+            Assert.AreEqual(HttpStatusCode.OK, result.StatusCode);
+        }"
+inferredbugs::Dynaframe3::1::method::clean,FP,inferredbugs,Dynaframe3,9cb00d055386e8f1fd8486f79ba27c4b8030da6d,ImagePresenters/BlurBoxImage.axaml.cs,Method,NONE,high,687,True,0,1,0.553608,0.553608,0.543111,MIT,"        private void ShowBitmapWithBlurbox()
+        {
+            SKBitmap bitmap = SKBitmap.Decode(ImageString);
+            bitmap.ScalePixels(blurredbitmap, SKFilterQuality.Medium);
+
+            SKCanvas canvas = new SKCanvas(blurredbitmap);
+            canvas.DrawBitmap(blurredbitmap, new SKPoint(0,0), blurPaint);
+
+            SKData data = SKImage.FromBitmap(blurredbitmap).Encode(SKEncodedImageFormat.Jpeg, 100);
+
+            bitmapData = new Bitmap(data.AsStream());
+
+            backgroundImage.Source = bitmapData;
+            foregroundImage.Source = new Bitmap(ImageString);
+
+            bitmap.Dispose();
+            canvas.Dispose();
+            data.Dispose();
+        }"
+inferredbugs::GB28181.Solution::1::class::clean,FP,inferredbugs,GB28181.Solution,452a4dec7cc7978c66e13e2217266aec1b19defc,RegisterService/Program.cs,Class,NONE,medium,122,True,0,1,0.553569,0.553569,0.543111,MIT,"class Program
+    {
+        static void Main(string[] args)
+        {
+            new MainProcess().Run();
+        }
+    }"
+inferredbugs::Nustache::1::class::clean,FP,inferredbugs,Nustache,5d87b0852dca78ebecdb1dd62d4e3c3f6c527f22,Nustache.Mvc3/NustacheView.cs,Class,NONE,medium,1822,True,0,1,0.55326,0.55326,0.543111,MIT,"public class NustacheView : IView
+    {
+        private readonly ControllerContext _controllerContext;
+        private readonly string _viewPath;
+        private readonly string _masterPath;
+
+        public NustacheView(ControllerContext controllerContext, string viewPath, string masterPath)
+        {
+            _controllerContext = controllerContext;
+            _viewPath = viewPath;
+            _masterPath = masterPath;
+        }
+
+        public void Render(ViewContext viewContext, TextWriter writer)
+        {
+            if (!string.IsNullOrEmpty(_masterPath))
+            {
+                var masterTemplate = GetTemplate(_masterPath);
+
+                masterTemplate.Render(viewContext.ViewData.Model ?? viewContext.ViewData, writer,
+                    name =>
+                        {
+                            if (name == ""Body"")
+                            {
+                                return GetTemplate(_viewPath);
+                            }
+
+                            // TODO: Figure out how to render sections.
+                            // Wouldn't those be defined in the view like in Razor?
+
+                            return null;
+                        });
+            }
+            else
+            {
+                var viewTemplate = GetTemplate(_viewPath);
+                viewTemplate.Render(viewContext.ViewData.Model ?? viewContext.ViewData, writer, null);
+            }
+        }
+
+        private Template GetTemplate(string path)
+        {
+            // TODO: Add caching?
+            var templatePath = _controllerContext.HttpContext.Server.MapPath(path);
+            var templateSource = File.ReadAllText(templatePath);
+            var template = new Template();
+            template.Load(new StringReader(templateSource));
+            return template;
+        }
+    }"
+inferredbugs::msgraph-sdk-dotnet::6::method::clean,FP,inferredbugs,msgraph-sdk-dotnet,52c7da5f6701ee3b363bdc0e605d504f5eeb7178,tests/Microsoft.Graph.DotnetCore.Core.Test/Extensions/BaseRequestExtensionsTests.cs,Method,NONE,high,513,True,0,1,0.551004,0.551004,0.543111,MIT,"        [Fact]
+        public void WithForceRefresh_ShouldAddForceRefreshToAuthOption()
+        {
+            string requestUrl = ""https://foo.bar"";
+            var request = new BaseRequest(requestUrl, this.baseClient);
+
+            request.WithForceRefresh(true);
+
+            Assert.IsType<GraphRequestContext>(request.GetHttpRequestMessage().Properties[typeof(GraphRequestContext).ToString()]);
+            Assert.True(request.GetHttpRequestMessage().GetMiddlewareOption<AuthOption>().ForceRefresh);
+        }"
+inferredbugs::Nustache::2::class::clean,FP,inferredbugs,Nustache,466b6e097b11d809cbc62f9ae9e8bda30bb4fad4,Nustache.Mvc3/NustacheView.cs,Class,NONE,medium,2440,True,0,1,0.549316,0.549316,0.543111,MIT,"public class NustacheView : IView
+    {
+        private readonly ControllerContext _controllerContext;
+        private readonly string _viewPath;
+        private readonly string _masterPath;
+        private readonly NustacheViewEngineRootContext _rootContext;
+
+        public NustacheView(
+            ControllerContext controllerContext,
+            string viewPath,
+            string masterPath,
+            NustacheViewEngineRootContext rootContext)
+        {
+            _controllerContext = controllerContext;
+            _viewPath = viewPath;
+            _masterPath = masterPath;
+            _rootContext = rootContext;
+        }
+
+        public void Render(ViewContext viewContext, TextWriter writer)
+        {
+            var viewTemplate = GetTemplate(_viewPath);
+
+            if (!string.IsNullOrEmpty(_masterPath))
+            {
+                var masterTemplate = GetTemplate(_masterPath);
+
+                var data = _rootContext == NustacheViewEngineRootContext.ViewData
+                               ? viewContext.ViewData
+                               : viewContext.ViewData.Model;
+
+                masterTemplate.Render(
+                    data,
+                    writer,
+                    name =>
+                        {
+                            if (name == ""Body"")
+                            {
+                                return viewTemplate;
+                            }
+
+                            return viewTemplate.GetTemplateDefinition(name);
+                        });
+            }
+            else
+            {
+                // TODO: Do we want to allow rendering external templates via a template locator?
+                viewTemplate.Render(viewContext.ViewData, writer, null);
+            }
+        }
+
+        private Template GetTemplate(string path)
+        {
+            var key = ""Nustache:"" + path;
+
+            if (_controllerContext.HttpContext.Cache[key] != null)
+            {
+                return (Template)_controllerContext.HttpContext.Cache[key];
+            }
+
+            var templatePath = _controllerContext.HttpContext.Server.MapPath(path);
+            var templateSource = File.ReadAllText(templatePath);
+            var template = new Template();
+            template.Load(new StringReader(templateSource));
+
+            _controllerContext.HttpContext.Cache.Insert(key, template, new CacheDependency(templatePath));
+
+            return template;
+        }
+    }"
+inferredbugs::Yoakke::2::method::clean,FP,inferredbugs,Yoakke,a77383e24cdddc10c078c037fac7c2c782426c3d,Sources/Examples/Yoakke.X86.Sample/Program.cs,Method,NONE,high,1200,True,0,1,0.548901,0.548901,0.543111,MIT,"        static void Main(string[] args)
+        {
+            var bs = new byte[]
+            {
+                0x55, 0x89, 0xE5, 0x83, 0xEC, 0x10, 0xC7, 0x45, 0xFC, 0x00, 0x00, 0x00, 0x00,
+                0xC7, 0x45, 0xF8, 0x00, 0x00, 0x00, 0x00, 0xEB, 0x0A, 0x8B, 0x45, 0xF8, 0x01,
+                0x45, 0xFC, 0x83, 0x45, 0xF8, 0x01, 0x83, 0x7D, 0xF8, 0x09, 0x7E, 0xF0, 0x8B,
+                0x45, 0xFC, 0xC9, 0xC3
+            };
+            var reader = new AssemblyBinaryReader(new BinaryReader(new MemoryStream(bs)));
+
+            var builder = new AssemblyBuilder();
+
+            for (var i = 0; i < 6; ++i)
+            {
+                builder.Write(reader.ReadNext(out var len));
+            }
+
+            var assembly = builder.Assembly;
+            var context = new AssemblyContext { AddressSize = DataWidth.Dword };
+
+            var writer = new AssemblyTextWriter
+            {
+                Settings = new AssemblyTextWriterSettings
+                {
+                    SyntaxFlavor = SyntaxFlavor.Intel,
+                    InstructionPadding = 5,
+                }
+            };
+            writer.Write(builder.Assembly);
+            Console.WriteLine(writer.Result);
+        }"
+inferredbugs::FunctionMonkey::1::method::clean,FP,inferredbugs,FunctionMonkey,9b735cd44cbde4866f57f615e0d04767bbe8fd6c,Exemplars/StandardFunctions/HttpTriggeredFunction.cs,Method,NONE,high,821,True,0,1,0.54843,0.54843,0.543111,MIT,"        [FunctionName(""HttpTriggeredFunction"")]
+        public static IActionResult Run([HttpTrigger(AuthorizationLevel.Function, ""get"", ""post"", Route = null)]HttpRequest req, TraceWriter log)
+        {
+            log.Info(""C# HTTP trigger function processed a request."");
+
+            string name = req.Query[""name""];
+
+            string requestBody = new StreamReader(req.Body).ReadToEnd();
+            dynamic data = JsonConvert.DeserializeObject(requestBody);
+            name = name ?? data?.name;
+
+
+            return name != null
+                ? CreateResponse(HttpStatusCode.OK, new SomeResult
+                {
+                    Message = ""Hello world""
+                })
+                : CreateResponse(HttpStatusCode.BadRequest, ""Please pass a name on the query string or in the request body"");
+        }"
+inferredbugs::InstaSharper::1::class::clean,FP,inferredbugs,InstaSharper,dfc365d8cbdb6e0bc4bb5e9a38895a52159674e6,InstaSharper.Tests/Utils/TestHelpers.cs,Class,NONE,medium,1808,True,0,1,0.546722,0.546722,0.543111,MIT,"public class TestHelpers
+    {
+        public static IInstaApi GetDefaultInstaApiInstance(string username)
+        {
+            var device = AndroidDeviceGenerator.GetByName(AndroidDevices.SAMSUNG_NOTE3);
+            var requestMessage = ApiRequestMessage.FromDevice(device);
+            var apiInstance = new InstaApiBuilder()
+                .SetUserName(username)
+                .UseLogger(new TestLogger())
+                .SetApiRequestMessage(requestMessage)
+                .Build();
+            return apiInstance;
+        }
+
+        public static IInstaApi GetDefaultInstaApiInstance(UserSessionData user)
+        {
+            var device = AndroidDeviceGenerator.GetByName(AndroidDevices.SAMSUNG_NOTE3);
+            var requestMessage = ApiRequestMessage.FromDevice(device);
+            var apiInstance = new InstaApiBuilder()
+                .SetUser(user)
+                .SetApiRequestMessage(requestMessage)
+                .SetRequestDelay(TimeSpan.FromSeconds(1))
+                .Build();
+            return apiInstance;
+        }
+
+        public static IInstaApi GetProxifiedInstaApiInstance(UserSessionData user, InstaProxy proxy)
+        {
+            var handler = new HttpClientHandler {Proxy = proxy};
+            var apiInstance = new InstaApiBuilder()
+                .UseHttpClientHandler(handler)
+                .SetUser(user)
+                .Build();
+            return apiInstance;
+        }
+
+        public static async Task<bool> Login(IInstaApi apiInstance, ITestOutputHelper output)
+        {
+            var loginResult = await apiInstance.LoginAsync();
+            if (!loginResult.Succeeded)
+            {
+                output.WriteLine($""Can't login: {loginResult.Info.Message}"");
+                return false;
+            }
+            return true;
+        }
+    }"
+inferredbugs::dotnet-stellar-sdk::2::method::clean,FP,inferredbugs,dotnet-stellar-sdk,3e1e4e70f6784944a13847e7d430c674bbf68d8f,stellar-dotnetcore-sdk/Transaction.cs,Method,NONE,high,675,True,0,1,0.546311,0.546311,0.543111,MIT,"        public byte[] SignatureBase()
+        {
+            if (Network.Current == null)
+                throw new NoNetworkSelectedException();
+
+            var writer = new XdrDataOutputStream();
+
+            // Hashed NetworkID
+            writer.Write(Network.Current.NetworkId);
+
+            // Envelope Type - 4 bytes
+            EnvelopeType.Encode(writer, EnvelopeType.Create(EnvelopeType.EnvelopeTypeEnum.ENVELOPE_TYPE_TX));
+
+            // Transaction XDR bytes
+            var txWriter = new XdrDataOutputStream();
+            xdr.Transaction.Encode(txWriter, ToXdr());
+
+            writer.Write(txWriter.ToArray());
+
+            return writer.ToArray();
+        }"
+inferredbugs::couchbase-net-client::51::method::clean,FP,inferredbugs,couchbase-net-client,41802f0fa76bce83f893accca996fb8ec738c007,Src/Couchbase.Tests/Views/ViewClientTests.cs,Method,NONE,high,885,True,0,1,0.545975,0.545975,0.543111,MIT,"        [Test]
+        public void When_Poco_Is_Supplied_Map_Results_To_It()
+        {
+            var query = new ViewQuery().
+              From(""beer_ext"", ""all_beers"").
+              Bucket(""beer-sample"").
+              Limit(10).
+              Development(false);
+
+            var client = new ViewClient(new HttpClient(),
+                new JsonDataMapper(new ClientConfiguration()),
+                new BucketConfig { Name = ""beer-sample"" },
+                new ClientConfiguration());
+
+            var result = client.Execute<Beer>(query);
+            foreach (var viewRow in result.Rows)
+            {
+                Assert.IsNotNull(viewRow.Id);
+            }
+            Console.WriteLine(result.Error);
+            Assert.IsNotNull(result.Rows);
+            Assert.IsTrue(result.Success);
+            Assert.AreEqual(result.Rows.Count(), result.Values.Count());
+        }"
+inferredbugs::couchbase-net-client::52::method::clean,FP,inferredbugs,couchbase-net-client,41802f0fa76bce83f893accca996fb8ec738c007,Src/Couchbase.Tests/Views/ViewClientTests.cs,Method,NONE,high,842,True,0,1,0.545781,0.545781,0.543111,MIT,"        [Test]
+        public void When_Row_Is_Dynamic_Query_By_Key_Succeeds()
+        {
+            var query = new ViewQuery().
+             From(""beer_ext"", ""all_beers"").
+             Bucket(""beer-sample"").
+             Limit(1).
+             Development(false);;
+
+            var client = new ViewClient(new HttpClient(),
+                new JsonDataMapper(new ClientConfiguration()),
+                new BucketConfig { Name = ""beer-sample"" },
+                new ClientConfiguration());
+
+            var result = client.Execute<Beer>(query);
+
+            var query2 = new ViewQuery().
+             From(""beer_ext"", ""all_beers"").
+             Bucket(""beer-sample"").Key(result.Rows.First().Id);
+
+            var result2 = client.Execute<Beer>(query2);
+            Assert.AreEqual(result.Rows.First().Id, result2.Rows.First().Id);
+        }"

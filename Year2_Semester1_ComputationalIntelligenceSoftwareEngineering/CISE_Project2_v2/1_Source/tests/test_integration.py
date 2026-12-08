@@ -5,9 +5,17 @@ from __future__ import annotations
 import pytest
 from streamlit.testing.v1 import AppTest
 
-from application.config import BEST_MODEL_DIR, METADATA_PATH, REPORTS_DIR, SOURCE_DIR, SPLITS_DATA_DIR
+from application.config import (
+    AUDITED_DATASET_DIR,
+    BEST_MODEL_DIR,
+    METADATA_PATH,
+    REPORTS_DIR,
+    SOURCE_DIR,
+    SPLITS_DATA_DIR,
+)
 from application.inference import BugDetectionInferenceEngine
 from dataset.validators.splitter import verify_no_leakage
+from models.experiment_manager import ModelRegistry
 from utilities.io_utils import load_dataframe, read_json
 
 
@@ -30,10 +38,20 @@ def test_real_dataset_and_splits_integrity():
     )
     assert leak_res["leakage_checks_passed"] is True
 
+    aud_meta_path = AUDITED_DATASET_DIR / "dataset_metadata.json"
+    if aud_meta_path.exists():
+        aud_meta = read_json(aud_meta_path)
+        assert aud_meta["split_metadata"]["leakage_checks_passed"] is True
+
 
 def test_real_best_model_offline_inference_and_reports():
     assert (BEST_MODEL_DIR / "inference_config.json").exists(), "Run train before integration tests."
     assert (REPORTS_DIR / "evaluation_report.json").exists(), "Run evaluate before integration tests."
+
+    reg = ModelRegistry()
+    models = reg.list_models()
+    assert len(models) >= 4
+    assert any(m.get("artifact_status") == "Available" for m in models)
 
     engine = BugDetectionInferenceEngine(model_dir=BEST_MODEL_DIR, device="auto")
     method_res = engine.predict(
@@ -58,8 +76,12 @@ def test_streamlit_app_smoke():
     at = AppTest.from_file(str(app_path), default_timeout=30)
     at.run()
     assert not at.exception
-    at.text_area[0].set_value(
+    at.text_area(key="code_input").set_value(
         "public int SafeLen(string s)\n{\n    if (s == null) return 0;\n    return s.Length;\n}"
     ).run()
-    at.button[0].click().run()
+    at.button(key="classify_btn").click().run()
     assert not at.exception
+
+    for view_name in ("Models", "Dataset Inspection", "Evaluation", "Training"):
+        at.radio(key="nav_radio").set_value(view_name).run()
+        assert not at.exception

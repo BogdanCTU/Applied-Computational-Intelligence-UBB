@@ -1,0 +1,340 @@
+{
+  "model_name": "ast_rf__v2_audited__v2_audited",
+  "predictions_csv": "4_Build/predictions/v2_audited/test_predictions_ast_rf__v2_audited__v2_audited.csv",
+  "num_samples": 208,
+  "outcome_counts": {
+    "TP": 31,
+    "FP": 17,
+    "FN": 73,
+    "TN": 87
+  },
+  "probability_stats": {
+    "overall": {
+      "mean": 0.510761,
+      "std": 0.129721,
+      "min": 0.215089,
+      "p25": 0.435267,
+      "median": 0.519613,
+      "p75": 0.566813,
+      "max": 0.860378,
+      "probability_collapse_detected": false
+    },
+    "by_outcome": {
+      "FN": {
+        "count": 73,
+        "mean_bugged_prob": 0.464022,
+        "mean_confidence": 0.535978
+      },
+      "FP": {
+        "count": 17,
+        "mean_bugged_prob": 0.649344,
+        "mean_confidence": 0.649344
+      },
+      "TN": {
+        "count": 87,
+        "mean_bugged_prob": 0.458621,
+        "mean_confidence": 0.541379
+      },
+      "TP": {
+        "count": 31,
+        "mean_bugged_prob": 0.691158,
+        "mean_confidence": 0.691158
+      }
+    }
+  },
+  "error_by_source": {
+    "crossvul": {
+      "TP": 1,
+      "FP": 2,
+      "FN": 9,
+      "TN": 8,
+      "total": 20,
+      "error_rate": 0.55
+    },
+    "cvefixes": {
+      "TP": 0,
+      "FP": 2,
+      "FN": 11,
+      "TN": 9,
+      "total": 22,
+      "error_rate": 0.5909
+    },
+    "inferredbugs": {
+      "TP": 30,
+      "FP": 13,
+      "FN": 53,
+      "TN": 70,
+      "total": 166,
+      "error_rate": 0.3976
+    }
+  },
+  "error_by_bug_category": {
+    "CONCURRENCY_DEFECT": {
+      "TP": 0,
+      "FP": 0,
+      "FN": 2,
+      "TN": 0,
+      "total": 2,
+      "error_rate": 1.0
+    },
+    "NONE": {
+      "TP": 0,
+      "FP": 17,
+      "FN": 0,
+      "TN": 87,
+      "total": 104,
+      "error_rate": 0.1635
+    },
+    "NULL_DEREFERENCE": {
+      "TP": 9,
+      "FP": 0,
+      "FN": 28,
+      "TN": 0,
+      "total": 37,
+      "error_rate": 0.7568
+    },
+    "RESOURCE_LEAK": {
+      "TP": 21,
+      "FP": 0,
+      "FN": 22,
+      "TN": 0,
+      "total": 43,
+      "error_rate": 0.5116
+    },
+    "SECURITY_CWE-20": {
+      "TP": 0,
+      "FP": 0,
+      "FN": 3,
+      "TN": 0,
+      "total": 3,
+      "error_rate": 1.0
+    },
+    "SECURITY_CWE-22": {
+      "TP": 0,
+      "FP": 0,
+      "FN": 1,
+      "TN": 0,
+      "total": 1,
+      "error_rate": 1.0
+    },
+    "SECURITY_CWE-294": {
+      "TP": 0,
+      "FP": 0,
+      "FN": 1,
+      "TN": 0,
+      "total": 1,
+      "error_rate": 1.0
+    },
+    "SECURITY_CWE-330": {
+      "TP": 0,
+      "FP": 0,
+      "FN": 1,
+      "TN": 0,
+      "total": 1,
+      "error_rate": 1.0
+    },
+    "SECURITY_CWE-502": {
+      "TP": 0,
+      "FP": 0,
+      "FN": 4,
+      "TN": 0,
+      "total": 4,
+      "error_rate": 1.0
+    },
+    "SECURITY_CWE-706": {
+      "TP": 1,
+      "FP": 0,
+      "FN": 1,
+      "TN": 0,
+      "total": 2,
+      "error_rate": 0.5
+    },
+    "SECURITY_CWE-74": {
+      "TP": 0,
+      "FP": 0,
+      "FN": 1,
+      "TN": 0,
+      "total": 1,
+      "error_rate": 1.0
+    },
+    "SECURITY_CWE-755": {
+      "TP": 0,
+      "FP": 0,
+      "FN": 1,
+      "TN": 0,
+      "total": 1,
+      "error_rate": 1.0
+    },
+    "SECURITY_CWE-79": {
+      "TP": 0,
+      "FP": 0,
+      "FN": 2,
+      "TN": 0,
+      "total": 2,
+      "error_rate": 1.0
+    },
+    "SECURITY_CWE-918": {
+      "TP": 0,
+      "FP": 0,
+      "FN": 1,
+      "TN": 0,
+      "total": 1,
+      "error_rate": 1.0
+    },
+    "SECURITY_NVD-CWE-NOINFO": {
+      "TP": 0,
+      "FP": 0,
+      "FN": 4,
+      "TN": 0,
+      "total": 4,
+      "error_rate": 1.0
+    },
+    "UNINITIALIZED_VALUE": {
+      "TP": 0,
+      "FP": 0,
+      "FN": 1,
+      "TN": 0,
+      "total": 1,
+      "error_rate": 1.0
+    }
+  },
+  "error_by_sample_type": {
+    "Class": {
+      "TP": 6,
+      "FP": 4,
+      "FN": 18,
+      "TN": 20,
+      "total": 48,
+      "error_rate": 0.4583
+    },
+    "Method": {
+      "TP": 25,
+      "FP": 13,
+      "FN": 55,
+      "TN": 67,
+      "total": 160,
+      "error_rate": 0.425
+    }
+  },
+  "error_by_length_bucket": {
+    "1800+": {
+      "TP": 4,
+      "FP": 4,
+      "FN": 18,
+      "TN": 20,
+      "total": 46,
+      "error_rate": 0.4783
+    },
+    "300-799": {
+      "TP": 17,
+      "FP": 5,
+      "FN": 19,
+      "TN": 26,
+      "total": 67,
+      "error_rate": 0.3582
+    },
+    "800-1799": {
+      "TP": 6,
+      "FP": 7,
+      "FN": 27,
+      "TN": 30,
+      "total": 70,
+      "error_rate": 0.4857
+    },
+    "<300": {
+      "TP": 4,
+      "FP": 1,
+      "FN": 9,
+      "TN": 11,
+      "total": 25,
+      "error_rate": 0.4
+    }
+  },
+  "top_error_repositories": {
+    "Riz.XFramework": {
+      "errors": 7,
+      "fp": 0,
+      "fn": 7
+    },
+    "OSS.Core": {
+      "errors": 5,
+      "fp": 2,
+      "fn": 3
+    },
+    "umbraco/Umbraco-CMS": {
+      "errors": 3,
+      "fp": 0,
+      "fn": 3
+    },
+    "csharp-driver": {
+      "errors": 3,
+      "fp": 2,
+      "fn": 1
+    },
+    "Quic.NET": {
+      "errors": 3,
+      "fp": 1,
+      "fn": 2
+    },
+    "OpenAI-API-dotnet": {
+      "errors": 3,
+      "fp": 1,
+      "fn": 2
+    },
+    "verisol": {
+      "errors": 2,
+      "fp": 0,
+      "fn": 2
+    },
+    "Nowin": {
+      "errors": 2,
+      "fp": 0,
+      "fn": 2
+    },
+    "crossvul_pair_3685_0": {
+      "errors": 2,
+      "fp": 0,
+      "fn": 2
+    },
+    "crossvul_pair_4558_4": {
+      "errors": 2,
+      "fp": 1,
+      "fn": 1
+    },
+    "Snapper": {
+      "errors": 2,
+      "fp": 0,
+      "fn": 2
+    },
+    "SmartSql": {
+      "errors": 2,
+      "fp": 0,
+      "fn": 2
+    },
+    "kapetan/dns": {
+      "errors": 2,
+      "fp": 1,
+      "fn": 1
+    },
+    "OpenSAGE": {
+      "errors": 2,
+      "fp": 0,
+      "fn": 2
+    },
+    "crossvul_pair_4326_10": {
+      "errors": 2,
+      "fp": 0,
+      "fn": 2
+    }
+  },
+  "identified_failure_patterns": [
+    "RESOURCE_LEAK misses: 22 FN vs 21 TP (many leaks span method boundaries or lack explicit disposal cues).",
+    "NULL_DEREFERENCE misses: 28 FN vs 9 TP (subtle missing null guards or non-null-diff pairs in InferredBugs)."
+  ],
+  "exports": {
+    "false_positives": "4_Build/reports/error_analysis_v2_audited/false_positives_ast_rf__v2_audited__v2_audited.csv",
+    "false_negatives": "4_Build/reports/error_analysis_v2_audited/false_negatives_ast_rf__v2_audited__v2_audited.csv",
+    "true_positives": "4_Build/reports/error_analysis_v2_audited/true_positives_ast_rf__v2_audited__v2_audited.csv",
+    "all_outcomes": "4_Build/reports/error_analysis_v2_audited/all_outcomes_ast_rf__v2_audited__v2_audited.csv"
+  }
+}

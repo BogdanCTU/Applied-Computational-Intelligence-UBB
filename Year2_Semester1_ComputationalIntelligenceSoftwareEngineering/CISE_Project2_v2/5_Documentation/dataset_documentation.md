@@ -101,8 +101,54 @@ Diagnostic plots are stored in `4_Build/reports/`:
 
 ---
 
-## 7. Dataset Limitations
+## 7. Dataset Quality Audit and Versioned `v2_audited` Dataset
 
-- **Source Skew**: `93.6%` (`4,650 / 4,967`) of final samples originate from `InferredBugs` (primarily `RESOURCE_LEAK` (`1,603`) and `NULL_DEREFERENCE` (`671`)), with smaller security (`CrossVul`: `245`, `CVEfixes`: `68`) and GitHub (`4`) subsets.
+Because initial models trained on the raw consolidated dataset (`v1_original`, `4,967` samples) struggled to separate `Bugged` and `Clean` methods across unseen repositories, an automated dataset audit module (`1_Source/dataset/validators/auditor.py`) was implemented and executed:
+
+```bash
+.venv/bin/python -m application.cli audit-dataset --seed 42
+```
+
+All audit artifacts are written to `4_Build/reports/dataset_audit/` ([dataset_audit.md](../4_Build/reports/dataset_audit/dataset_audit.md), [dataset_audit.json](../4_Build/reports/dataset_audit/dataset_audit.json)).
+
+### Confirmed Audit Issues in `v1_original` (`4,967` samples, `690` repositories)
+- **Before/after pairs lacking demonstrable local diff evidence (`1,366` / `2,063` complete pairs, `66.2%`)**: Inspection of paired commits showed that many `InferredBugs` pairs contain edits unrelated to a local null check or resource disposal fix:
+  - `RESOURCE_LEAK`: `405` / `1,392` pairs verified (`29.09%`, `987` unverified)
+  - `NULL_DEREFERENCE`: `174` / `522` pairs verified (`33.33%`, `348` unverified)
+  - `UNINITIALIZED_VALUE`: `29` / `49` pairs verified (`59.18%`, `20` unverified)
+  - `CONCURRENCY_DEFECT`: `4` / `15` pairs verified (`26.67%`, `11` unverified)
+  - Security CVE pairs (`CrossVul`, `CVEfixes`) and strictly filtered `GitHub` pairs: `100.00%` verified
+- **Unpaired singleton samples (`841`)**: Records whose before/after counterpart was dropped by exact/normalized deduplication or `max_chars=3500` filtering.
+- **Single-source dominance (`93.6%`)**: `4,650` / `4,967` samples come from `InferredBugs`.
+- **Minor syntax errors (`65` samples)**: Retained intentionally under `error_ratio <= 0.15`.
+
+### Potential Audit Issues
+- **Missing inter-procedural context**: Infer# detects leaks and null dereferences across whole assemblies; isolated methods/classes often lack caller/callee information needed to distinguish `Bugged` from `Clean` locally.
+- **Post-fix `Clean` assumption**: `641` samples carry `medium` label confidence because fixing one defect does not formally prove absence of unrelated defects.
+- **Large refactor/rewrite pairs (`184` pairs)**: Modify `> 60%` of lines, mixing structural rewrites with defect fixes.
+
+### Versioned Audited Dataset (`v2_audited`)
+
+To evaluate models on higher-confidence, verified local diffs **without overwriting `v1_original`**, the auditor built `2_Dataset/versions/v2_audited/` (`1,394` balanced paired samples; `697` `Clean`, `697` `Bugged`; `1,078` `Method`, `316` `Class`; `351` unique repositories; `581` unique pairs; `syntax_valid_rate = 96.84%`):
+
+- **Sources**: `inferredbugs = 1,224`, `crossvul = 114`, `cvefixes = 52`, `github = 4`
+- **Label confidence**: `high = 1,173`, `medium = 221`
+- **`v2_audited` repository-grouped `70/15/15` splits (`seed=42`, `leakage_checks_passed=True`, `repository_disjoint=True`, `cross_split_near_dups=0`)**:
+
+| Split | Total Samples | Clean (`0`) | Bugged (`1`) | Unique Repositories |
+|---|---:|---:|---:|---:|
+| **Train** | `976` | `488` | `488` | `237` |
+| **Validation** | `210` | `105` | `105` | `49` |
+| **Test (Held-Out)** | `208` | `104` | `104` | `65` |
+
+Diagnostic audit plots and suspicious-sample CSVs saved in `4_Build/reports/dataset_audit/`:
+- Charts: [audit_source_by_split.png](../4_Build/reports/dataset_audit/audit_source_by_split.png), [audit_pair_verification_by_category.png](../4_Build/reports/dataset_audit/audit_pair_verification_by_category.png), [audit_length_by_label.png](../4_Build/reports/dataset_audit/audit_length_by_label.png)
+- CSV exports: `suspicious_unverified_inferredbugs_pairs.csv`, `suspicious_unpaired_singletons.csv`, `suspicious_large_rewrites.csv`, `suspicious_syntax_errors.csv`, `representative_samples.csv`
+
+---
+
+## 8. Dataset Limitations
+
+- **Source Skew**: `93.6%` (`4,650 / 4,967`) of `v1_original` samples (and `87.8%`, `1,224 / 1,394` of `v2_audited`) originate from `InferredBugs`, concentrated in `RESOURCE_LEAK` and `NULL_DEREFERENCE`.
 - **Static-Analyzer & Fix-Commit Assumptions**: Post-fix code is assumed Clean for the target bug; unrelated latent defects in a method cannot be ruled out without full-project tests.
 - **Licenses & Attribution**: `microsoft/InferredBugs` (MIT), `CrossVul` (Apache-2.0 / Zenodo 4734050 CC-BY-4.0), `CVEfixes` (Apache-2.0 / CC-BY-4.0), and permissive GitHub repositories (MIT / Apache-2.0 / LGPL-3.0).

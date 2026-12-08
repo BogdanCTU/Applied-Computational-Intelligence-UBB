@@ -1,0 +1,293 @@
+{
+  "model_name": "hybrid_lr__v1_original__v2_ast",
+  "predictions_csv": "4_Build/predictions/v1_original_v2_ast/test_predictions_hybrid_lr__v1_original__v2_ast.csv",
+  "num_samples": 745,
+  "outcome_counts": {
+    "TP": 46,
+    "FP": 29,
+    "FN": 329,
+    "TN": 341
+  },
+  "probability_stats": {
+    "overall": {
+      "mean": 0.505453,
+      "std": 0.145637,
+      "min": 0.070169,
+      "p25": 0.412971,
+      "median": 0.500921,
+      "p75": 0.602025,
+      "max": 0.911514,
+      "probability_collapse_detected": false
+    },
+    "by_outcome": {
+      "FN": {
+        "count": 329,
+        "mean_bugged_prob": 0.4999,
+        "mean_confidence": 0.5001
+      },
+      "FP": {
+        "count": 29,
+        "mean_bugged_prob": 0.754346,
+        "mean_confidence": 0.754346
+      },
+      "TN": {
+        "count": 341,
+        "mean_bugged_prob": 0.455327,
+        "mean_confidence": 0.544673
+      },
+      "TP": {
+        "count": 46,
+        "mean_bugged_prob": 0.759838,
+        "mean_confidence": 0.759838
+      }
+    }
+  },
+  "error_by_source": {
+    "crossvul": {
+      "TP": 0,
+      "FP": 0,
+      "FN": 3,
+      "TN": 3,
+      "total": 6,
+      "error_rate": 0.5
+    },
+    "cvefixes": {
+      "TP": 1,
+      "FP": 0,
+      "FN": 3,
+      "TN": 3,
+      "total": 7,
+      "error_rate": 0.4286
+    },
+    "inferredbugs": {
+      "TP": 45,
+      "FP": 29,
+      "FN": 323,
+      "TN": 335,
+      "total": 732,
+      "error_rate": 0.4809
+    }
+  },
+  "error_by_bug_category": {
+    "NONE": {
+      "TP": 0,
+      "FP": 29,
+      "FN": 0,
+      "TN": 341,
+      "total": 370,
+      "error_rate": 0.0784
+    },
+    "NULL_DEREFERENCE": {
+      "TP": 1,
+      "FP": 0,
+      "FN": 54,
+      "TN": 0,
+      "total": 55,
+      "error_rate": 0.9818
+    },
+    "RESOURCE_LEAK": {
+      "TP": 43,
+      "FP": 0,
+      "FN": 264,
+      "TN": 0,
+      "total": 307,
+      "error_rate": 0.8599
+    },
+    "SECURITY_CWE-307": {
+      "TP": 0,
+      "FP": 0,
+      "FN": 1,
+      "TN": 0,
+      "total": 1,
+      "error_rate": 1.0
+    },
+    "SECURITY_CWE-502": {
+      "TP": 0,
+      "FP": 0,
+      "FN": 2,
+      "TN": 0,
+      "total": 2,
+      "error_rate": 1.0
+    },
+    "SECURITY_CWE-611": {
+      "TP": 0,
+      "FP": 0,
+      "FN": 1,
+      "TN": 0,
+      "total": 1,
+      "error_rate": 1.0
+    },
+    "SECURITY_CWE-79": {
+      "TP": 0,
+      "FP": 0,
+      "FN": 1,
+      "TN": 0,
+      "total": 1,
+      "error_rate": 1.0
+    },
+    "SECURITY_CWE-918": {
+      "TP": 1,
+      "FP": 0,
+      "FN": 0,
+      "TN": 0,
+      "total": 1,
+      "error_rate": 0.0
+    },
+    "SECURITY_NVD-CWE-NOINFO": {
+      "TP": 0,
+      "FP": 0,
+      "FN": 1,
+      "TN": 0,
+      "total": 1,
+      "error_rate": 1.0
+    },
+    "UNINITIALIZED_VALUE": {
+      "TP": 1,
+      "FP": 0,
+      "FN": 5,
+      "TN": 0,
+      "total": 6,
+      "error_rate": 0.8333
+    }
+  },
+  "error_by_sample_type": {
+    "Class": {
+      "TP": 13,
+      "FP": 5,
+      "FN": 63,
+      "TN": 70,
+      "total": 151,
+      "error_rate": 0.4503
+    },
+    "Method": {
+      "TP": 33,
+      "FP": 24,
+      "FN": 266,
+      "TN": 271,
+      "total": 594,
+      "error_rate": 0.4882
+    }
+  },
+  "error_by_length_bucket": {
+    "1800+": {
+      "TP": 6,
+      "FP": 2,
+      "FN": 75,
+      "TN": 70,
+      "total": 153,
+      "error_rate": 0.5033
+    },
+    "300-799": {
+      "TP": 20,
+      "FP": 12,
+      "FN": 125,
+      "TN": 141,
+      "total": 298,
+      "error_rate": 0.4597
+    },
+    "800-1799": {
+      "TP": 17,
+      "FP": 13,
+      "FN": 88,
+      "TN": 87,
+      "total": 205,
+      "error_rate": 0.4927
+    },
+    "<300": {
+      "TP": 3,
+      "FP": 2,
+      "FN": 41,
+      "TN": 43,
+      "total": 89,
+      "error_rate": 0.4831
+    }
+  },
+  "top_error_repositories": {
+    "couchbase-net-client": {
+      "errors": 46,
+      "fp": 13,
+      "fn": 33
+    },
+    "Neo4jClient": {
+      "errors": 29,
+      "fp": 0,
+      "fn": 29
+    },
+    "ipnetwork": {
+      "errors": 25,
+      "fp": 0,
+      "fn": 25
+    },
+    "TerminalGuiDesigner": {
+      "errors": 16,
+      "fp": 0,
+      "fn": 16
+    },
+    "Seq2SeqSharp": {
+      "errors": 16,
+      "fp": 0,
+      "fn": 16
+    },
+    "msgraph-sdk-dotnet": {
+      "errors": 13,
+      "fp": 1,
+      "fn": 12
+    },
+    "DryIoc": {
+      "errors": 11,
+      "fp": 0,
+      "fn": 11
+    },
+    "BiliBiliToolPro": {
+      "errors": 10,
+      "fp": 0,
+      "fn": 10
+    },
+    "spectre.console": {
+      "errors": 8,
+      "fp": 0,
+      "fn": 8
+    },
+    "python-language-server": {
+      "errors": 8,
+      "fp": 1,
+      "fn": 7
+    },
+    "DefaultDocumentation": {
+      "errors": 8,
+      "fp": 0,
+      "fn": 8
+    },
+    "dnlib": {
+      "errors": 7,
+      "fp": 1,
+      "fn": 6
+    },
+    "MemBus": {
+      "errors": 6,
+      "fp": 0,
+      "fn": 6
+    },
+    "Simple.Web": {
+      "errors": 6,
+      "fp": 0,
+      "fn": 6
+    },
+    "Depressurizer": {
+      "errors": 6,
+      "fp": 0,
+      "fn": 6
+    }
+  },
+  "identified_failure_patterns": [
+    "High false-negative rate (329 FN vs 46 TP): high precision threshold misses subtle single-line defects.",
+    "RESOURCE_LEAK misses: 264 FN vs 43 TP (many leaks span method boundaries or lack explicit disposal cues).",
+    "NULL_DEREFERENCE misses: 54 FN vs 1 TP (subtle missing null guards or non-null-diff pairs in InferredBugs)."
+  ],
+  "exports": {
+    "false_positives": "4_Build/reports/error_analysis_v1_v2_ast/false_positives_hybrid_lr__v1_original__v2_ast.csv",
+    "false_negatives": "4_Build/reports/error_analysis_v1_v2_ast/false_negatives_hybrid_lr__v1_original__v2_ast.csv",
+    "true_positives": "4_Build/reports/error_analysis_v1_v2_ast/true_positives_hybrid_lr__v1_original__v2_ast.csv",
+    "all_outcomes": "4_Build/reports/error_analysis_v1_v2_ast/all_outcomes_hybrid_lr__v1_original__v2_ast.csv"
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "experiment_id": "exp_20261208_144034_ast_rf_v1_original_2d068e",
+  "timestamp": "2026-12-08T14:40:34.534010+00:00",
+  "model_name": "ast_rf",
+  "model_version": "v2_ast",
+  "model_type": "improved_ml",
+  "architecture": "ast_rf",
+  "dataset_version": "v1_original",
+  "training_config": {
+    "seed": 42,
+    "variant": "ast_rf",
+    "ensemble_weights": {}
+  },
+  "seed": 42,
+  "device": "cpu",
+  "training_duration_seconds": 3.775,
+  "validation_metrics": {
+    "threshold": 0.543111,
+    "precision_target": 0.8,
+    "precision_target_achieved": false,
+    "accuracy": 0.5188,
+    "precision_bugged": 0.7119,
+    "recall_bugged": 0.1094,
+    "f1_bugged": 0.1896,
+    "precision_clean": 0.5022,
+    "recall_clean": 0.953,
+    "f1_clean": 0.6578,
+    "macro_f1": 0.4237,
+    "weighted_f1": 0.4168,
+    "roc_auc": 0.5742,
+    "pr_auc": 0.5964,
+    "confusion_matrix": [
+      [
+        345,
+        17
+      ],
+      [
+        342,
+        42
+      ]
+    ],
+    "tn": 345,
+    "fp": 17,
+    "fn": 342,
+    "tp": 42,
+    "num_samples": 746,
+    "num_predicted_bugged": 59,
+    "num_actual_bugged": 384
+  },
+  "selected_threshold": 0.543111,
+  "artifact_path": "4_Build/models/ast_rf__v1_original__v2_ast",
+  "test_evaluation_status": "evaluated_on_v1_original",
+  "test_metrics": {
+    "threshold": 0.543111,
+    "precision_target": 0.8,
+    "precision_target_achieved": false,
+    "accuracy": 0.5208,
+    "precision_bugged": 0.59,
+    "recall_bugged": 0.1573,
+    "f1_bugged": 0.2484,
+    "precision_clean": 0.5101,
+    "recall_clean": 0.8892,
+    "f1_clean": 0.6483,
+    "macro_f1": 0.4483,
+    "weighted_f1": 0.447,
+    "roc_auc": 0.5842,
+    "pr_auc": 0.5831,
+    "confusion_matrix": [
+      [
+        329,
+        41
+      ],
+      [
+        316,
+        59
+      ]
+    ],
+    "tn": 329,
+    "fp": 41,
+    "fn": 316,
+    "tp": 59,
+    "num_samples": 745,
+    "num_predicted_bugged": 100,
+    "num_actual_bugged": 375
+  },
+  "test_evaluated_at": "2026-12-08T14:51:59.527127+00:00"
+}

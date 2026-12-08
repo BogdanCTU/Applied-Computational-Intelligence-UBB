@@ -1,4 +1,4 @@
-"""Command-line interface for dataset collection, building, training, evaluation, inference, and GUI."""
+"""Command-line interface for dataset collection, audit, training, evaluation, inference, and GUI."""
 
 from __future__ import annotations
 
@@ -14,7 +14,9 @@ if str(_SOURCE_ROOT) not in sys.path:
     sys.path.insert(0, str(_SOURCE_ROOT))
 
 from application.config import (
+    AUDIT_REPORTS_DIR,
     BEST_MODEL_DIR,
+    ERROR_ANALYSIS_DIR,
     METADATA_PATH,
     MODELS_DIR,
     PREDICTIONS_DIR,
@@ -23,7 +25,6 @@ from application.config import (
     REPORTS_DIR,
     SPLITS_DATA_DIR,
     BaselineConfig,
-    DatasetConfig,
     EvaluationConfig,
     SplitConfig,
     TransformerConfig,
@@ -35,6 +36,9 @@ from dataset.dataset_builder import (
     run_preprocess_and_build,
     run_split,
 )
+from dataset.validators.auditor import run_dataset_audit
+from models.error_analyzer import run_error_analysis_all
+from models.experiment_manager import ModelRegistry
 from models.trainer import SUPPORTED_TRAIN_MODELS, evaluate_models_on_test, train_and_select_models
 
 
@@ -90,6 +94,24 @@ def build_parser() -> argparse.ArgumentParser:
     p_split.add_argument("--processed-dir", type=Path, default=PROCESSED_DATA_DIR)
     p_split.add_argument("--output-dir", type=Path, default=SPLITS_DATA_DIR)
 
+    # audit-dataset
+    p_audit = sub.add_parser("audit-dataset", help="Audit dataset quality and build v2_audited version.")
+    p_audit.add_argument("--dataset-version", type=str, default="v1_original")
+    p_audit.add_argument("--output-dir", type=Path, default=AUDIT_REPORTS_DIR)
+    p_audit.add_argument("--no-audited-version", action="store_true")
+    p_audit.add_argument("--seed", type=int, default=42)
+
+    # error-analysis
+    p_err = sub.add_parser("error-analysis", help="Analyze held-out test prediction errors.")
+    p_err.add_argument("--predictions-dir", type=Path, default=PREDICTIONS_DIR)
+    p_err.add_argument("--splits-dir", type=Path, default=SPLITS_DATA_DIR)
+    p_err.add_argument("--output-dir", type=Path, default=ERROR_ANALYSIS_DIR)
+    p_err.add_argument("--pattern", type=str, default="test_predictions_*.csv")
+
+    # list-models
+    p_list = sub.add_parser("list-models", help="Sync and list models in the model registry.")
+    p_list.add_argument("--models-dir", type=Path, default=MODELS_DIR)
+
     # train
     p_train = sub.add_parser("train", help="Train models and select the best model on validation split.")
     p_train.add_argument(
@@ -98,31 +120,38 @@ def build_parser() -> argparse.ArgumentParser:
         default=list(SUPPORTED_TRAIN_MODELS),
         help=f"Models to train ({', '.join(SUPPORTED_TRAIN_MODELS)}).",
     )
+    p_train.add_argument("--dataset-version", type=str, default="v1_original")
+    p_train.add_argument("--version-tag", type=str, default="")
     p_train.add_argument("--pretrained-model", type=str, default=None, help="Override HF pretrained model ID.")
     p_train.add_argument("--epochs", type=int, default=3)
     p_train.add_argument("--batch-size", type=int, default=8)
     p_train.add_argument("--learning-rate", type=float, default=3e-5)
     p_train.add_argument("--max-length", type=int, default=256)
     p_train.add_argument("--freeze-layers", type=int, default=6, help="Freeze embeddings + bottom N transformer layers.")
+    p_train.add_argument("--no-class-weights", action="store_true")
     p_train.add_argument("--seed", type=int, default=42)
     p_train.add_argument("--device", choices=["auto", "cpu", "cuda", "mps"], default="auto")
     p_train.add_argument("--target-precision", type=float, default=0.80)
+    p_train.add_argument("--min-recall", type=float, default=0.10)
     p_train.add_argument("--threshold", type=float, default=None, help="Optional fixed threshold.")
-    p_train.add_argument("--splits-dir", type=Path, default=SPLITS_DATA_DIR)
+    p_train.add_argument("--no-update-best", action="store_true", help="Do not overwrite 4_Build/models/best_model.")
+    p_train.add_argument("--splits-dir", type=Path, default=None)
     p_train.add_argument("--output-dir", type=Path, default=MODELS_DIR)
     p_train.add_argument("--reports-dir", type=Path, default=REPORTS_DIR)
 
     # evaluate
     p_eval = sub.add_parser("evaluate", help="Evaluate trained models on the held-out test split.")
     p_eval.add_argument("--models", nargs="+", default=None, help="Specific trained model folder names.")
+    p_eval.add_argument("--dataset-version", type=str, default="v1_original")
     p_eval.add_argument("--device", choices=["auto", "cpu", "cuda", "mps"], default="auto")
     p_eval.add_argument("--target-precision", type=float, default=0.80)
     p_eval.add_argument("--threshold", type=float, default=None, help="Optional override threshold.")
     p_eval.add_argument("--sliding-window", action="store_true", help="Enable sliding-window inference for long files.")
-    p_eval.add_argument("--splits-dir", type=Path, default=SPLITS_DATA_DIR)
+    p_eval.add_argument("--splits-dir", type=Path, default=None)
     p_eval.add_argument("--models-dir", type=Path, default=MODELS_DIR)
     p_eval.add_argument("--reports-dir", type=Path, default=REPORTS_DIR)
     p_eval.add_argument("--predictions-dir", type=Path, default=PREDICTIONS_DIR)
+    p_eval.add_argument("--val-comparison", type=Path, default=None)
 
     # predict
     p_pred = sub.add_parser("predict", help="Run real-time local inference on C# source code.")
@@ -206,6 +235,32 @@ def main(argv: Optional[List[str]] = None) -> int:
             print(json.dumps(split_meta, indent=2))
             return 0
 
+        if args.command == "audit-dataset":
+            res = run_dataset_audit(
+                dataset_version=args.dataset_version,
+                output_dir=args.output_dir,
+                create_audited_version=not args.no_audited_version,
+                seed=args.seed,
+            )
+            print(json.dumps(res, indent=2, default=str))
+            return 0
+
+        if args.command == "error-analysis":
+            res = run_error_analysis_all(
+                predictions_dir=args.predictions_dir,
+                splits_dir=args.splits_dir,
+                output_dir=args.output_dir,
+                file_pattern=args.pattern,
+            )
+            print(json.dumps(res, indent=2, default=str))
+            return 0
+
+        if args.command == "list-models":
+            reg = ModelRegistry(models_dir=args.models_dir)
+            models = reg.sync_existing_models()
+            print(json.dumps(models, indent=2, default=str))
+            return 0
+
         if args.command == "train":
             b_cfg = BaselineConfig(seed=args.seed)
             t_cfg = TransformerConfig(
@@ -214,10 +269,14 @@ def main(argv: Optional[List[str]] = None) -> int:
                 learning_rate=args.learning_rate,
                 max_length=args.max_length,
                 freeze_bottom_layers=args.freeze_layers,
+                use_class_weights=not args.no_class_weights,
                 seed=args.seed,
                 device=args.device,
             )
-            e_cfg = EvaluationConfig(target_precision=args.target_precision)
+            e_cfg = EvaluationConfig(
+                target_precision=args.target_precision,
+                min_recall=args.min_recall,
+            )
             res = train_and_select_models(
                 model_keys=args.models,
                 splits_dir=args.splits_dir,
@@ -229,6 +288,9 @@ def main(argv: Optional[List[str]] = None) -> int:
                 eval_config=e_cfg,
                 custom_pretrained_model=args.pretrained_model,
                 explicit_threshold=args.threshold,
+                dataset_version=args.dataset_version,
+                version_tag=args.version_tag,
+                update_best_model=not args.no_update_best,
             )
             print(json.dumps(res, indent=2, default=str))
             return 0
@@ -244,6 +306,8 @@ def main(argv: Optional[List[str]] = None) -> int:
                 target_precision=args.target_precision,
                 threshold_override=args.threshold,
                 use_sliding_window=args.sliding_window,
+                dataset_version=args.dataset_version,
+                validation_comparison_path=args.val_comparison,
             )
             print(json.dumps(res, indent=2, default=str))
             return 0

@@ -1,16 +1,18 @@
-"""Training and validation-only model selection orchestrator."""
+"""Training and validation-only model selection orchestrator with experiment tracking."""
 
 from __future__ import annotations
 
 import shutil
+import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
 
 import numpy as np
-import pandas as pd
 
 from application.config import (
     BEST_MODEL_DIR,
+    EXPERIMENTS_DIR,
+    MODEL_REGISTRY_PATH,
     MODELS_DIR,
     PREDICTIONS_DIR,
     REPORTS_DIR,
@@ -19,6 +21,7 @@ from application.config import (
     EvaluationConfig,
     TransformerConfig,
     ensure_project_directories,
+    get_dataset_paths,
 )
 from models.baseline import BaselineBugClassifier
 from models.codebert_classifier import TransformerBugClassifier
@@ -33,29 +36,41 @@ from models.evaluator import (
     select_threshold_on_validation,
     write_evaluation_reports,
 )
+from models.experiment_manager import ExperimentManager, ModelRegistry
+from models.improved_models import IMPROVED_MODEL_VARIANTS, ImprovedBugClassifier
 from utilities.io_utils import load_dataframe, read_json, write_json
 from utilities.logging_utils import setup_logger
 from utilities.seed_utils import clear_device_cache, set_global_seed
 
 
-SUPPORTED_TRAIN_MODELS = ("baseline_lr", "baseline_svm", "codebert", "unixcoder")
+SUPPORTED_TRAIN_MODELS = (
+    "baseline_lr",
+    "baseline_svm",
+    "codebert",
+    "unixcoder",
+    "ast_hgb",
+    "ast_rf",
+    "hybrid_lr",
+    "hybrid_ensemble",
+)
 
 
 def _select_best_model_on_validation(
     validation_summaries: Dict[str, Dict[str, Any]],
     target_precision: float,
+    min_recall: float = 0.10,
 ) -> str:
     """Select best model strictly using validation metrics (never test data)."""
     candidates = list(validation_summaries.items())
-    meeting = [
+    meeting_both = [
         (name, info)
         for name, info in candidates
         if info["validation_metrics"]["precision_bugged"] >= target_precision
+        and info["validation_metrics"]["recall_bugged"] >= min_recall
     ]
-
-    if meeting:
+    if meeting_both:
         best_name, _ = max(
-            meeting,
+            meeting_both,
             key=lambda kv: (
                 kv[1]["validation_metrics"]["recall_bugged"],
                 kv[1]["validation_metrics"]["f1_bugged"],
@@ -64,8 +79,30 @@ def _select_best_model_on_validation(
         )
         return best_name
 
+    meeting_prec = [
+        (name, info)
+        for name, info in candidates
+        if info["validation_metrics"]["precision_bugged"] >= target_precision
+    ]
+    if meeting_prec:
+        best_name, _ = max(
+            meeting_prec,
+            key=lambda kv: (
+                kv[1]["validation_metrics"]["recall_bugged"],
+                kv[1]["validation_metrics"]["f1_bugged"],
+                kv[1]["validation_metrics"].get("pr_auc") or 0.0,
+            ),
+        )
+        return best_name
+
+    meeting_recall = [
+        (name, info)
+        for name, info in candidates
+        if info["validation_metrics"]["recall_bugged"] >= min_recall
+    ]
+    pool = meeting_recall if meeting_recall else candidates
     best_name, _ = max(
-        candidates,
+        pool,
         key=lambda kv: (
             kv[1]["validation_metrics"]["precision_bugged"],
             kv[1]["validation_metrics"].get("pr_auc") or 0.0,
@@ -77,7 +114,7 @@ def _select_best_model_on_validation(
 
 def train_and_select_models(
     model_keys: Sequence[str] = ("baseline_lr", "baseline_svm", "codebert", "unixcoder"),
-    splits_dir: Path = SPLITS_DATA_DIR,
+    splits_dir: Path | None = None,
     models_dir: Path = MODELS_DIR,
     best_model_dir: Path = BEST_MODEL_DIR,
     reports_dir: Path = REPORTS_DIR,
@@ -86,6 +123,11 @@ def train_and_select_models(
     eval_config: EvaluationConfig | None = None,
     custom_pretrained_model: Optional[str] = None,
     explicit_threshold: Optional[float] = None,
+    dataset_version: str = "v1_original",
+    version_tag: str = "",
+    update_best_model: bool = True,
+    experiments_dir: Path = EXPERIMENTS_DIR,
+    registry_path: Path = MODEL_REGISTRY_PATH,
 ) -> Dict[str, Any]:
     """Train requested models on train split, tune thresholds & pick best model on val split."""
     ensure_project_directories()
@@ -95,8 +137,9 @@ def train_and_select_models(
     e_cfg = eval_config or EvaluationConfig()
     set_global_seed(t_cfg.seed)
 
-    train_df = load_dataframe(splits_dir / "train")
-    val_df = load_dataframe(splits_dir / "val")
+    effective_splits_dir = splits_dir or get_dataset_paths(dataset_version)["splits_dir"]
+    train_df = load_dataframe(effective_splits_dir / "train")
+    val_df = load_dataframe(effective_splits_dir / "val")
 
     train_codes = train_df["code"].astype(str).tolist()
     train_labels = train_df["label"].astype(int).tolist()
@@ -104,21 +147,57 @@ def train_and_select_models(
     val_labels = val_df["label"].astype(int).tolist()
     y_val_arr = np.asarray(val_labels, dtype=int)
 
+    eff_exp_dir = (
+        models_dir.parent / "experiments"
+        if models_dir != MODELS_DIR and experiments_dir == EXPERIMENTS_DIR
+        else experiments_dir
+    )
+    eff_reg_path = (
+        models_dir / "model_registry.json"
+        if models_dir != MODELS_DIR and registry_path == MODEL_REGISTRY_PATH
+        else registry_path
+    )
+    exp_mgr = ExperimentManager(experiments_dir=eff_exp_dir)
+    registry = ModelRegistry(registry_path=eff_reg_path, models_dir=models_dir)
     validation_summaries: Dict[str, Dict[str, Any]] = {}
 
     for raw_key in model_keys:
         key = raw_key.strip().lower()
-        out_dir = models_dir / key
+        model_id = f"{key}__{dataset_version}__{version_tag}" if version_tag else key
+        out_dir = models_dir / model_id
         if out_dir.exists():
             shutil.rmtree(out_dir)
 
+        t0 = time.perf_counter()
         if key in {"baseline_lr", "baseline_svm"}:
             variant = "logistic_regression" if key == "baseline_lr" else "linear_svm"
-            logger.info(f"Training traditional ML baseline '{key}' ({variant}) on CPU...")
+            logger.info(f"Training baseline '{model_id}' ({variant}) on {dataset_version} (CPU)...")
             clf = BaselineBugClassifier(model_variant=variant, config=b_cfg)
             clf.fit(train_codes, train_labels)
             val_probs = clf.predict_proba(val_codes)
-            train_info = {"device": "cpu", "train_samples": len(train_codes)}
+            model_type = "baseline"
+            architecture = variant
+            device_used = "cpu"
+            train_cfg_dict = {"seed": b_cfg.seed, "variant": variant}
+            train_info: Dict[str, Any] = {"device": "cpu", "train_samples": len(train_codes)}
+        elif key in IMPROVED_MODEL_VARIANTS:
+            logger.info(f"Training improved AST/hybrid model '{model_id}' on {dataset_version} (CPU)...")
+            clf = ImprovedBugClassifier(model_variant=key, seed=b_cfg.seed)
+            clf.fit(train_codes, train_labels, val_codes=val_codes, val_labels=val_labels)
+            val_probs = clf.predict_proba(val_codes)
+            model_type = "improved_ml"
+            architecture = key
+            device_used = "cpu"
+            train_cfg_dict = {
+                "seed": b_cfg.seed,
+                "variant": key,
+                "ensemble_weights": clf.ensemble_weights,
+            }
+            train_info = {
+                "device": "cpu",
+                "train_samples": len(train_codes),
+                "ensemble_weights": clf.ensemble_weights,
+            }
         elif key in {"codebert", "unixcoder", "graphcodebert", "transformer"}:
             if custom_pretrained_model and key in {"codebert", "transformer"}:
                 pretrained = custom_pretrained_model
@@ -129,7 +208,9 @@ def train_and_select_models(
             else:
                 pretrained = t_cfg.default_pretrained_model
 
-            logger.info(f"Fine-tuning transformer '{key}' from '{pretrained}'...")
+            logger.info(
+                f"Fine-tuning transformer '{model_id}' from '{pretrained}' on {dataset_version}..."
+            )
             clf = TransformerBugClassifier(
                 pretrained_model_name=pretrained,
                 model_name=key,
@@ -142,10 +223,24 @@ def train_and_select_models(
                 val_labels=val_labels,
             )
             val_probs = clf.predict_proba(val_codes, batch_size=t_cfg.eval_batch_size)
+            model_type = "transformer"
+            architecture = pretrained
+            device_used = str(train_info.get("device", t_cfg.device))
+            train_cfg_dict = {
+                "pretrained_model": pretrained,
+                "epochs": t_cfg.epochs,
+                "batch_size": t_cfg.batch_size,
+                "learning_rate": t_cfg.learning_rate,
+                "max_length": t_cfg.max_length,
+                "freeze_bottom_layers": t_cfg.freeze_bottom_layers,
+                "use_class_weights": t_cfg.use_class_weights,
+                "seed": t_cfg.seed,
+            }
         else:
             raise ValueError(
                 f"Unknown model key '{raw_key}'. Supported: {SUPPORTED_TRAIN_MODELS}"
             )
+        elapsed_sec = time.perf_counter() - t0
 
         if explicit_threshold is not None:
             th = float(explicit_threshold)
@@ -158,6 +253,8 @@ def train_and_select_models(
             th_info = {
                 "selected_threshold": th,
                 "target_met_on_validation": val_metrics["precision_target_achieved"],
+                "min_recall_enforced": e_cfg.min_recall,
+                "min_recall_satisfied": bool(val_metrics["recall_bugged"] >= e_cfg.min_recall),
                 "note": f"User-specified explicit threshold {th:.4f}",
                 "validation_metrics": val_metrics,
             }
@@ -166,70 +263,146 @@ def train_and_select_models(
                 y_val_arr,
                 val_probs,
                 target_precision=e_cfg.target_precision,
+                min_recall=e_cfg.min_recall,
                 config=e_cfg,
             )
             th = float(th_info["selected_threshold"])
             val_metrics = th_info["validation_metrics"]
 
+        model_ver = version_tag or "v1"
+        exp_record = exp_mgr.record_experiment(
+            model_name=key,
+            model_version=model_ver,
+            model_type=model_type,
+            architecture=architecture,
+            dataset_version=dataset_version,
+            training_config=train_cfg_dict,
+            seed=t_cfg.seed,
+            device=device_used,
+            training_duration_seconds=elapsed_sec,
+            validation_metrics=val_metrics,
+            selected_threshold=th,
+            artifact_path=out_dir,
+        )
+
         clf.save(
             out_dir,
             threshold=th,
             extra_metadata={
+                "model_id": model_id,
+                "model_version": model_ver,
+                "dataset_version": dataset_version,
+                "experiment_id": exp_record["experiment_id"],
                 "validation_metrics": val_metrics,
                 "threshold_selection": th_info["note"],
                 "train_info": train_info,
             },
         )
-        validation_summaries[key] = {
+        registry.register_model(
+            model_id=model_id,
+            model_name=key,
+            model_version=model_ver,
+            model_type=model_type,
+            architecture=architecture,
+            dataset_version=dataset_version,
+            validation_metrics=val_metrics,
+            selected_threshold=th,
+            artifact_path=out_dir,
+            training_date=exp_record["timestamp"],
+            experiment_id=exp_record["experiment_id"],
+            is_best=False,
+        )
+
+        validation_summaries[model_id] = {
+            "model_id": model_id,
+            "base_model": key,
             "model_dir": str(out_dir),
+            "experiment_id": exp_record["experiment_id"],
             "selected_threshold": th,
             "target_met_on_validation": th_info["target_met_on_validation"],
+            "min_recall_satisfied": th_info.get("min_recall_satisfied", True),
             "threshold_note": th_info["note"],
             "validation_metrics": val_metrics,
             "train_info": train_info,
+            "training_duration_seconds": round(elapsed_sec, 2),
         }
         logger.info(
-            f"[{key}] Validation complete | th={th:.4f} | "
+            f"[{model_id}] Validation complete | th={th:.4f} | "
             f"Prec_Bug={val_metrics['precision_bugged']:.4f} | "
             f"Rec_Bug={val_metrics['recall_bugged']:.4f} | "
             f"F1_Bug={val_metrics['f1_bugged']:.4f} | "
-            f"PR-AUC={val_metrics['pr_auc']}"
+            f"PR-AUC={val_metrics['pr_auc']} | time={elapsed_sec:.1f}s"
         )
 
-        # Free device memory between transformer runs
         del clf
         clear_device_cache()
 
-    best_name = _select_best_model_on_validation(
-        validation_summaries, target_precision=e_cfg.target_precision
+    best_id = _select_best_model_on_validation(
+        validation_summaries,
+        target_precision=e_cfg.target_precision,
+        min_recall=e_cfg.min_recall,
     )
-    best_src_dir = Path(validation_summaries[best_name]["model_dir"])
-    if best_model_dir.exists():
-        shutil.rmtree(best_model_dir)
-    shutil.copytree(best_src_dir, best_model_dir)
+    if update_best_model:
+        best_src_dir = Path(validation_summaries[best_id]["model_dir"])
+        if best_model_dir.exists():
+            shutil.rmtree(best_model_dir)
+        shutil.copytree(best_src_dir, best_model_dir)
+        best_info = validation_summaries[best_id]
+        registry.register_model(
+            model_id=best_id,
+            model_name=best_info["base_model"],
+            model_version=version_tag or "v1",
+            model_type=read_json(best_src_dir / "inference_config.json").get("model_type", ""),
+            architecture=str(
+                read_json(best_src_dir / "inference_config.json").get("pretrained_model_name")
+                or read_json(best_src_dir / "inference_config.json").get("model_variant")
+                or best_info["base_model"]
+            ),
+            dataset_version=dataset_version,
+            validation_metrics=best_info["validation_metrics"],
+            selected_threshold=best_info["selected_threshold"],
+            artifact_path=best_src_dir,
+            experiment_id=best_info["experiment_id"],
+            is_best=True,
+        )
 
+    comp_filename = (
+        f"validation_model_comparison_{dataset_version}_{version_tag}.json"
+        if version_tag
+        else "validation_model_comparison.json"
+    )
     comp_payload = {
-        "best_model": best_name,
+        "best_model": best_id,
+        "dataset_version": dataset_version,
+        "version_tag": version_tag or "v1",
         "selection_split": "val",
         "target_precision": e_cfg.target_precision,
+        "min_recall": e_cfg.min_recall,
         "models": validation_summaries,
     }
-    write_json(reports_dir / "validation_model_comparison.json", comp_payload)
+    write_json(reports_dir / comp_filename, comp_payload)
+    if not version_tag:
+        write_json(reports_dir / "validation_model_comparison.json", comp_payload)
+
     logger.info(
-        f"Best model selected on validation data: '{best_name}' -> copied to {best_model_dir}"
+        f"Best model selected on validation ({dataset_version}): '{best_id}'"
+        + (f" -> copied to {best_model_dir}" if update_best_model else "")
     )
     return comp_payload
 
 
 def _load_model_from_dir(model_dir: Path, device: str = "auto") -> Any:
     cfg = read_json(model_dir / "inference_config.json")
-    if cfg.get("model_type") == "baseline":
+    mtype = cfg.get("model_type")
+    if mtype == "baseline":
         return BaselineBugClassifier.load(model_dir)
+    if mtype == "improved_ml":
+        return ImprovedBugClassifier.load(model_dir)
     return TransformerBugClassifier.load(model_dir, device=device)
 
 
 def evaluate_models_on_test(
-    splits_dir: Path = SPLITS_DATA_DIR,
+    splits_dir: Path | None = None,
     models_dir: Path = MODELS_DIR,
     reports_dir: Path = REPORTS_DIR,
     predictions_dir: Path = PREDICTIONS_DIR,
@@ -238,20 +411,25 @@ def evaluate_models_on_test(
     target_precision: float = 0.80,
     threshold_override: Optional[float] = None,
     use_sliding_window: bool = False,
+    dataset_version: str = "v1_original",
+    validation_comparison_path: Optional[Path] = None,
+    experiments_dir: Path = EXPERIMENTS_DIR,
+    registry_path: Path = MODEL_REGISTRY_PATH,
 ) -> Dict[str, Any]:
-    """Evaluate trained models ONCE on the held-out test split using validation thresholds."""
+    """Evaluate trained models ONCE on the held-out test split using frozen validation thresholds."""
     ensure_project_directories()
     logger = setup_logger("models.evaluator")
 
-    test_df = load_dataframe(splits_dir / "test")
+    effective_splits_dir = splits_dir or get_dataset_paths(dataset_version)["splits_dir"]
+    test_df = load_dataframe(effective_splits_dir / "test")
     test_codes = test_df["code"].astype(str).tolist()
     y_test = test_df["label"].to_numpy(dtype=int)
 
-    val_comp_path = reports_dir / "validation_model_comparison.json"
+    val_comp_path = validation_comparison_path or (reports_dir / "validation_model_comparison.json")
     val_comp = read_json(val_comp_path) if val_comp_path.exists() else {}
 
     if model_names:
-        candidates = [m.strip().lower() for m in model_names]
+        candidates = [m.strip() for m in model_names]
     else:
         candidates = sorted(
             [
@@ -268,6 +446,18 @@ def evaluate_models_on_test(
             f"No trained models found in {models_dir}. Run 'train' before 'evaluate'."
         )
 
+    eff_exp_dir = (
+        models_dir.parent / "experiments"
+        if models_dir != MODELS_DIR and experiments_dir == EXPERIMENTS_DIR
+        else experiments_dir
+    )
+    eff_reg_path = (
+        models_dir / "model_registry.json"
+        if models_dir != MODELS_DIR and registry_path == MODEL_REGISTRY_PATH
+        else registry_path
+    )
+    exp_mgr = ExperimentManager(experiments_dir=eff_exp_dir)
+    registry = ModelRegistry(registry_path=eff_reg_path, models_dir=models_dir)
     test_results: Dict[str, Dict[str, Any]] = {}
     pr_curves: Dict[str, np.ndarray] = {}
 
@@ -276,6 +466,8 @@ def evaluate_models_on_test(
         if not (mdir / "inference_config.json").exists():
             raise FileNotFoundError(f"Trained model '{name}' not found at {mdir}.")
 
+        cfg_json = read_json(mdir / "inference_config.json")
+        meta = cfg_json.get("metadata") or {}
         model = _load_model_from_dir(mdir, device=device)
         threshold = float(threshold_override if threshold_override is not None else model.threshold)
         if isinstance(model, TransformerBugClassifier):
@@ -310,15 +502,24 @@ def evaluate_models_on_test(
         )
         pr_curves[name] = probs
 
-        val_info = (val_comp.get("models") or {}).get(name, {})
+        val_metrics = meta.get("validation_metrics") or (
+            (val_comp.get("models") or {}).get(name, {}).get("validation_metrics")
+        )
         test_results[name] = {
-            "validation_metrics": val_info.get("validation_metrics"),
+            "dataset_version": dataset_version,
+            "validation_metrics": val_metrics,
             "test_metrics": metrics,
             "breakdown_by_sample_type": by_type,
             "breakdown_by_source": by_source,
         }
+
+        if meta.get("experiment_id"):
+            exp_mgr.update_test_evaluation(meta["experiment_id"], metrics, dataset_version)
+        registry.update_test_evaluation(name, metrics, dataset_version)
+
         logger.info(
-            f"[TEST:{name}] th={threshold:.4f} | Prec_Bug={metrics['precision_bugged']:.4f} | "
+            f"[TEST:{name}@{dataset_version}] th={threshold:.4f} | "
+            f"Prec_Bug={metrics['precision_bugged']:.4f} | "
             f"Rec_Bug={metrics['recall_bugged']:.4f} | F1_Bug={metrics['f1_bugged']:.4f} | "
             f"Macro_F1={metrics['macro_f1']:.4f} | Target>=0.80: {metrics['precision_target_achieved']}"
         )
@@ -327,7 +528,13 @@ def evaluate_models_on_test(
 
     best_name = val_comp.get("best_model")
     if not best_name or best_name not in test_results:
-        best_name = next(iter(test_results.keys()))
+        best_name = max(
+            test_results.keys(),
+            key=lambda k: (
+                (test_results[k].get("validation_metrics") or {}).get("precision_bugged", 0.0),
+                (test_results[k].get("validation_metrics") or {}).get("recall_bugged", 0.0),
+            ),
+        )
 
     plot_pr_curve(y_test, pr_curves, reports_dir / "pr_curve_comparison.png", target_precision=target_precision)
     plot_roc_curve(y_test, pr_curves, reports_dir / "roc_curve_comparison.png")
@@ -341,6 +548,7 @@ def evaluate_models_on_test(
 
     return {
         "best_model": best_name,
+        "dataset_version": dataset_version,
         "test_results": test_results,
         "report_paths": {k: str(v) for k, v in report_paths.items()},
     }

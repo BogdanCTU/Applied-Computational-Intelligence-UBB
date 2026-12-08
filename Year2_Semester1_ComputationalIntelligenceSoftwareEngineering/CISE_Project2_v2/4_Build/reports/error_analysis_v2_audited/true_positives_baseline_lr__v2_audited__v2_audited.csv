@@ -1,0 +1,240 @@
+sample_id,outcome,source,repository,commit_id,file_path,sample_type,bug_category,label_confidence,char_length,syntax_valid,actual_label,predicted_label,bugged_probability,confidence,threshold,license,code
+inferredbugs::infersharp::1::method::bugged,TP,inferredbugs,infersharp,11c8a34076e64f92bc7e1493be1febc0996d02d7,Cilsil.Test/TestRunManager.cs,Method,RESOURCE_LEAK,high,746,True,1,1,0.810899,0.810899,0.593099,MIT,"        private int RunCommand(string command, string arg, out string stdout, out string stderr)
+        {
+            var process = new Process();
+            var pInfo = new ProcessStartInfo
+            {
+                WindowStyle = ProcessWindowStyle.Hidden,
+                FileName = command,
+                Arguments = arg,
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true
+            };
+            process.StartInfo = pInfo;
+            process.Start();
+
+            stdout = process.StandardOutput.ReadToEnd();
+            stderr = process.StandardError.ReadToEnd();
+
+            process.WaitForExit();
+
+            return process.ExitCode;
+        }"
+cvefixes::CVE-2021-32054::9c79320059::snippet::bugged,TP,cvefixes,FirelyTeam/spark,9c79320059f92d8aa4fbd6cc4fa8f9d5d6ba9941,"src/Spark.Engine/Core/HttpHeaderName.cs, src/Spark.Engine/Extensions/HttpRequestFhirExtensions.cs, src/Spark.Engine/Formatters/NetCore/BinaryOutputFormatter.cs",Method,SECURITY_CWE-706,high,803,True,1,1,0.757427,0.757427,0.593099,Apache-2.0 (derived from CVEfixes CC-BY-4.0),"                response.Headers.Add(""ETag"", ETag.Create(fhirResponse.Key.VersionId)?.ToString());
+                response.Headers.Add(""Location"", location.OriginalString);
+                    response.Headers.Add(""Content-Location"", location.OriginalString);
+                        response.Headers.Add(""Last-Modified"", fhirResponse.Resource.Meta.LastUpdated.Value.ToString(""R""));
+                    if (context.Request.Headers.ContainsKey(""Accept"")) context.Request.Headers.Remove(""Accept"");
+                        context.Request.Headers.Add(""Accept"", new StringValues(ContentType.JSON_CONTENT_HEADER));
+                        context.Request.Headers.Add(""Accept"", new StringValues(ContentType.XML_CONTENT_HEADER));
+                    context.Request.Headers.Add(""X-Content-Type"", contentType);"
+inferredbugs::exceltk::1::method::bugged,TP,inferredbugs,exceltk,ed070f91218b2e9d68f4ea921cfa0046eac809f4,src/Exceltk/Clipborad/ClipboradMonitor.cs,Method,RESOURCE_LEAK,high,2471,True,1,1,0.756339,0.756339,0.593099,MIT,"        private void InitializeComponent() {
+            richTextBox1 = new System.Windows.Forms.RichTextBox();
+            radioButtonMdHead = new RadioButton();
+            var tableLayout = new TableLayoutPanel();
+            var panenl = new Panel();
+
+            var w = 292;
+            var h = 273;
+            var t = 20;
+
+            SuspendLayout();
+
+            tableLayout.Dock = DockStyle.Fill;
+            tableLayout.RowCount = 2;
+            tableLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 20F));
+            tableLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            tableLayout.Location = new System.Drawing.Point(w, h);
+            tableLayout.Name = ""main"";
+            tableLayout.BackColor = System.Drawing.Color.White;
+            tableLayout.CellBorderStyle = TableLayoutPanelCellBorderStyle.None;
+            tableLayout.Margin = new Padding(0, 0, 0, 0);
+
+            panenl.Dock = DockStyle.Fill;
+            panenl.BorderStyle = BorderStyle.None;
+            tableLayout.Controls.Add(panenl);
+
+            // markdown options
+            radioButtonMdHead.Location = new System.Drawing.Point(0, 0);
+            radioButtonMdHead.Size = new System.Drawing.Size(30,t);
+            radioButtonMdHead.Dock = DockStyle.None;
+            radioButtonMdHead.Anchor = AnchorStyles.Left|AnchorStyles.Top;
+            radioButtonMdHead.BackColor = System.Drawing.Color.LightYellow;
+            radioButtonMdHead.Text = ""th"";
+            panenl.Controls.Add(radioButtonMdHead);
+
+            // richTextBox1
+            richTextBox1.BorderStyle = BorderStyle.None;
+            richTextBox1.Dock = DockStyle.Fill;
+            richTextBox1.Location = new System.Drawing.Point(0, t);
+            richTextBox1.Name = ""markdownviewer"";
+            richTextBox1.ReadOnly = true;
+            richTextBox1.Size = new System.Drawing.Size(w, h-t);
+            richTextBox1.TabIndex = 0;
+            richTextBox1.Text = """";
+            richTextBox1.WordWrap = false;
+            richTextBox1.BackColor = System.Drawing.Color.LightYellow;
+            tableLayout.Controls.Add(richTextBox1);
+
+            // Form
+            AutoScaleBaseSize = new System.Drawing.Size(5, 13);
+            ClientSize = new System.Drawing.Size(w, h);
+            Controls.Add(tableLayout);
+            Name = ""exceltk"";
+            Text = ""exceltk - github.com/fanfeilong"";
+            Icon = new Icon(""table.ico"");
+
+            ResumeLayout(false);
+
+        }"
+inferredbugs::Procurement::4::method::bugged,TP,inferredbugs,Procurement,c752b554149c605a8944e15a32b6fce7cc515f2f,POEApi.Transport/HttpTransport.cs,Method,RESOURCE_LEAK,high,224,True,1,1,0.734179,0.734179,0.593099,MIT,"        public Stream GetImage(string url)
+        {
+            WebClient client = new WebClient();
+            client.Proxy = processProxySettings();
+            return new MemoryStream(client.DownloadData(url));
+        }"
+inferredbugs::InstaSharper::1::method::bugged,TP,inferredbugs,InstaSharper,dfc365d8cbdb6e0bc4bb5e9a38895a52159674e6,InstaSharper.Tests/Utils/TestHelpers.cs,Method,RESOURCE_LEAK,high,500,True,1,1,0.715702,0.715702,0.593099,MIT,"        public static IInstaApi GetDefaultInstaApiInstance(UserSessionData user)
+        {
+            var device = AndroidDeviceGenerator.GetByName(AndroidDevices.SAMSUNG_NOTE3);
+            var requestMessage = ApiRequestMessage.FromDevice(device);
+            var apiInstance = new InstaApiBuilder()
+                .SetUser(user)
+                .UseLogger(new TestLogger())
+                .SetApiRequestMessage(requestMessage)
+                .Build();
+            return apiInstance;
+        }"
+inferredbugs::NPoco::1::method::bugged,TP,inferredbugs,NPoco,fdcb0a90325a63eef14186870fb1f2ef26dec5e7,src/NPoco.Tests/SnapshotterTests.cs,Method,RESOURCE_LEAK,high,337,True,1,1,0.709102,0.709102,0.593099,MIT,"        [TestFixtureSetUp]
+        public void Setup()
+        {
+            var dbfactory = new DatabaseFactory();
+            dbfactory
+                .UsingDatabase(new Database(""""))
+                .WithFluentConfig(FluentMappingConfiguration.Configure(new MyMappings()));
+
+            _database = dbfactory.GetDatabase();
+        }"
+inferredbugs::OSS.Core::4::method::bugged,TP,inferredbugs,OSS.Core,07f2f560e72e018bfe3b22eb5a8e4618468afad6,Framework/NetCli/OSS.Core.NetCli/Helper/FileHelper.cs,Method,RESOURCE_LEAK,high,989,True,1,1,0.673736,0.673736,0.593099,MIT,"    public static string LoadTemplateContent(SolutionStructure ss, string templateRelativePath)
+    {
+        var templatePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, ""Templates"", templateRelativePath);
+        string content;
+
+        using var file = new StreamReader(new FileStream(templatePath, FileMode.Open, FileAccess.Read));
+        {
+            content = file.ReadToEnd();
+        }
+
+        return content.Replace(""{module_name}"", ss.module_name)
+            .Replace(""{solution_name}"", ss.solution_name)
+            .Replace(""{domain_project_name}"", ss.domain_project.name)
+            .Replace(""{domain_opened_project_name}"", ss.domain_opened_project.name)
+            .Replace(""{service_project_name}"", ss.service_project.name)
+            .Replace(""{service_opened_project_name}"", ss.service_opened_project.name)
+            .Replace(""{repository_project_name}"", ss.rep_project.name)
+            .Replace(""{webapi_project_name}"", ss.webapi_project.name);
+    }"
+inferredbugs::csharp-driver::1::method::bugged,TP,inferredbugs,csharp-driver,78833c2498fd5132d982528cf4f3c2affde77035,Cassandra.Data.Linq/CqlQuery.cs,Method,NULL_DEREFERENCE,high,254,True,1,1,0.670798,0.670798,0.593099,MIT,"        public override string ToString()
+        {
+            CqlQueryEvaluator eval = new CqlQueryEvaluator(table as ICqlTable);
+            eval.Evaluate(Expression);
+            var cqlQuery = eval.DeleteQuery;
+            return cqlQuery;
+        }"
+inferredbugs::docusign-esign-csharp-client::5::method::bugged,TP,inferredbugs,docusign-esign-csharp-client,05a8900638cd946f8d085ee2d31c077b94c5c6b2,sdk/src/DocuSign.eSign/Client/ApiClient.cs,Method,RESOURCE_LEAK,high,1147,True,1,1,0.661509,0.661509,0.593099,MIT,"        private static RSA CreateRSAKeyFromPem(string key)
+        {
+            TextReader reader = new StringReader(key);
+            PemReader pemReader = new PemReader(reader);
+
+            object result = pemReader.ReadObject();
+
+#if NETSTANDARD2_0
+           var provider = new RSACryptoServiceProvider();
+#else
+            var cspParameters = new CspParameters
+            {
+                Flags = CspProviderFlags.UseMachineKeyStore,
+            };
+
+            var provider = new RSACryptoServiceProvider(cspParameters);
+#endif
+
+            if (result is AsymmetricCipherKeyPair keyPair)
+            {
+                var rsaParams = DotNetUtilities.ToRSAParameters((RsaPrivateCrtKeyParameters)keyPair.Private);
+                provider.ImportParameters(rsaParams);
+                return provider;
+            }
+            else if (result is RsaKeyParameters keyParameters)
+            {
+                var rsaParams = DotNetUtilities.ToRSAParameters(keyParameters);
+                provider.ImportParameters(rsaParams);
+                return provider;
+            }
+
+            throw new Exception(""Unexpected PEM type"");
+        }"
+cvefixes::CVE-2021-4248::cf7105aa2a::snippet::bugged,TP,cvefixes,kapetan/dns,cf7105aa2aae90d6656088fe5a8ee1d5730773b6,DNS/Protocol/Request.cs,Method,SECURITY_CWE-330,high,120,True,1,1,0.634535,0.634535,0.593099,Apache-2.0 (derived from CVEfixes CC-BY-4.0),"        private static readonly Random RANDOM = new Random();
+            this.header.Id = RANDOM.Next(UInt16.MaxValue);"
+inferredbugs::sharp-abp::1::method::bugged,TP,inferredbugs,sharp-abp,b9915b1ed6fbf5e68d8bbb1c304f16cd56e050b6,framework/src/SharpAbp.Abp.Micro.Discovery.Consul/SharpAbp/Abp/Micro/Discovery/Consul/ConsulServiceDiscoveryProvider.cs,Method,RESOURCE_LEAK,high,261,True,1,1,0.617837,0.617837,0.593099,MIT,"        public Task<List<MicroService>> GetAsync(string service, string tag = """", CancellationToken cancellationToken = default)
+        {
+
+            IConsulClient client = new ConsulClient();
+
+            throw new System.NotImplementedException();
+        }"
+cvefixes::CVE-2024-29035::6b8067815c::snippet::bugged,TP,cvefixes,umbraco/Umbraco-CMS,6b8067815c02ae43161966a8075a3585e1bc4de0,"src/Umbraco.Core/EmbeddedResources/Lang/da.xml, src/Umbraco.Core/EmbeddedResources/Lang/en_us.xml, src/Umbraco.Web.BackOffice/Mapping/WebhookMapDefinition.cs",Method,SECURITY_NVD-CWE-NOINFO,high,245,True,1,1,0.604482,0.604482,0.593099,Apache-2.0 (derived from CVEfixes CC-BY-4.0),"using Umbraco.Cms.Core.Mapping;
+        target.ResponseBody = source.ResponseBody;
+        target.StatusCode = source.StatusCode;
+        target.ResponseHeaders = source.ResponseHeaders;
+        target.ExceptionOccured = source.ExceptionOccured;"
+inferredbugs::BriefFiniteElement.Net::1::method::bugged,TP,inferredbugs,BriefFiniteElement.Net,df828552370d0e53ef5098743ef8bb255fe70bfe,BriefFiniteElementNet.Tests/BarElementConcentratedLoadTests.cs,Method,UNINITIALIZED_VALUE,high,1164,True,1,1,0.60323,0.60323,0.593099,MIT,"        [Test]
+        public void LoadEquivalentNodalLoads_ConcentratedLod_eulerbernoullybeam_dirY_My_End()
+        {
+            var l = 4.0;
+            var w = 2.0;
+            var a = l;
+
+            var nodes = new Node[2];
+
+            nodes[0] = (new Node(0, 0, 0) { Label = ""n0"" });
+            nodes[1] = (new Node(l, 0, 0) { Label = ""n1"" });
+
+            var elm = new BarElement(nodes[0], nodes[1]) { Label = ""e0"" };
+
+            var u1 = new Loads.ConcentratedLoad(new Force(0, 0, 0, 0, w, 0), new IsoPoint(elm.LocalCoordsToIsoCoords(a)[0]), CoordinationSystem.Global);
+
+            var hlpr = new ElementHelpers.EulerBernoulliBeamHelper(ElementHelpers.BeamDirection.Y, elm);
+
+            var loads = hlpr.GetLocalEquivalentNodalLoads(elm, u1);
+
+            var d0 = Force.Zero;
+            var d1 = loads[1] - u1.Force;
+
+
+            Assert.IsTrue(Math.Abs(d0.Forces.Length) < 1e-5, ""invalid value"");
+            Assert.IsTrue(Math.Abs(d0.Moments.Length) < 1e-5, ""invalid value"");
+
+            Assert.IsTrue(Math.Abs(d1.Forces.Length) < 1e-5, ""invalid value"");
+            Assert.IsTrue(Math.Abs(d1.Moments.Length) < 1e-5, ""invalid value"");
+        }"
+inferredbugs::csharp-driver::14::method::bugged,TP,inferredbugs,csharp-driver,dd0e188446acffc28b1aa8976294b5ba6c004211,src/Cassandra.IntegrationTests/Linq/ContextUTTests.cs,Method,NULL_DEREFERENCE,high,939,True,1,1,0.599926,0.599926,0.593099,MIT,"        [TestMethod]
+        [WorksForMe]
+        public void TestCqlFromContext()
+        {
+            var context = new Context(null);
+            context.AddTable<TestTable>();
+            ContextTable<TestTable> table = context.GetTable<TestTable>(null);
+
+            table.AddNew(new TestTable {ck1 = 1, ck2 = 2, f1 = 3, pk = ""x""});
+            Assert.Equal(ContextLine(context, 1), @""INSERT INTO """"x_t""""(""""x_pk"""", """"x_ck1"""", """"x_ck2"""", """"x_f1"""") VALUES ('x', 1, 2, 3)"");
+
+            var e = new TestTable {ck1 = 3, ck2 = 4, f1 = 5, pk = ""y""};
+            table.Attach(e);
+
+            e.f1 = null;
+            Assert.Equal(ContextLine(context, 2), @""UPDATE """"x_t"""" SET """"x_f1"""" = NULL  WHERE """"x_pk"""" = 'y'  AND """"x_ck1"""" = 3  AND """"x_ck2"""" = 4 "");
+
+            e.f1 = 10;
+            Assert.Equal(ContextLine(context, 2), @""UPDATE """"x_t"""" SET """"x_f1"""" = 10  WHERE """"x_pk"""" = 'y'  AND """"x_ck1"""" = 3  AND """"x_ck2"""" = 4 "");
+        }"

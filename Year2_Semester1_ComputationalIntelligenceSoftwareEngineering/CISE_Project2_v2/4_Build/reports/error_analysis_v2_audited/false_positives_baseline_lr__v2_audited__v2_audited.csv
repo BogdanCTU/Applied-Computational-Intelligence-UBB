@@ -1,0 +1,257 @@
+sample_id,outcome,source,repository,commit_id,file_path,sample_type,bug_category,label_confidence,char_length,syntax_valid,actual_label,predicted_label,bugged_probability,confidence,threshold,license,code
+inferredbugs::Procurement::2::method::clean,FP,inferredbugs,Procurement,96bcc1b7e8257af1d0c19af68bb03e8c18768cc5,POEApi.Transport/HttpTransport.cs,Method,NONE,high,543,True,0,1,0.716839,0.716839,0.593099,MIT,"        private string getThreadHash(string url, string regex)
+        {
+            HttpWebRequest getHash = getHttpRequest(HttpMethod.GET, url);
+            HttpWebResponse hashResponse = (HttpWebResponse)getHash.GetResponse();
+
+            using (StreamReader reader = new StreamReader(hashResponse.GetResponseStream()))
+            {
+                string hashRepsonse = reader.ReadToEnd();
+                string hashValue = Regex.Match(hashRepsonse, regex).Groups[""hash""].Value;
+                return hashValue;
+            }
+        }"
+cvefixes::CVE-2021-32054::9c79320059::snippet::clean,FP,cvefixes,FirelyTeam/spark,9c79320059f92d8aa4fbd6cc4fa8f9d5d6ba9941,"src/Spark.Engine/Core/HttpHeaderName.cs, src/Spark.Engine/Extensions/HttpRequestFhirExtensions.cs, src/Spark.Engine/Formatters/NetCore/BinaryOutputFormatter.cs",Method,NONE,medium,1782,True,0,1,0.709166,0.709166,0.593099,Apache-2.0 (derived from CVEfixes CC-BY-4.0),"namespace Spark.Engine.Core
+{
+    internal static class HttpHeaderName
+    {
+        public const string ACCEPT = ""Accept"";
+        public const string CONTENT_DISPOSITION = ""Content-Disposition"";
+        public const string CONTENT_LOCATION = ""Content-Location"";
+        public const string CONTENT_TYPE = ""Content-Type"";
+        public const string ETAG = ""ETag"";
+        public const string LOCATION = ""Location"";
+        public const string LAST_MODIFIED = ""Last-Modified"";
+
+        public const string X_CONTENT_TYPE = ""X-Content-Type"";
+    }
+}
+                response.Headers.Add(HttpHeaderName.ETAG, ETag.Create(fhirResponse.Key.VersionId)?.ToString());
+                response.Headers.Add(HttpHeaderName.LOCATION, location.OriginalString);
+                    response.Headers.Add(HttpHeaderName.CONTENT_LOCATION, location.OriginalString);
+                        response.Headers.Add(HttpHeaderName.LAST_MODIFIED, fhirResponse.Resource.Meta.LastUpdated.Value.ToString(""R""));
+                    if(fhirResponse.Resource is Binary)
+                    {
+                        response.Content.Headers.Add(HttpHeaderName.CONTENT_DISPOSITION, ""attachment"");
+                    }
+                context.HttpContext.Response.Headers.Add(HttpHeaderName.CONTENT_DISPOSITION, ""attachment"");
+                    if (context.Request.Headers.ContainsKey(HttpHeaderName.ACCEPT)) context.Request.Headers.Remove(HttpHeaderName.ACCEPT);
+                        context.Request.Headers.Add(HttpHeaderName.ACCEPT, new StringValues(ContentType.JSON_CONTENT_HEADER));
+                        context.Request.Headers.Add(HttpHeaderName.ACCEPT, new StringValues(ContentType.XML_CONTENT_HEADER));
+                    context.Request.Headers.Add(HttpHeaderName.X_CONTENT_TYPE, contentType);"
+inferredbugs::infersharp::1::method::clean,FP,inferredbugs,infersharp,11c8a34076e64f92bc7e1493be1febc0996d02d7,Cilsil.Test/TestRunManager.cs,Method,NONE,high,899,True,0,1,0.671742,0.671742,0.593099,MIT,"        private int RunCommand(string command, string arg, out string stdout, out string stderr)
+        {
+            int exitCode;
+            using (var process = new Process())
+            {
+                var pInfo = new ProcessStartInfo
+                {
+                    WindowStyle = ProcessWindowStyle.Hidden,
+                    FileName = command,
+                    Arguments = arg,
+                    UseShellExecute = false,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true
+                };
+                process.StartInfo = pInfo;
+                process.Start();
+
+                stdout = process.StandardOutput.ReadToEnd();
+                stderr = process.StandardError.ReadToEnd();
+
+                process.WaitForExit();
+                exitCode = process.ExitCode;
+            }
+            return exitCode;
+        }"
+inferredbugs::exceltk::1::method::clean,FP,inferredbugs,exceltk,ed070f91218b2e9d68f4ea921cfa0046eac809f4,src/Exceltk/Clipborad/ClipboradMonitor.cs,Method,NONE,high,2969,True,0,1,0.670431,0.670431,0.593099,MIT,"        private void InitializeComponent() {
+            richTextBox1 = new System.Windows.Forms.RichTextBox();
+            radioButtonMdHead = new RadioButton();
+            var tableLayout = new TableLayoutPanel();
+            var panenl = new Panel();
+
+            var w = 292;
+            var h = 273;
+            var t = 20;
+
+            SuspendLayout();
+
+            tableLayout.Dock = DockStyle.Fill;
+            tableLayout.RowCount = 2;
+            tableLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 20F));
+            tableLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            tableLayout.Location = new System.Drawing.Point(w, h);
+            tableLayout.Name = ""main"";
+            tableLayout.BackColor = System.Drawing.Color.White;
+            tableLayout.CellBorderStyle = TableLayoutPanelCellBorderStyle.None;
+            tableLayout.Margin = new Padding(0, 0, 0, 0);
+
+            panenl.Dock = DockStyle.Fill;
+            panenl.BorderStyle = BorderStyle.None;
+            tableLayout.Controls.Add(panenl);
+
+            // markdown options
+            radioButtonMdHead.Location = new System.Drawing.Point(0, 0);
+            radioButtonMdHead.Size = new System.Drawing.Size(30,t);
+            radioButtonMdHead.Dock = DockStyle.None;
+            radioButtonMdHead.Anchor = AnchorStyles.Left|AnchorStyles.Top;
+            radioButtonMdHead.BackColor = System.Drawing.Color.LightYellow;
+            radioButtonMdHead.Text = ""th"";
+            radioButtonMdHead.CheckedChanged += (s, e) => {
+                isChecked = radioButtonMdHead.Checked;
+            };
+            radioButtonMdHead.Click += (s, e) => {
+                if (radioButtonMdHead.Checked && !isChecked) {
+                    radioButtonMdHead.Checked = false;
+                } else {
+                    radioButtonMdHead.Checked = true;
+                    isChecked = false;
+                }
+            };
+            panenl.Controls.Add(radioButtonMdHead);
+
+            // richTextBox1
+            richTextBox1.BorderStyle = BorderStyle.None;
+            richTextBox1.Dock = DockStyle.Fill;
+            richTextBox1.Location = new System.Drawing.Point(0, t);
+            richTextBox1.Name = ""markdownviewer"";
+            richTextBox1.ReadOnly = true;
+            richTextBox1.Size = new System.Drawing.Size(w, h-t);
+            richTextBox1.TabIndex = 0;
+            richTextBox1.Text = """";
+            richTextBox1.WordWrap = false;
+            richTextBox1.BackColor = System.Drawing.Color.LightYellow;
+            tableLayout.Controls.Add(richTextBox1);
+
+            // Form
+            AutoScaleBaseSize = new System.Drawing.Size(5, 13);
+            ClientSize = new System.Drawing.Size(w, h);
+            Controls.Add(tableLayout);
+            Name = ""exceltk"";
+            Text = ""exceltk - github.com/fanfeilong"";
+
+            Icon = Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location);
+
+            ResumeLayout(false);
+
+        }"
+inferredbugs::NPoco::1::method::clean,FP,inferredbugs,NPoco,fdcb0a90325a63eef14186870fb1f2ef26dec5e7,src/NPoco.Tests/SnapshotterTests.cs,Method,NONE,high,369,True,0,1,0.645673,0.645673,0.593099,MIT,"        [TestFixtureSetUp]
+        public void Setup()
+        {
+            var dbfactory = new DatabaseFactory();
+            dbfactory
+                .Config()
+                .UsingDatabase(() => new Database(""""))
+                .WithFluentConfig(FluentMappingConfiguration.Configure(new MyMappings()));
+
+            _database = dbfactory.GetDatabase();
+        }"
+inferredbugs::InstaSharper::1::method::clean,FP,inferredbugs,InstaSharper,dfc365d8cbdb6e0bc4bb5e9a38895a52159674e6,InstaSharper.Tests/Utils/TestHelpers.cs,Method,NONE,high,513,True,0,1,0.627479,0.627479,0.593099,MIT,"        public static IInstaApi GetDefaultInstaApiInstance(UserSessionData user)
+        {
+            var device = AndroidDeviceGenerator.GetByName(AndroidDevices.SAMSUNG_NOTE3);
+            var requestMessage = ApiRequestMessage.FromDevice(device);
+            var apiInstance = new InstaApiBuilder()
+                .SetUser(user)
+                .SetApiRequestMessage(requestMessage)
+                .SetRequestDelay(TimeSpan.FromSeconds(1))
+                .Build();
+            return apiInstance;
+        }"
+inferredbugs::docusign-esign-csharp-client::5::method::clean,FP,inferredbugs,docusign-esign-csharp-client,05a8900638cd946f8d085ee2d31c077b94c5c6b2,sdk/src/DocuSign.eSign/Client/ApiClient.cs,Method,NONE,high,885,True,0,1,0.624146,0.624146,0.593099,MIT,"        private static RSA CreateRSAKeyFromPem(string key)
+        {
+            TextReader reader = new StringReader(key);
+            PemReader pemReader = new PemReader(reader);
+
+            object result = pemReader.ReadObject();
+
+            var provider = RSA.Create();
+
+            if (result is AsymmetricCipherKeyPair keyPair)
+            {
+                var rsaParams = DotNetUtilities.ToRSAParameters((RsaPrivateCrtKeyParameters)keyPair.Private);
+                provider.ImportParameters(rsaParams);
+                return provider;
+            }
+            else if (result is RsaKeyParameters keyParameters)
+            {
+                var rsaParams = DotNetUtilities.ToRSAParameters(keyParameters);
+                provider.ImportParameters(rsaParams);
+                return provider;
+            }
+
+            throw new Exception(""Unexpected PEM type"");
+        }"
+inferredbugs::net-ipfs-http-client::2::method::clean,FP,inferredbugs,net-ipfs-http-client,c8797293a06d8b75adcbf1c540967d1a65b07b84,src/Bootstrap.cs,Method,NONE,high,243,True,0,1,0.615011,0.615011,0.593099,MIT,"        public IEnumerable<MultiAddress> BootstrapPeers()
+        {
+            var result = Api().DownloadString(BuildCommand(""bootstrap/list""));
+            return JsonConvert.DeserializeObject<BootstrapListResponse>(result).Peers;
+        }"
+inferredbugs::OSS.Core::4::method::clean,FP,inferredbugs,OSS.Core,07f2f560e72e018bfe3b22eb5a8e4618468afad6,Framework/NetCli/OSS.Core.NetCli/Helper/FileHelper.cs,Method,NONE,high,845,True,0,1,0.612736,0.612736,0.593099,MIT,"    public static string LoadTemplateContent(SolutionStructure ss, string templateRelativePath)
+    {
+        var templatePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, ""Templates"", templateRelativePath);
+        var content = LoadFile(templatePath);
+
+        return content.Replace(""{module_name}"", ss.module_name)
+            .Replace(""{solution_name}"", ss.solution_name)
+            .Replace(""{domain_project_name}"", ss.domain_project.name)
+            .Replace(""{domain_opened_project_name}"", ss.domain_opened_project.name)
+            .Replace(""{service_project_name}"", ss.service_project.name)
+            .Replace(""{service_opened_project_name}"", ss.service_opened_project.name)
+            .Replace(""{repository_project_name}"", ss.rep_project.name)
+            .Replace(""{webapi_project_name}"", ss.webapi_project.name);
+    }"
+inferredbugs::SmartSql::1::method::clean,FP,inferredbugs,SmartSql,c93b6ee495b4188e60486a475929a4e526b9f9f0,src/SmartSql.Test.Unit/Bulk/MySqlConnectorTest.cs,Method,NONE,high,1105,True,0,1,0.605014,0.605014,0.593099,MIT,"        [EnvironmentFact(include:""MY_SQL"")]
+        public void Insert()
+        {
+            var dbSessionFactory = new SmartSqlBuilder()
+                .UseDataSource(DbProvider.MYSQL_CONNECTOR, ""Data Source=localhost;database=SmartSqlTestDB;uid=root;pwd=root"")
+                .UseAlias(""MySqlConnectorTest"")
+                .Build().GetDbSessionFactory();
+
+            var list = new List<User>
+            {
+                new() { Id = 1, UserName = ""jack"" , IsDelete = true},
+                new() { Id = 2, UserName = ""lily"", IsDelete = false}
+            };
+            using var dbSession = dbSessionFactory.Open();
+            var data = list.ToDataTable();
+            data.TableName = ""t_user"";
+            var bulkInsert = new BulkInsert(dbSession)
+            {
+                SecureFilePriv = ""C:/ProgramData/MySQL/MySQL Server 8.0/Uploads"",
+                Table = data
+            };
+
+            bulkInsert.Expressions.Add(""user_name = upper(user_name)"");
+            bulkInsert.Expressions.Add(""is_delete = convert(is_delete, unsigned )"");
+            bulkInsert.Insert();
+        }"
+cvefixes::CVE-2024-29035::6b8067815c::snippet::clean,FP,cvefixes,umbraco/Umbraco-CMS,6b8067815c02ae43161966a8075a3585e1bc4de0,"src/Umbraco.Core/EmbeddedResources/Lang/da.xml, src/Umbraco.Core/EmbeddedResources/Lang/en_us.xml, src/Umbraco.Web.BackOffice/Mapping/WebhookMapDefinition.cs",Method,NONE,medium,1367,False,0,1,0.604375,0.604375,0.593099,Apache-2.0 (derived from CVEfixes CC-BY-4.0),"    <key alias=""toggleDebug"">Skift til debug mode for mere information.</key>
+    <key alias=""statusNotOk"">Ikke OK status kode.</key>
+    <key alias=""toggleDebug"">Toggle debug mode for more information.</key>
+    <key alias=""statusNotOk"">Not OK status code</key>
+﻿using Umbraco.Cms.Core.Hosting;
+using Umbraco.Cms.Core.Mapping;
+using Umbraco.Cms.Core.Services;
+    private readonly IHostingEnvironment _hostingEnvironment;
+    private readonly ILocalizedTextService _localizedTextService;
+
+    public WebhookMapDefinition(IHostingEnvironment hostingEnvironment, ILocalizedTextService localizedTextService)
+    {
+        _hostingEnvironment = hostingEnvironment;
+        _localizedTextService = localizedTextService;
+    }
+
+
+        if (_hostingEnvironment.IsDebugMode)
+        {
+            target.ExceptionOccured = source.ExceptionOccured;
+            target.ResponseBody = source.ResponseBody;
+            target.ResponseHeaders = source.ResponseHeaders;
+            target.StatusCode = source.StatusCode;
+        }
+        else
+        {
+            target.ResponseBody = _localizedTextService.Localize(""webhooks"", ""toggleDebug"", Thread.CurrentThread.CurrentUICulture);
+            target.StatusCode = source.StatusCode is ""OK (200)"" ? source.StatusCode : _localizedTextService.Localize(""webhooks"", ""statusNotOk"", Thread.CurrentThread.CurrentUICulture);
+        }"

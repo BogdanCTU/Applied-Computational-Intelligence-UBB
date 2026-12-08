@@ -1,0 +1,87 @@
+{
+  "experiment_id": "exp_20261208_144046_hybrid_lr_v1_original_3dce1a",
+  "timestamp": "2026-12-08T14:40:46.747813+00:00",
+  "model_name": "hybrid_lr",
+  "model_version": "v2_ast",
+  "model_type": "improved_ml",
+  "architecture": "hybrid_lr",
+  "dataset_version": "v1_original",
+  "training_config": {
+    "seed": 42,
+    "variant": "hybrid_lr",
+    "ensemble_weights": {}
+  },
+  "seed": 42,
+  "device": "cpu",
+  "training_duration_seconds": 8.034,
+  "validation_metrics": {
+    "threshold": 0.690283,
+    "precision_target": 0.8,
+    "precision_target_achieved": false,
+    "accuracy": 0.5147,
+    "precision_bugged": 0.6833,
+    "recall_bugged": 0.1068,
+    "f1_bugged": 0.1847,
+    "precision_clean": 0.5,
+    "recall_clean": 0.9475,
+    "f1_clean": 0.6546,
+    "macro_f1": 0.4196,
+    "weighted_f1": 0.4127,
+    "roc_auc": 0.5853,
+    "pr_auc": 0.5892,
+    "confusion_matrix": [
+      [
+        343,
+        19
+      ],
+      [
+        343,
+        41
+      ]
+    ],
+    "tn": 343,
+    "fp": 19,
+    "fn": 343,
+    "tp": 41,
+    "num_samples": 746,
+    "num_predicted_bugged": 60,
+    "num_actual_bugged": 384
+  },
+  "selected_threshold": 0.690283,
+  "artifact_path": "4_Build/models/hybrid_lr__v1_original__v2_ast",
+  "test_evaluation_status": "evaluated_on_v1_original",
+  "test_metrics": {
+    "threshold": 0.690283,
+    "precision_target": 0.8,
+    "precision_target_achieved": false,
+    "accuracy": 0.5195,
+    "precision_bugged": 0.6133,
+    "recall_bugged": 0.1227,
+    "f1_bugged": 0.2044,
+    "precision_clean": 0.509,
+    "recall_clean": 0.9216,
+    "f1_clean": 0.6558,
+    "macro_f1": 0.4301,
+    "weighted_f1": 0.4286,
+    "roc_auc": 0.605,
+    "pr_auc": 0.589,
+    "confusion_matrix": [
+      [
+        341,
+        29
+      ],
+      [
+        329,
+        46
+      ]
+    ],
+    "tn": 341,
+    "fp": 29,
+    "fn": 329,
+    "tp": 46,
+    "num_samples": 745,
+    "num_predicted_bugged": 75,
+    "num_actual_bugged": 375
+  },
+  "test_evaluated_at": "2026-12-08T14:52:00.287634+00:00"
+}

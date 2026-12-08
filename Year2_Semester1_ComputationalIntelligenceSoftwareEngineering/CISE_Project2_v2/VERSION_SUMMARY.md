@@ -1,10 +1,12 @@
 # VERSION_SUMMARY.md
 
 ## 1. Project Purpose
-Locally executable supervised binary classifier for C# source code (`Clean` = `0`, `Bugged` = `1`) supporting both individual C# methods and complete C# classes, built for the course "Computational Intelligence in Software Engineering" with a primary target of >= 80% `Bugged`-class precision on an independent held-out test set.
+Locally executable supervised binary classifier for C# source code (`Clean` = `0`, `Bugged` = `1`) supporting both individual C# methods and complete C# classes, built for the course "Computational Intelligence in Software Engineering" with a primary target of >= 80% `Bugged`-class precision on an independent held-out test set, accompanied by a minimalist cross-platform (Windows & macOS) local demonstration interface.
 
 ## 2. Current Implementation Status
-**Complete and verified end-to-end.** Dataset collectors, `tree-sitter-c-sharp` preprocessing, deduplication & conflict removal, leakage-free repository-grouped splitting, TF-IDF baselines, CodeBERT & UniXcoder-Nine fine-tuning, validation-only threshold selection, held-out test evaluation, local inference API, CLI, Streamlit GUI, unit tests, integration tests, and documentation are all implemented and executed.
+**Phase 1 and Phase 2 complete and verified.**
+- Phase 1 pipeline (`v1_original`, `4,967` samples, TF-IDF baselines, `codebert`, `unixcoder`) is preserved untouched.
+- Phase 2 additions complete and executed: dataset quality audit + versioned `v2_audited` dataset (`1,394` verified paired samples), model error analysis (diagnosing and fixing transformer probability collapse), 45 Tree-Sitter C# AST & scope-aware structural features (`ast_features.py`), 4 improved ML models (`ast_hgb`, `ast_rf`, `hybrid_lr`, `hybrid_ensemble`), differential-LR + class-weighted transformers, `min_recall >= 0.10` threshold guard, immutable `ExperimentManager`, portable `ModelRegistry` (`16` registered models), verified local `Demo Mode` (`7` curated C# samples), minimalist 5-view cross-platform Streamlit GUI, `32` automated tests (`29` unit + `3` integration), and full documentation.
 
 ## 3. Technology Stack
 - **Python**: `3.13.16` in project-local `.venv` (`.venv/lib/python3.13/site-packages/cise_project_source.pth` points to `1_Source/`)
@@ -14,67 +16,67 @@ Locally executable supervised binary classifier for C# source code (`Clean` = `0
 - **Testing**: `pytest==9.2.0`
 
 ## 4. Directory Structure
-- `1_Source/application/`: `config.py`, `inference.py`, `app.py`, `cli.py`
-- `1_Source/dataset/`: `schema.py`, `dataset_builder.py`, `collectors/` (`base.py`, `inferredbugs_collector.py`, `cvefixes_collector.py`, `github_collector.py`, `existing_datasets_collector.py`), `preprocessors/` (`csharp_parser.py`, `cleaner.py`), `validators/` (`deduplicator.py`, `quality_validator.py`, `splitter.py`)
-- `1_Source/models/`: `baseline.py`, `codebert_classifier.py`, `evaluator.py`, `trainer.py`
+- `1_Source/application/`: `config.py`, `inference.py`, `cli.py`, `app.py`, `ui_state.py`, `demo_samples.py`, `components/metrics_view.py`, `views/` (`classify.py`, `train.py`, `evaluate.py`, `dataset.py`, `models.py`)
+- `1_Source/dataset/`: `schema.py`, `dataset_builder.py`, `collectors/` (`base.py`, `inferredbugs_collector.py`, `cvefixes_collector.py`, `github_collector.py`, `existing_datasets_collector.py`), `preprocessors/` (`csharp_parser.py`, `cleaner.py`, `ast_features.py`), `validators/` (`deduplicator.py`, `quality_validator.py`, `splitter.py`, `auditor.py`)
+- `1_Source/models/`: `baseline.py`, `improved_models.py`, `codebert_classifier.py`, `evaluator.py`, `trainer.py`, `error_analyzer.py`, `experiment_manager.py`
 - `1_Source/utilities/`: `logging_utils.py`, `io_utils.py`, `seed_utils.py`
-- `1_Source/tests/`: `conftest.py`, `test_dataset.py`, `test_models.py`, `test_inference.py`, `test_evaluation.py`, `test_cli.py`, `test_integration.py`
-- `2_Dataset/`: `raw/`, `processed/unified_dataset.{parquet,csv}`, `splits/{train,val,test}.{parquet,csv}`, `dataset_metadata.json`
-- `3_Temporal/`: `logs/pipeline.log`, `temporary/`
-- `4_Build/`: `models/{baseline_lr,baseline_svm,codebert,unixcoder,best_model}`, `reports/`, `predictions/`
-- `5_Documentation/`: `dataset_documentation.md`, `model_documentation.md`, `evaluation_documentation.md`
+- `1_Source/tests/`: `conftest.py`, `test_dataset.py`, `test_models.py`, `test_improved_models.py`, `test_audit_and_errors.py`, `test_experiments_and_registry.py`, `test_inference.py`, `test_evaluation.py`, `test_cli.py`, `test_gui.py`, `test_integration.py`
+- `2_Dataset/`: `raw/`, `processed/`, `splits/` (`v1_original`), `versions/v2_audited/`, `demo_samples.json`, `dataset_metadata.json`
+- `3_Temporal/`: `logs/`, `temporary/`
+- `4_Build/`: `models/` (`16` preserved model directories + `model_registry.json` + `best_model/`), `experiments/`, `reports/` (`dataset_audit/`, `error_analysis/`, `error_analysis_v1_v2_ast/`, `error_analysis_v2_audited/`, `v1_original_v2_ast/`, `v2_audited/`), `predictions/`
+- `5_Documentation/`: `dataset_documentation.md`, `model_documentation.md`, `evaluation_documentation.md`, `gui_documentation.md`
 
-## 5. Dataset Sources
-- **InferredBugs (`microsoft/InferredBugs`, MIT)**: `8,728` raw records -> `4,650` final samples (methods + enclosing classes; `154` cosmetic diffs skipped).
-- **CrossVul (`hitoshura25/crossvul`, Apache-2.0 / CC-BY-4.0)**: `340` raw records (`94` C# CVE file pairs, `is_security_focused=True`) -> `245` final samples.
-- **CVEfixes (`hitoshura25/cvefixes`, Apache-2.0 / CC-BY-4.0)**: `122` raw records (`102` C# rows out of `12,987` scanned, `is_security_focused=True`) -> `68` final samples.
-- **GitHub Public API (`github_collector.py`, MIT/Apache-2.0)**: `4` raw records (`2` filtered bug-fix commits out of `78` inspected) -> `4` final samples.
+## 5. Dataset Sources & Audit Summary
+- **Sources (`v1_original`, `9,194` raw -> `4,967` deduplicated samples, `690` repos)**: `InferredBugs` (`4,650`, MIT), `CrossVul` (`245`, Apache-2.0 / CC-BY-4.0), `CVEfixes` (`68`, Apache-2.0 / CC-BY-4.0), `GitHub` (`4`, MIT/Apache-2.0).
+- **Phase 2 Quality Audit (`4_Build/reports/dataset_audit/dataset_audit.md`)**:
+  - `1,366 / 2,063` (`66.2%`) complete pairs lacked verifiable local defect-fix cues (`RESOURCE_LEAK`: `29.09%` verified; `NULL_DEREFERENCE`: `33.33%` verified; security/GitHub pairs: `100%` verified).
+  - `841` unpaired singletons, `184` large rewrite pairs (`>60%` lines changed), `65` minor syntax-error samples (`error_ratio <= 0.15`), and `93.6%` `InferredBugs` skew.
+- **Versioned Audited Dataset (`v2_audited`, `2_Dataset/versions/v2_audited/`)**: `1,394` verified paired samples (`Clean=697`, `Bugged=697`; `Method=1,078`, `Class=316`; `351` repos; `581` pairs; `syntax_valid_rate=96.84%`).
 
-## 6. Dataset Construction Methodology
-1. Cleaned with `tree-sitter-c-sharp` (`min_chars=30`, `max_chars=3500`, `min_lines=2`, `max_lines=120`, `keep_minor_syntax_errors=True` up to `error_ratio<=0.15`, rejecting non-C#).
-2. Deduplicated across exact SHA-256 (`865` conflicts + `694` dups removed), AST-normalized SHA-256 (`23` conflicts + `19` dups removed), and 64-bit SimHash / 5-gram AST shingle LSH (`Jaccard >= 0.90`: `63` conflicts + `21` dups removed).
-3. Final dataset: **`4,967`** samples (`Clean=2,448`, `Bugged=2,519`; `Method=3,921`, `Class=1,046`; `690` repos).
-4. Repository-grouped Union-Find 70/15/15 split (`seed=42`): `train=3,476` (`499` repos), `val=746` (`110` repos), `test=745` (`81` repos). `leakage_checks_passed=True`, `repository_disjoint=True`, `cross_split_near_dups=0`.
+## 6. Dataset Construction & Splitting
+- Cleaned with `tree-sitter-c-sharp` (`min_chars=30`, `max_chars=3500`, `min_lines=2`, `max_lines=120`, `max_syntax_error_ratio=0.15`), deduplicated via exact SHA-256, AST-normalized SHA-256, and SimHash LSH (`Jaccard >= 0.90`).
+- Repository-grouped Union-Find `70/15/15` splits (`seed=42`, `leakage_checks_passed=True`, `repository_disjoint=True`, `cross_split_near_dups=0`):
+  - `v1_original`: `train=3,476` (`499` repos), `val=746` (`110` repos), `test=745` (`81` repos).
+  - `v2_audited`: `train=976` (`237` repos), `val=210` (`49` repos), `test=208` (`65` repos).
 
 ## 7. Model Architecture
-- **Baselines (`BaselineBugClassifier`)**: Word/operator TF-IDF (1–2 n-grams) + char_wb TF-IDF (3–5 n-grams) + `LogisticRegression` (`baseline_lr`) or `CalibratedClassifierCV(LinearSVC)` (`baseline_svm`).
-- **Transformers (`TransformerBugClassifier`)**: `microsoft/codebert-base` (`codebert`) and `microsoft/unixcoder-base-nine` (`unixcoder`) with `attn_implementation="eager"`, embeddings + bottom 6/12 layers frozen (`43.1M` trainable params), `max_length=256`, head+tail truncation (`70%/30%`), and AST method-decomposition (`max` across methods) / sliding-window aggregation for long classes at inference.
+- **Baselines (`baseline.py`)**: Word TF-IDF (1–2 n-grams) + `char_wb` TF-IDF (3–5 n-grams) + `LogisticRegression` (`baseline_lr`) or calibrated `LinearSVC` (`baseline_svm`).
+- **AST & Hybrid ML (`ast_features.py`, `improved_models.py`)**: 45 Tree-Sitter C# AST & scope-aware structural features (managed vs unmanaged `IDisposable` allocations, null checks vs dereferences, nesting/cyclomatic complexity, unsafe/security patterns) powering `ast_hgb`, `ast_rf`, `hybrid_lr`, and `hybrid_ensemble` (validation-weighted blend of `ast_rf` + `hybrid_lr`), all using train-internal sigmoid calibration.
+- **Transformers (`codebert_classifier.py`)**: `microsoft/codebert-base` and `microsoft/unixcoder-base-nine` (`attn_implementation="eager"`, `freeze_bottom_layers=6`, `max_length=256` head+tail, AST method decomposition on long classes at inference), updated in Phase 2 with differential head learning rate (`max(lr*4, 1e-4)`) and balanced class weights (`use_class_weights=True`), eliminating Phase 1 probability collapse.
 
-## 8. Training Workflow
-- Command: `.venv/bin/python -m application.cli train --models baseline_lr baseline_svm codebert unixcoder --epochs 3 --batch-size 8 --max-length 256 --learning-rate 3e-5 --freeze-layers 6 --seed 42 --device auto --target-precision 0.80`
-- Validation threshold sweep enforces `num_predicted_bugged >= max(10, ceil(0.10 * num_actual_bugged))` (`>= 39` on `val`). Best model selected on `val`: **`codebert`** (`th=0.4856`, `val_precision_bugged=0.7292`, `val_recall_bugged=0.0911`, `val_pr_auc=0.5687`) -> exported to `4_Build/models/best_model/`.
+## 8. Training & Registry Workflow
+- CLI subcommands: `collect`, `build-dataset`, `preprocess`, `split`, `audit-dataset`, `train`, `evaluate`, `error-analysis`, `list-models`, `predict`, `app`.
+- Every training run writes an immutable JSON record in `4_Build/experiments/exp_*.json` and updates `4_Build/models/model_registry.json` with relative paths.
+- Validation selection enforces `num_predicted_bugged >= max(10, ceil(0.10 * num_actual_bugged))` and `recall_bugged >= min_recall` (`0.10`). Active `4_Build/models/best_model/` holds `ast_rf__v2_audited__v2_audited` (`th=0.569135`, `val_prec=0.8382`, `val_rec=0.5429`, `val_f1=0.6590`, `val_pr_auc=0.7943`).
 
 ## 9. Inference Workflow
-- Module: `1_Source/application/inference.py` (`BugDetectionInferenceEngine`, `classify_csharp_code`).
-- CLI: `.venv/bin/python -m application.cli predict --file <path.cs>` or `--code "<csharp>"`.
-- Runs strictly locally (`local_files_only=True`), returns `classification`, `bugged_probability`, `clean_probability`, `confidence`, `threshold`, `model_name`, `inference_time_ms`, `truncated`, `sample_type_detected`, `syntax_valid`, and disclaimer.
+- `1_Source/application/inference.py` (`BugDetectionInferenceEngine`, `classify_csharp_code`) supports `baseline`, `improved_ml`, and `transformer` artifacts completely offline (`local_files_only=True`), detects `Method` vs `Class` and `syntax_valid`, and outputs probabilistic classification results + statistical disclaimer.
 
 ## 10. GUI Workflow
-- Streamlit app: `1_Source/application/app.py`, launched via `.venv/bin/python -m application.cli app`.
-- Provides multiline C# code input, `.cs` upload, model selector, optional threshold override, `Classify` button, probability/confidence/latency metrics, and limitations notice.
+- Minimalist, zero-emoji, cross-platform Streamlit app (`1_Source/application/app.py`) launched via `.venv\Scripts\python.exe -m streamlit run 1_Source/application/app.py` (Windows) or `.venv/bin/python -m streamlit run 1_Source/application/app.py` (macOS/Linux).
+- **5 Views**: `Classify` (model selector, `Demonstration Mode` with `7` verified local C# samples in `2_Dataset/demo_samples.json`, `.cs` upload, `Clear Input`, probability/latency output), `Training` (validated parameters + persistent lock file `3_Temporal/temporary/active_training_job.json` + background subprocess log stream), `Evaluation` (held-out evaluation with frozen validation thresholds + PR/ROC/confusion charts), `Dataset Inspection` (20-row paginated explorer + filters + CSV export), `Models` (registry table + active model switch; delete disabled).
 
 ## 11. Important Configuration Settings (`1_Source/application/config.py`)
-- `DatasetConfig`: `min_chars=30`, `max_chars=3500`, `min_lines=2`, `max_lines=120`, `keep_minor_syntax_errors=True`, `max_syntax_error_ratio=0.15`, `near_dup_jaccard_threshold=0.90`.
-- `SplitConfig`: `train_ratio=0.70`, `val_ratio=0.15`, `test_ratio=0.15`, `seed=42`, `group_by="repository"`.
-- `TransformerConfig`: `default_pretrained_model="microsoft/codebert-base"`, `max_length=256`, `head_ratio=0.70`, `epochs=3`, `batch_size=8`, `learning_rate=3e-5`, `freeze_bottom_layers=6`.
-- `EvaluationConfig`: `target_precision=0.80`, `min_bugged_predictions_ratio=0.10`, `min_bugged_predictions_floor=10`.
+- `DatasetConfig`: `min_chars=30`, `max_chars=3500`, `min_lines=2`, `max_lines=120`, `max_syntax_error_ratio=0.15`, `near_dup_jaccard_threshold=0.90`.
+- `TransformerConfig`: `max_length=256`, `head_ratio=0.70`, `epochs=3`, `batch_size=8`, `learning_rate=3e-5`, `freeze_bottom_layers=6`, `use_class_weights=True`.
+- `EvaluationConfig`: `target_precision=0.80`, `min_recall=0.10`, `min_bugged_predictions_ratio=0.10`, `min_bugged_predictions_floor=10`.
 
 ## 12. Test Status
-- Offline unit tests (`.venv/bin/pytest 1_Source/tests -m "not integration" -v`): **16 passed, 0 failed** (uses synthetic fixtures & tiny local Roberta model; no downloads required).
-- Integration tests (`.venv/bin/pytest 1_Source/tests -m integration -v`): **3 passed, 0 failed** (verifies real split zero-leakage, offline `best_model` inference, and Streamlit `AppTest` smoke run).
+- Offline unit & GUI tests (`pytest 1_Source/tests -m "not integration" -v`): **29 passed, 0 failed** (covers schemas, C# AST parsing/features, deduplication, audit/error analysis, baselines, improved ML, tiny transformer, experiment manager, registry portability, CLI, and 5-view Streamlit `AppTest`).
+- Integration tests (`pytest 1_Source/tests -m integration -v`): **3 passed, 0 failed** (verifies zero leakage on `v1_original` and `v2_audited`, `ModelRegistry` + offline `best_model` inference on Method & Class, and full 5-view Streamlit smoke run).
 
 ## 13. Evaluation Status
-Evaluated once on held-out `test` (`745` samples, `375` actual Bugged):
-- `codebert` (best): `Prec_Bug=0.6190`, `Rec_Bug=0.1040`, `F1_Bug=0.1781`, `Macro_F1=0.4179`, `ROC-AUC=0.5553`, `PR-AUC=0.5519`, `Pred_Bug=63`, `CM=[[346,24],[336,39]]`.
-- `unixcoder`: `Prec_Bug=0.6038`, `Rec_Bug=0.0853`, `F1_Bug=0.1495`, `PR-AUC=0.5500`.
-- `baseline_lr`: `Prec_Bug=0.5581`, `Rec_Bug=0.0640`, `F1_Bug=0.1148`, `PR-AUC=0.5850`.
-- `baseline_svm`: `Prec_Bug=0.5278`, `Rec_Bug=0.0507`, `F1_Bug=0.0925`, `PR-AUC=0.5823`.
-- **80% Bugged precision target achieved**: **No** (`61.90%` vs `80.00%`).
+- **Phase 1 (`v1_original`, `test=745`, `375` actual Bugged)**: `codebert` (`Prec=0.6190, Rec=0.1040, F1=0.1781, PR-AUC=0.5519`), `unixcoder` (`Prec=0.6038, F1=0.1495`), `baseline_lr` (`Prec=0.5581, F1=0.1148`), `baseline_svm` (`Prec=0.5278, F1=0.0925`).
+- **Phase 2 Group A (`v1_original`, `test=745`, `--min-recall 0.10`)**: `hybrid_ensemble__v1_original__v2_ast` (val winner: `Prec=0.5909, Rec=0.1387, F1=0.2246, PR-AUC=0.5806`), `hybrid_lr` (`Prec=0.6133, Rec=0.1227, F1=0.2044, PR-AUC=0.5890`), `ast_rf` (`Prec=0.5900, Rec=0.1573, F1=0.2484`), `ast_hgb` (`Prec=0.5039, Rec=0.1733, F1=0.2579`).
+- **Phase 2 Group B (`v2_audited`, `val=210`, `test=208`, `104` actual Bugged, `--min-recall 0.10`)**:
+  - Validation: all 8 models reached `>= 80%` Bugged precision (`ast_rf`: `0.8382` prec / `0.5429` rec / `0.6590` F1 / `0.7943` PR-AUC).
+  - Held-out Test: `ast_rf` (`Prec=0.6458, Rec=0.2981, F1=0.4079, Macro_F1=0.5335, ROC-AUC=0.5895, PR-AUC=0.6174, CM=[[87,17],[73,31]]`), `hybrid_lr` (`Prec=0.6800, Rec=0.3269, F1=0.4416, ROC-AUC=0.6339, PR-AUC=0.6247`), `hybrid_ensemble` (`Prec=0.6545, Rec=0.3462, F1=0.4528, Macro_F1=0.5572`), `codebert` (`Prec=0.6522, Rec=0.1442, F1=0.2362`), `unixcoder` (`Prec=0.7143, Rec=0.0481, F1=0.0901`), `baseline_svm` (`Prec=0.5714, Rec=0.1923, F1=0.2878`), `baseline_lr` (`Prec=0.5600, Rec=0.1346, F1=0.2171`), `ast_hgb` (`Prec=0.5217, Rec=0.2308, F1=0.3200`).
+- **80% Bugged precision target achieved on held-out test set**: **No** (`64.58%` validation winner / `68.00%` `hybrid_lr` on `v2_audited`; `61.90%` / `61.33%` on `v1_original`), though validation crossed `80%` and held-out Bugged F1 improved from `0.1781` to `0.4079` (`0.4528` `hybrid_ensemble`).
 
 ## 14. Known Limitations
-- `codebert` did not reach `80%` Bugged precision on unseen repositories (`61.90%` precision, `10.40%` recall) because before/after commit pairs differ subtly and many static-analysis bugs require inter-procedural context beyond an isolated snippet.
-- `93.6%` of training samples come from `InferredBugs` (heavy skew toward `RESOURCE_LEAK` and `NULL_DEREFERENCE`).
-- Apple M4 16 GB RAM limits batch size/sequence length without layer freezing (`bs=16, seq=384` caused Metal OOM).
+- Even on verified pairs (`v2_audited`), generalization drops from `83.82%` (validation) to `64.58%` (test) across completely unseen repositories.
+- Isolated snippet classification lacks project-wide compilation, call graphs, and inter-procedural dataflow needed for many `InferredBugs` warnings.
+- Security subsets (`CrossVul`, `CVEfixes`) remain small in the audited test split (`20` and `22` samples respectively).
 
 ## 15. Remaining Tasks
-- Future improvement (outside current pass): pairwise/contrastive fine-tuning on minimal AST diffs, Roslyn/inter-procedural context enrichment, and expanded authenticated GitHub C# bug-fix mining to push Bugged precision above 80% on unseen repositories.
+- Future improvements outside the current submission: expand verified multi-repository C# bug-fix mining (`>= 10k` samples), enrich snippets with Roslyn semantic/dataflow summaries, and explore pairwise contrastive / AST-diff fine-tuning.

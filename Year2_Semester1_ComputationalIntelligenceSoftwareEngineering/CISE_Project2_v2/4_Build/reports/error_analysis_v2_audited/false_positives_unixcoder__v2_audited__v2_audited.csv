@@ -1,0 +1,101 @@
+sample_id,outcome,source,repository,commit_id,file_path,sample_type,bug_category,label_confidence,char_length,syntax_valid,actual_label,predicted_label,bugged_probability,confidence,threshold,license,code
+crossvul::4558_4::m0::clean,FP,crossvul,crossvul_pair_4558_4,4558_4,crossvul_4558_4.cs,Method,NONE,medium,1225,True,0,1,0.806237,0.806237,0.727797,Apache-2.0,"[TestMethod]
+        public void Saml2ArtifactBinding_Unbind_FromGet_ArtifactIsntHashOfEntityId()
+        {
+            var issuer = new EntityId(""https://idp.example.com"");
+            var artifact = Uri.EscapeDataString(
+                Convert.ToBase64String(
+                    Saml2ArtifactBinding.CreateArtifact(
+                        new EntityId(""https://this.entityid.is.invalid""),
+                        0x1234)));
+
+            var relayState = ""relayState"";
+
+            var r = new HttpRequestData(
+                ""GET"",
+                new Uri($""http://example.com/path/acs?SAMLart={artifact}&RelayState={relayState}""),
+                null,
+                null,
+                new StoredRequestState(issuer, null, null, null));
+
+            var result = Saml2Binding.Get(Saml2BindingType.Artifact).Unbind(r, StubFactory.CreateOptions());
+
+            var xmlDocument = XmlHelpers.XmlDocumentFromString(
+                ""<message>   <child-node /> </message>"");
+
+            var expected = new UnbindResult(xmlDocument.DocumentElement, relayState, TrustLevel.None);
+
+            result.Should().BeEquivalentTo(expected);
+            StubServer.LastArtifactResolutionWasSigned.Should().BeFalse();
+        }"
+inferredbugs::exceltk::1::method::clean,FP,inferredbugs,exceltk,ed070f91218b2e9d68f4ea921cfa0046eac809f4,src/Exceltk/Clipborad/ClipboradMonitor.cs,Method,NONE,high,2969,True,0,1,0.761389,0.761389,0.727797,MIT,"        private void InitializeComponent() {
+            richTextBox1 = new System.Windows.Forms.RichTextBox();
+            radioButtonMdHead = new RadioButton();
+            var tableLayout = new TableLayoutPanel();
+            var panenl = new Panel();
+
+            var w = 292;
+            var h = 273;
+            var t = 20;
+
+            SuspendLayout();
+
+            tableLayout.Dock = DockStyle.Fill;
+            tableLayout.RowCount = 2;
+            tableLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 20F));
+            tableLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            tableLayout.Location = new System.Drawing.Point(w, h);
+            tableLayout.Name = ""main"";
+            tableLayout.BackColor = System.Drawing.Color.White;
+            tableLayout.CellBorderStyle = TableLayoutPanelCellBorderStyle.None;
+            tableLayout.Margin = new Padding(0, 0, 0, 0);
+
+            panenl.Dock = DockStyle.Fill;
+            panenl.BorderStyle = BorderStyle.None;
+            tableLayout.Controls.Add(panenl);
+
+            // markdown options
+            radioButtonMdHead.Location = new System.Drawing.Point(0, 0);
+            radioButtonMdHead.Size = new System.Drawing.Size(30,t);
+            radioButtonMdHead.Dock = DockStyle.None;
+            radioButtonMdHead.Anchor = AnchorStyles.Left|AnchorStyles.Top;
+            radioButtonMdHead.BackColor = System.Drawing.Color.LightYellow;
+            radioButtonMdHead.Text = ""th"";
+            radioButtonMdHead.CheckedChanged += (s, e) => {
+                isChecked = radioButtonMdHead.Checked;
+            };
+            radioButtonMdHead.Click += (s, e) => {
+                if (radioButtonMdHead.Checked && !isChecked) {
+                    radioButtonMdHead.Checked = false;
+                } else {
+                    radioButtonMdHead.Checked = true;
+                    isChecked = false;
+                }
+            };
+            panenl.Controls.Add(radioButtonMdHead);
+
+            // richTextBox1
+            richTextBox1.BorderStyle = BorderStyle.None;
+            richTextBox1.Dock = DockStyle.Fill;
+            richTextBox1.Location = new System.Drawing.Point(0, t);
+            richTextBox1.Name = ""markdownviewer"";
+            richTextBox1.ReadOnly = true;
+            richTextBox1.Size = new System.Drawing.Size(w, h-t);
+            richTextBox1.TabIndex = 0;
+            richTextBox1.Text = """";
+            richTextBox1.WordWrap = false;
+            richTextBox1.BackColor = System.Drawing.Color.LightYellow;
+            tableLayout.Controls.Add(richTextBox1);
+
+            // Form
+            AutoScaleBaseSize = new System.Drawing.Size(5, 13);
+            ClientSize = new System.Drawing.Size(w, h);
+            Controls.Add(tableLayout);
+            Name = ""exceltk"";
+            Text = ""exceltk - github.com/fanfeilong"";
+
+            Icon = Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location);
+
+            ResumeLayout(false);
+
+        }"

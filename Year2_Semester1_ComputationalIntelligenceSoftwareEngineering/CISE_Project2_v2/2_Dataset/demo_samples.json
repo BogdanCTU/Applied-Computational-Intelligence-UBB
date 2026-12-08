@@ -1,0 +1,58 @@
+[
+  {
+    "sample_name": "Method: Un-disposed StreamReader (Resource Leak)",
+    "source_code": "public string ReadConfiguration(string filePath)\n{\n    var reader = new StreamReader(filePath);\n    return reader.ReadToEnd();\n}",
+    "expected_classification": "Bugged",
+    "explanation": "Creates a StreamReader without a 'using' block or calling Dispose()/Close(), leaking the underlying file handle if an exception occurs or before GC finalization.",
+    "origin": "Manually authored C# resource-leak pattern modeled after Infer# DOTNET_RESOURCE_LEAK",
+    "verification_status": "Manually verified"
+  },
+  {
+    "sample_name": "Method: Safe StreamReader with using Declaration",
+    "source_code": "public string ReadConfiguration(string filePath)\n{\n    if (string.IsNullOrWhiteSpace(filePath))\n    {\n        return string.Empty;\n    }\n    using var reader = new StreamReader(filePath);\n    return reader.ReadToEnd();\n}",
+    "expected_classification": "Clean",
+    "explanation": "Validates input path and uses a 'using var' declaration so StreamReader is deterministically disposed on scope exit.",
+    "origin": "Manually authored C# corrected counterpart",
+    "verification_status": "Manually verified"
+  },
+  {
+    "sample_name": "Method: Unchecked 'as' Cast Null Dereference",
+    "source_code": "public string GetElementName(object candidate)\n{\n    var element = candidate as XmlElement;\n    return element.LocalName.Trim();\n}",
+    "expected_classification": "Bugged",
+    "explanation": "Uses the 'as' operator which returns null on type mismatch, then dereferences element.LocalName without a null check (NullReferenceException risk).",
+    "origin": "Manually authored C# null-dereference pattern modeled after Infer# NULL_DEREFERENCE",
+    "verification_status": "Manually verified"
+  },
+  {
+    "sample_name": "Method: Null-Checked Cast and Safe Access",
+    "source_code": "public string GetElementName(object candidate)\n{\n    if (candidate is not XmlElement element || element.LocalName == null)\n    {\n        return string.Empty;\n    }\n    return element.LocalName.Trim();\n}",
+    "expected_classification": "Clean",
+    "explanation": "Uses pattern matching and an explicit null guard on LocalName before calling Trim().",
+    "origin": "Manually authored C# corrected counterpart",
+    "verification_status": "Manually verified"
+  },
+  {
+    "sample_name": "Method: Dynamic SQL String Concatenation (CWE-89)",
+    "source_code": "public object LookupUserId(SqlConnection connection, string username)\n{\n    var sql = \"SELECT Id FROM Users WHERE Username = '\" + username + \"'\";\n    var command = new SqlCommand(sql, connection);\n    return command.ExecuteScalar();\n}",
+    "expected_classification": "Bugged",
+    "explanation": "Concatenates untrusted username directly into SQL text (SQL injection risk) and creates SqlCommand without a using block.",
+    "origin": "Manually authored C# security defect pattern (CWE-89 + resource leak)",
+    "verification_status": "Manually verified"
+  },
+  {
+    "sample_name": "Class: ReportWriter with Unmanaged FileStream (Resource Leak)",
+    "source_code": "public class ReportWriter\n{\n    public void WriteLines(string path, IEnumerable<string> lines)\n    {\n        var stream = new FileStream(path, FileMode.Create);\n        var writer = new StreamWriter(stream);\n        foreach (var line in lines)\n        {\n            writer.WriteLine(line);\n        }\n        writer.Flush();\n    }\n}",
+    "expected_classification": "Bugged",
+    "explanation": "Class method opens FileStream and StreamWriter without using statements or Dispose()/Close() calls.",
+    "origin": "Manually authored C# class-level resource leak sample",
+    "verification_status": "Manually verified"
+  },
+  {
+    "sample_name": "Class: Safe ReportWriter with Deterministic Disposal",
+    "source_code": "public class ReportWriter\n{\n    public void WriteLines(string path, IEnumerable<string> lines)\n    {\n        if (string.IsNullOrEmpty(path) || lines == null)\n        {\n            return;\n        }\n        using var stream = new FileStream(path, FileMode.Create);\n        using var writer = new StreamWriter(stream);\n        foreach (var line in lines)\n        {\n            writer.WriteLine(line);\n        }\n    }\n}",
+    "expected_classification": "Clean",
+    "explanation": "Guards parameters against null/empty values and deterministically disposes both FileStream and StreamWriter via using declarations.",
+    "origin": "Manually authored C# corrected class counterpart",
+    "verification_status": "Manually verified"
+  }
+]
