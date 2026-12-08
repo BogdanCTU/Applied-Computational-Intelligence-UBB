@@ -18,6 +18,24 @@ def render_models_view(models_list: List[Dict[str, Any]] | None = None) -> None:
         st.warning("No models registered in 4_Build/models/model_registry.json yet.")
         return
 
+    best_entry = next((m for m in models if m.get("is_best")), None)
+    if best_entry:
+        st.info(
+            f"Default validation-selected model: {best_entry.get('model_id')} "
+            f"({best_entry.get('architecture', '')}, dataset={best_entry.get('dataset_version', '')})"
+        )
+
+    unavailable = [
+        f"{m.get('model_id')} ({m.get('artifact_status', 'Unknown')})"
+        for m in models
+        if m.get("artifact_status") != "Available"
+    ]
+    if unavailable:
+        st.warning(
+            "Unavailable or incompatible model artifacts detected (excluded from classification): "
+            + ", ".join(unavailable)
+        )
+
     rows = []
     for m in models:
         vm = m.get("validation_metrics") or {}
@@ -26,6 +44,7 @@ def render_models_view(models_list: List[Dict[str, Any]] | None = None) -> None:
             {
                 "Model ID": m.get("model_id", ""),
                 "Model Name": m.get("model_name", ""),
+                "Model Type": m.get("model_type", ""),
                 "Architecture": m.get("architecture", ""),
                 "Version": m.get("model_version", ""),
                 "Dataset": m.get("dataset_version", ""),
@@ -34,6 +53,8 @@ def render_models_view(models_list: List[Dict[str, Any]] | None = None) -> None:
                 "Val Recall": round(float(vm.get("recall_bugged", 0.0)), 4) if vm else None,
                 "Val F1": round(float(vm.get("f1_bugged", 0.0)), 4) if vm else None,
                 "Test Precision": round(float(tm.get("precision_bugged", 0.0)), 4) if tm else None,
+                "Test F1": round(float(tm.get("f1_bugged", 0.0)), 4) if tm else None,
+                "Test PR-AUC": round(float(tm.get("pr_auc", 0.0)), 4) if tm and tm.get("pr_auc") is not None else None,
                 "Threshold": round(float(m.get("selected_threshold", 0.5)), 4),
                 "Artifact Status": m.get("artifact_status", "Unknown"),
                 "Default Best": "Yes" if m.get("is_best") else "No",
@@ -59,6 +80,7 @@ def render_models_view(models_list: List[Dict[str, Any]] | None = None) -> None:
     if st.button("Use Selected Model in Classify View", type="primary", key="set_active_model_btn"):
         st.session_state["selected_model_id"] = picked_id
         st.session_state["last_prediction"] = None
+        st.session_state["last_prediction_model_id"] = None
         st.success(f"Active Classify model set to '{picked_id}'.")
 
     chosen_entry = next(m for m in models if m["model_id"] == picked_id)

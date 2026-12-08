@@ -2,20 +2,33 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import Any, Dict, List
 
 import streamlit as st
 
 from application.demo_samples import load_demo_samples
-from application.inference import ModelLoadError
 from application.ui_state import get_registered_models_cached, load_cached_inference_engine
+from dataset.preprocessors.csharp_parser import is_likely_csharp
 from models.experiment_manager import resolve_portable_path
 
 
 CLASSIFICATION_DISCLAIMER = (
-    "Classification is a probabilistic result and does not guarantee that the code is bug-free."
+    "Classification is a probabilistic result (snippet-level Clean or Bugged estimate), "
+    "not a static-analysis bug locator, and does not guarantee that the code is bug-free."
 )
+
+
+def _clear_input_callback() -> None:
+    st.session_state["code_input"] = ""
+    st.session_state["last_prediction"] = None
+    st.session_state["last_prediction_model_id"] = None
+    st.session_state["_last_uploaded_text"] = None
+
+
+def _load_demo_callback(code: str) -> None:
+    st.session_state["code_input"] = code
+    st.session_state["last_prediction"] = None
+    st.session_state["last_prediction_model_id"] = None
 
 
 def render_classify_view(models_list: List[Dict[str, Any]] | None = None) -> None:
@@ -55,6 +68,10 @@ def render_classify_view(models_list: List[Dict[str, Any]] | None = None) -> Non
         key="classify_model_select",
     )
     st.session_state["selected_model_id"] = chosen_model_id
+    if st.session_state.get("last_prediction_model_id") not in (None, chosen_model_id):
+        st.session_state["last_prediction"] = None
+        st.session_state["last_prediction_model_id"] = None
+
     chosen_meta = next(m for m in available if m["model_id"] == chosen_model_id)
     chosen_dir = resolve_portable_path(chosen_meta["artifact_path"])
 
@@ -71,22 +88,29 @@ def render_classify_view(models_list: List[Dict[str, Any]] | None = None) -> Non
         if not demo_samples:
             st.warning("No verified demonstration samples found in 2_Dataset/demo_samples.json.")
         else:
-            sample_names = [s["sample_name"] for s in demo_samples]
-            chosen_sample_name = st.selectbox(
+            sample_indices = list(range(len(demo_samples)))
+            chosen_idx = st.selectbox(
                 "Select Verified Demonstration Sample",
-                options=sample_names,
+                options=sample_indices,
+                format_func=lambda i: (
+                    f"[{demo_samples[i]['expected_classification']}] "
+                    f"{demo_samples[i]['sample_name']}"
+                ),
                 key="demo_sample_select",
             )
-            sample_obj = next(s for s in demo_samples if s["sample_name"] == chosen_sample_name)
+            sample_obj = demo_samples[int(chosen_idx)]
             st.caption(
-                f"Expected: {sample_obj['expected_classification']} | "
+                f"Reference label (not used by model): {sample_obj['expected_classification']} | "
                 f"Status: {sample_obj['verification_status']} | "
                 f"Origin: {sample_obj['origin']}"
             )
             st.text(f"Notes: {sample_obj['explanation']}")
-            if st.button("Load Demo Sample into Editor", key="load_demo_btn"):
-                st.session_state["code_input"] = sample_obj["source_code"]
-                st.session_state["last_prediction"] = None
+            st.button(
+                "Load Demo Sample into Editor",
+                key="load_demo_btn",
+                on_click=_load_demo_callback,
+                args=(sample_obj["source_code"],),
+            )
 
     # Optional .cs file upload
     uploaded_file = st.file_uploader(
@@ -99,6 +123,8 @@ def render_classify_view(models_list: List[Dict[str, Any]] | None = None) -> Non
         if uploaded_text != st.session_state.get("_last_uploaded_text"):
             st.session_state["_last_uploaded_text"] = uploaded_text
             st.session_state["code_input"] = uploaded_text
+            st.session_state["last_prediction"] = None
+            st.session_state["last_prediction_model_id"] = None
 
     col_editor, col_result = st.columns([3, 2])
 
@@ -111,52 +137,79 @@ def render_classify_view(models_list: List[Dict[str, Any]] | None = None) -> Non
         )
         b_col1, b_col2, _ = st.columns([1, 1, 3])
         classify_clicked = b_col1.button("Classify", type="primary", key="classify_btn")
-        clear_clicked = b_col2.button("Clear Input", key="clear_btn")
-
-        if clear_clicked:
-            st.session_state["last_prediction"] = None
-            st.session_state["_last_uploaded_text"] = None
-            # Update via rerun after clearing
-            del st.session_state["code_input"]
-            st.session_state["code_input"] = ""
-            st.rerun()
+        b_col2.button("Clear Input", key="clear_btn", on_click=_clear_input_callback)
 
     with col_result:
         st.subheader("Prediction")
         try:
             engine = load_cached_inference_engine(str(chosen_dir), device="auto")
-        except ModelLoadError as exc:
+        except Exception as exc:
             st.error(f"Failed to load selected model: {exc}")
             return
 
         if classify_clicked:
-            try:
-                st.session_state["last_prediction"] = engine.predict(code_text)
-            except Exception as exc:
+            if not code_text or not code_text.strip():
                 st.session_state["last_prediction"] = None
-                st.error(f"Classification failed: {exc}")
+                st.session_state["last_prediction_model_id"] = None
+                st.warning(
+                    "Input is empty. Paste a C# method or complete class before clicking Classify."
+                )
+            elif not is_likely_csharp(code_text):
+                st.session_state["last_prediction"] = None
+                st.session_state["last_prediction_model_id"] = None
+                st.warning(
+                    "Input does not appear to be valid C# method or class code. "
+                    "Paste a C# method or complete class to classify."
+                )
+            else:
+                try:
+                    with st.spinner("Running local inference..."):
+                        pred = engine.predict(code_text)
+                    st.session_state["last_prediction"] = pred
+                    st.session_state["last_prediction_model_id"] = chosen_model_id
+                except Exception as exc:
+                    st.session_state["last_prediction"] = None
+                    st.session_state["last_prediction_model_id"] = None
+                    st.error(f"Classification failed: {exc}")
 
         pred = st.session_state.get("last_prediction")
-        if pred:
+        if pred and st.session_state.get("last_prediction_model_id") == chosen_model_id:
             if pred["classification"] == "Bugged":
                 st.error("Classification: Bugged")
             else:
                 st.success("Classification: Clean")
 
+            supports_prob = bool(pred.get("supports_probability", True))
             m1, m2 = st.columns(2)
-            m1.metric("Bugged Probability", f"{pred['bugged_probability']:.2%}")
-            m2.metric("Clean Probability", f"{pred['clean_probability']:.2%}")
+            m1.metric(
+                "Bugged Probability",
+                f"{pred['bugged_probability']:.2%}" if supports_prob else "Not supported",
+            )
+            m2.metric(
+                "Clean Probability",
+                f"{pred['clean_probability']:.2%}" if supports_prob else "Not supported",
+            )
 
             m3, m4 = st.columns(2)
-            m3.metric("Confidence", f"{pred['confidence']:.2%}")
-            m4.metric("Inference Duration", f"{pred['inference_time_ms']:.2f} ms")
+            m3.metric("Classification Threshold", f"{pred['threshold']:.4f}")
+            m4.metric("Inference Latency", f"{pred['inference_time_ms']:.2f} ms")
 
+            calibration_note = (
+                "Train-calibrated sigmoid score (not a guaranteed confidence bound)"
+                if pred.get("probability_calibrated")
+                else "Uncalibrated model score (not a guaranteed confidence score)"
+            )
             st.text(
-                f"Selected Threshold: {pred['threshold']:.4f}\n"
                 f"Model: {chosen_model_id}\n"
                 f"Detected Construct: {pred.get('sample_type_detected', 'Unknown')}\n"
-                f"Syntax Valid: {pred.get('syntax_valid', True)}"
+                f"Syntax Valid: {pred.get('syntax_valid', True)}\n"
+                f"Probability Calibration: {calibration_note}"
             )
+            if not pred.get("syntax_valid", True):
+                st.warning(
+                    "Tree-Sitter detected C# syntax issues in this snippet. "
+                    "Classification was computed, but results may be less reliable."
+                )
             if pred.get("truncated"):
                 st.warning("Input exceeded model sequence window and was aggregated/truncated.")
         else:

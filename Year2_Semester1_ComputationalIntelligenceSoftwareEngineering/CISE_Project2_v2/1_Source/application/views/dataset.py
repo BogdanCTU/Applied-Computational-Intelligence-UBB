@@ -31,6 +31,7 @@ def render_dataset_view() -> None:
         index=0,
         key="ds_inspect_version",
     )
+    st.caption(f"Dataset version: {chosen_ds} | Bounded display ({PAGE_SIZE} rows per page)")
     meta = load_dataset_metadata_cached(chosen_ds)
     stats = meta.get("dataset_statistics", {})
     split_meta = meta.get("split_metadata", {})
@@ -124,8 +125,18 @@ def render_dataset_view() -> None:
         return
 
     total_pages = max(1, (total_filtered + PAGE_SIZE - 1) // PAGE_SIZE)
+    current_page = int(st.session_state.get("ds_page_num", 1))
+    if current_page < 1 or current_page > total_pages:
+        st.session_state["ds_page_num"] = min(max(1, current_page), total_pages)
     p_col1, p_col2 = st.columns([1, 3])
-    page = p_col1.number_input("Page", min_value=1, max_value=total_pages, value=1, step=1, key="ds_page_num")
+    page = p_col1.number_input(
+        f"Page (1 - {total_pages})",
+        min_value=1,
+        max_value=total_pages,
+        value=min(max(1, int(st.session_state.get("ds_page_num", 1))), total_pages),
+        step=1,
+        key="ds_page_num",
+    )
     p_col2.download_button(
         label="Export Filtered Samples to CSV",
         data=filtered.to_csv(index=False),

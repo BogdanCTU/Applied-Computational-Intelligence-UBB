@@ -174,3 +174,263 @@ def test_training_param_validation_and_job_status(tmp_path: Path):
     job_mgr = TrainingJobManager(job_file=tmp_path / "job.json")
     assert job_mgr.is_running() is False
     assert job_mgr.get_job_state() is None
+
+
+def _build_two_fixture_models(sample_csharp_df, tmp_path: Path):
+    models_dir = tmp_path / "models"
+    reg = ModelRegistry(registry_path=models_dir / "model_registry.json", models_dir=models_dir)
+    for idx, (mid, variant, is_best) in enumerate(
+        [
+            ("fixture_hybrid_lr", "hybrid_lr", True),
+            ("fixture_ast_rf", "ast_rf", False),
+        ]
+    ):
+        mdir = models_dir / mid
+        clf = ImprovedBugClassifier(model_variant=variant, seed=42 + idx)
+        clf.fit(sample_csharp_df["code"].tolist(), sample_csharp_df["label"].tolist())
+        clf.save(mdir, threshold=0.50)
+        reg.register_model(
+            model_id=mid,
+            model_name=variant,
+            model_version="v_test",
+            model_type="improved_ml",
+            architecture=variant,
+            dataset_version="v2_audited",
+            validation_metrics={
+                "threshold": 0.50,
+                "precision_bugged": 0.85,
+                "recall_bugged": 0.50,
+                "f1_bugged": 0.63,
+                "macro_f1": 0.70,
+                "accuracy": 0.75,
+                "num_samples": 16,
+                "num_predicted_bugged": 5,
+                "num_actual_bugged": 8,
+                "confusion_matrix": [[7, 1], [4, 4]],
+            },
+            selected_threshold=0.50,
+            artifact_path=mdir,
+            test_evaluation_status="evaluated_on_v2_audited",
+            test_metrics={
+                "threshold": 0.50,
+                "precision_bugged": 0.75,
+                "recall_bugged": 0.38,
+                "f1_bugged": 0.50,
+                "macro_f1": 0.60,
+                "accuracy": 0.65,
+                "pr_auc": 0.68,
+                "roc_auc": 0.66,
+                "num_samples": 16,
+                "num_predicted_bugged": 4,
+                "num_actual_bugged": 8,
+                "confusion_matrix": [[7, 1], [5, 3]],
+            },
+            is_best=is_best,
+        )
+    return models_dir, reg
+
+
+def test_gui_classify_empty_and_invalid_input(sample_csharp_df, tmp_path: Path, monkeypatch):
+    import application.ui_state as ui_state_mod
+
+    _, reg = _build_two_fixture_models(sample_csharp_df, tmp_path)
+    monkeypatch.setattr(ui_state_mod, "get_registered_models_cached", lambda: reg.list_models())
+
+    at = AppTest.from_file(str(SOURCE_DIR / "application" / "app.py"), default_timeout=20)
+    at.run()
+    assert not at.exception
+
+    # Empty input warning
+    at.button(key="classify_btn").click().run()
+    assert not at.exception
+    text_empty = _collect_all_rendered_text(at)
+    assert "Input is empty" in text_empty
+    assert "Classification:" not in text_empty
+
+    # Non-C# input warning
+    at.text_area(key="code_input").set_value("def hello():\n    return 'not csharp'").run()
+    at.button(key="classify_btn").click().run()
+    assert not at.exception
+    text_non_cs = _collect_all_rendered_text(at)
+    assert "does not appear to be valid C#" in text_non_cs
+    assert "Classification:" not in text_non_cs
+
+
+def test_gui_classify_clean_bugged_and_model_switch(sample_csharp_df, tmp_path: Path, monkeypatch):
+    import application.ui_state as ui_state_mod
+
+    _, reg = _build_two_fixture_models(sample_csharp_df, tmp_path)
+    monkeypatch.setattr(ui_state_mod, "get_registered_models_cached", lambda: reg.list_models())
+
+    at = AppTest.from_file(str(SOURCE_DIR / "application" / "app.py"), default_timeout=20)
+    at.run()
+    assert not at.exception
+
+    # Classify Bugged C# method
+    buggy_method = "public string ReadAll(string path)\n{\n    var r = new StreamReader(path);\n    return r.ReadToEnd();\n}"
+    at.text_area(key="code_input").set_value(buggy_method).run()
+    at.button(key="classify_btn").click().run()
+    assert not at.exception
+    rendered = _collect_all_rendered_text(at)
+    assert "Classification:" in rendered
+    assert "Bugged Probability" in [m.label for m in at.metric]
+    assert "Classification Threshold" in [m.label for m in at.metric]
+    assert "Inference Latency" in [m.label for m in at.metric]
+    assert "Confidence" not in [m.label for m in at.metric]
+    assert "not a static-analysis bug locator" in rendered
+
+    # Classify Clean C# class
+    clean_class = (
+        "public class SafeReader\n{\n"
+        "    public string Read(string p)\n    {\n"
+        "        if (string.IsNullOrEmpty(p)) return string.Empty;\n"
+        "        using var r = new StreamReader(p);\n"
+        "        return r.ReadToEnd();\n    }\n}"
+    )
+    at.text_area(key="code_input").set_value(clean_class).run()
+    at.button(key="classify_btn").click().run()
+    assert not at.exception
+    assert "Classification:" in _collect_all_rendered_text(at)
+
+    # Switch model and verify stale prediction is cleared
+    at.selectbox(key="classify_model_select").set_value("fixture_ast_rf").run()
+    assert not at.exception
+    assert "Classification:" not in _collect_all_rendered_text(at)
+    at.button(key="classify_btn").click().run()
+    assert not at.exception
+    assert "fixture_ast_rf" in _collect_all_rendered_text(at)
+
+
+def test_gui_demo_mode_clean_bugged_and_edit(sample_csharp_df, tmp_path: Path, monkeypatch):
+    import application.ui_state as ui_state_mod
+
+    _, reg = _build_two_fixture_models(sample_csharp_df, tmp_path)
+    monkeypatch.setattr(ui_state_mod, "get_registered_models_cached", lambda: reg.list_models())
+
+    at = AppTest.from_file(str(SOURCE_DIR / "application" / "app.py"), default_timeout=20)
+    at.run()
+    at.checkbox(key="demo_mode_checkbox").check().run()
+    assert not at.exception
+
+    # Load Bugged demo sample, edit it, and classify
+    at.selectbox(key="demo_sample_select").set_value(0).run()
+    at.button(key="load_demo_btn").click().run()
+    loaded_bugged = str(at.text_area(key="code_input").value)
+    assert "StreamReader" in loaded_bugged
+    edited_code = loaded_bugged + "\n// edited for live demo"
+    at.text_area(key="code_input").set_value(edited_code).run()
+    at.button(key="classify_btn").click().run()
+    assert not at.exception
+    assert "Classification:" in _collect_all_rendered_text(at)
+
+    # Load Clean demo sample and classify
+    at.selectbox(key="demo_sample_select").set_value(1).run()
+    at.button(key="load_demo_btn").click().run()
+    assert "using var" in str(at.text_area(key="code_input").value)
+    at.button(key="classify_btn").click().run()
+    assert not at.exception
+    assert "Classification:" in _collect_all_rendered_text(at)
+
+
+def test_gui_inference_error_and_incompatible_artifacts(sample_csharp_df, tmp_path: Path, monkeypatch):
+    import application.ui_state as ui_state_mod
+    import application.views.classify as classify_mod
+
+    models_dir, reg = _build_two_fixture_models(sample_csharp_df, tmp_path)
+    incompat_dir = models_dir / "corrupt_model"
+    incompat_dir.mkdir(parents=True)
+    (incompat_dir / "inference_config.json").write_text("{corrupt", encoding="utf-8")
+    reg.register_model(
+        model_id="corrupt_model",
+        model_name="corrupt",
+        model_version="v1",
+        model_type="baseline",
+        architecture="logistic_regression",
+        dataset_version="v1_original",
+        validation_metrics={"precision_bugged": 0.5},
+        selected_threshold=0.5,
+        artifact_path=incompat_dir,
+    )
+
+    monkeypatch.setattr(ui_state_mod, "get_registered_models_cached", lambda: reg.list_models())
+    at = AppTest.from_file(str(SOURCE_DIR / "application" / "app.py"), default_timeout=20)
+    at.run()
+    assert not at.exception
+    assert "corrupt_model" not in at.selectbox(key="classify_model_select").options
+
+    # Models view warns about incompatible artifact
+    at.radio(key="nav_radio").set_value("Models").run()
+    assert not at.exception
+    assert "corrupt_model (Incompatible)" in _collect_all_rendered_text(at)
+
+    # Inference failure handled cleanly in Classify view
+    class _BrokenEngine:
+        def predict(self, _code: str):
+            raise RuntimeError("Simulated inference crash")
+
+    monkeypatch.setattr(classify_mod, "load_cached_inference_engine", lambda *a, **k: _BrokenEngine())
+    at.radio(key="nav_radio").set_value("Classify").run()
+    at.text_area(key="code_input").set_value("public int F(string s) { return s.Length; }").run()
+    at.button(key="classify_btn").click().run()
+    assert not at.exception
+    assert any("Classification failed: Simulated inference crash" in str(e.value) for e in at.error)
+
+
+def test_gui_training_conflict_and_dataset_page_clamping(sample_csharp_df, tmp_path: Path, monkeypatch):
+    import pandas as pd
+    import pytest
+    import application.ui_state as ui_state_mod
+    import application.views.dataset as dataset_mod
+    import application.views.train as train_mod
+
+    _, reg = _build_two_fixture_models(sample_csharp_df, tmp_path)
+    monkeypatch.setattr(ui_state_mod, "get_registered_models_cached", lambda: reg.list_models())
+    monkeypatch.setattr(dataset_mod, "get_available_dataset_versions", lambda: ["v2_audited"])
+    monkeypatch.setattr(
+        dataset_mod,
+        "load_dataset_metadata_cached",
+        lambda ver: {"dataset_statistics": {"total_samples": 30, "clean_samples": 15, "bugged_samples": 15, "unique_repositories": 4}},
+    )
+    large_df = pd.concat([sample_csharp_df, sample_csharp_df], ignore_index=True).assign(split="train")
+    monkeypatch.setattr(dataset_mod, "load_split_dataframe_cached", lambda ver, sp: large_df)
+
+    # Conflict check on TrainingJobManager
+    job_file = tmp_path / "active_job.json"
+    job_file.write_text(
+        '{"job_id": "j1", "pid": 999999, "status": "running", "model_id": "m1", "dataset_version": "v2_audited", "log_path": "", "exit_code_file": "'
+        + str(tmp_path / "missing.exit").replace("\\", "\\\\")
+        + '"}',
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(ui_state_mod, "_is_pid_running", lambda pid: True)
+    mgr = TrainingJobManager(job_file=job_file)
+    assert mgr.is_running() is True
+    with pytest.raises(RuntimeError, match="already running"):
+        mgr.start_training("baseline_lr", "v2_audited", "t", 1, 8, 1e-4, 64, 42, "cpu")
+
+    monkeypatch.setattr(train_mod, "TrainingJobManager", lambda: mgr)
+
+    at = AppTest.from_file(str(SOURCE_DIR / "application" / "app.py"), default_timeout=20)
+    at.run()
+
+    # Check Evaluation displays saved validation and saved test metrics automatically
+    at.radio(key="nav_radio").set_value("Evaluation").run()
+    assert not at.exception
+    eval_text = _collect_all_rendered_text(at)
+    assert "Validation Metrics" in eval_text
+    assert "Saved Held-Out Test Metrics" in eval_text
+
+    # Check Training shows running conflict warning and disables button
+    at.radio(key="nav_radio").set_value("Training").run()
+    assert not at.exception
+    assert any("currently running" in str(w.value) for w in at.warning)
+    assert at.button(key="start_train_btn").disabled is True
+
+    # Check Dataset Inspection handles filtering from page 2 down to 1 page cleanly
+    at.radio(key="nav_radio").set_value("Dataset Inspection").run()
+    assert not at.exception
+    at.number_input(key="ds_page_num").set_value(2).run()
+    assert not at.exception
+    at.text_input(key="ds_search").set_value("Divide").run()
+    assert not at.exception
+    assert int(at.number_input(key="ds_page_num").value) == 1

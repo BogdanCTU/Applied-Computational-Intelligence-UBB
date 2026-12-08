@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any, Dict, Optional, Tuple
 
 from application.config import BEST_MODEL_DIR, InferenceConfig
-from dataset.preprocessors.csharp_parser import clean_raw_code, parse_csharp
+from dataset.preprocessors.csharp_parser import clean_raw_code, is_likely_csharp, parse_csharp
 from models.baseline import BaselineBugClassifier
 from models.codebert_classifier import TransformerBugClassifier
 from models.improved_models import ImprovedBugClassifier
@@ -119,6 +119,11 @@ class BugDetectionInferenceEngine:
         is_bugged = bugged_prob >= threshold
         classification = "Bugged" if is_bugged else "Clean"
         confidence = bugged_prob if is_bugged else clean_prob
+        model_variant = str(self.model_meta.get("model_variant", "")).lower()
+        probability_calibrated = bool(
+            self.model_type == "improved_ml"
+            or (self.model_type == "baseline" and model_variant == "linear_svm")
+        )
 
         return {
             "classification": classification,
@@ -131,6 +136,9 @@ class BugDetectionInferenceEngine:
             "truncated": truncated,
             "sample_type_detected": parse_res.detected_sample_type,
             "syntax_valid": parse_res.syntax_valid,
+            "is_likely_csharp": is_likely_csharp(cleaned),
+            "probability_calibrated": probability_calibrated,
+            "supports_probability": True,
             "disclaimer": self.config.disclaimer,
         }
 

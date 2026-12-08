@@ -270,6 +270,25 @@ class ModelRegistry:
         self._write_raw(raw)
         return self.list_models()
 
+    @staticmethod
+    def _inspect_artifact_status(resolved: Path) -> str:
+        """Inspect a model artifact directory and return Available, Missing, or Incompatible."""
+        cfg_file = resolved / "inference_config.json"
+        if not resolved.exists() or not cfg_file.exists():
+            return "Missing"
+        try:
+            cfg = read_json(cfg_file)
+            if not isinstance(cfg, dict):
+                return "Incompatible"
+            mtype = str(cfg.get("model_type", ""))
+            if mtype in {"baseline", "improved_ml"}:
+                return "Available" if (resolved / "model.joblib").exists() else "Incompatible"
+            if mtype == "transformer":
+                return "Available" if (resolved / "config.json").exists() else "Incompatible"
+            return "Incompatible"
+        except Exception:
+            return "Incompatible"
+
     def list_models(self) -> List[Dict[str, Any]]:
         """Return registered models with live artifact availability status."""
         raw = self._read_raw()
@@ -278,9 +297,7 @@ class ModelRegistry:
             item = dict(entry)
             resolved = resolve_portable_path(item.get("artifact_path", ""))
             item["resolved_artifact_path"] = str(resolved)
-            item["artifact_status"] = (
-                "Available" if (resolved / "inference_config.json").exists() else "Missing"
-            )
+            item["artifact_status"] = self._inspect_artifact_status(resolved)
             out.append(item)
         out.sort(key=lambda x: (0 if x.get("is_best") else 1, x.get("training_date", "")), reverse=False)
         return out

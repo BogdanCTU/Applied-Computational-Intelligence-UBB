@@ -166,6 +166,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_app = sub.add_parser("app", help="Launch the local Streamlit web interface.")
     p_app.add_argument("--port", type=int, default=8501)
     p_app.add_argument("--address", type=str, default="127.0.0.1")
+    p_app.add_argument("--headless", action="store_true", help="Run without automatically opening a browser tab.")
 
     return parser
 
@@ -330,6 +331,7 @@ def main(argv: Optional[List[str]] = None) -> int:
 
         if args.command == "app":
             app_path = Path(__file__).resolve().parent / "app.py"
+            print(f"Launching C# Bug Detection Classifier at http://{args.address}:{args.port}")
             cmd = [
                 sys.executable,
                 "-m",
@@ -340,9 +342,9 @@ def main(argv: Optional[List[str]] = None) -> int:
                 str(args.port),
                 "--server.address",
                 str(args.address),
-                "--server.headless",
-                "true",
             ]
+            if args.headless:
+                cmd.extend(["--server.headless", "true"])
             return subprocess.call(cmd)
 
     except Exception as exc:

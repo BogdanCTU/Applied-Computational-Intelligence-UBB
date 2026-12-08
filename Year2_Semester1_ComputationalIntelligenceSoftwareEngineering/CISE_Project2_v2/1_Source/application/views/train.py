@@ -18,6 +18,11 @@ from models.trainer import SUPPORTED_TRAIN_MODELS
 
 def render_train_view() -> None:
     st.header("Train Model")
+    st.caption(
+        "Local training may take significant time (seconds for TF-IDF/AST models; "
+        "15-20+ minutes per transformer model depending on hardware). "
+        "Existing trained model artifacts are preserved."
+    )
 
     available_datasets = get_available_dataset_versions()
     if not available_datasets:
@@ -124,6 +129,7 @@ def render_train_view() -> None:
     )
 
     if status == "running":
+        st.warning("A training job is currently running. Wait for completion before starting another.")
         st.progress(0.5, text="Training process is running locally in the background...")
         if st.button("Refresh Training Status", key="refresh_train_btn"):
             st.rerun()

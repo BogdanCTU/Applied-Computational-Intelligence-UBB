@@ -39,6 +39,7 @@ def init_session_state() -> None:
         "demo_mode": False,
         "selected_demo_name": None,
         "last_prediction": None,
+        "last_prediction_model_id": None,
         "last_eval_result": None,
         "dataset_page": 1,
     }
@@ -134,6 +135,21 @@ def validate_training_params(
 def _is_pid_running(pid: int) -> bool:
     if pid <= 0:
         return False
+    if sys.platform == "win32":
+        import ctypes
+
+        PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+        STILL_ACTIVE = 259
+        kernel32 = ctypes.windll.kernel32
+        handle = kernel32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, int(pid))
+        if not handle:
+            return False
+        try:
+            exit_code = ctypes.c_ulong(0)
+            ok = kernel32.GetExitCodeProcess(handle, ctypes.byref(exit_code))
+            return bool(ok and exit_code.value == STILL_ACTIVE)
+        finally:
+            kernel32.CloseHandle(handle)
     try:
         os.kill(pid, 0)
     except OSError:
@@ -160,8 +176,9 @@ class TrainingJobManager:
 
         if job.get("status") == "running":
             pid = int(job.get("pid", 0))
-            exit_file = Path(job.get("exit_code_file", ""))
-            if exit_file.exists():
+            exit_str = str(job.get("exit_code_file") or "").strip()
+            exit_file = Path(exit_str) if exit_str else None
+            if exit_file is not None and exit_file.is_file():
                 try:
                     code_txt = exit_file.read_text(encoding="utf-8").strip()
                     rc = int(code_txt)
@@ -243,6 +260,11 @@ class TrainingJobManager:
             f"pathlib.Path({str(exit_file)!r}).write_text(str(rc), encoding='utf-8'); "
             "sys.exit(rc)"
         )
+        popen_kwargs: Dict[str, Any] = (
+            {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP}
+            if sys.platform == "win32"
+            else {"start_new_session": True}
+        )
         log_handle = open(log_path, "w", encoding="utf-8")
         try:
             proc = subprocess.Popen(
@@ -250,11 +272,10 @@ class TrainingJobManager:
                 stdout=log_handle,
                 stderr=subprocess.STDOUT,
                 cwd=str(Path(__file__).resolve().parents[2]),
-                start_new_session=True,
+                **popen_kwargs,
             )
-        except Exception:
+        finally:
             log_handle.close()
-            raise
 
         job_state = {
             "job_id": job_id,
@@ -280,8 +301,10 @@ class TrainingJobManager:
 
     def read_log_tail(self, log_path_str: str, max_lines: int = 80) -> str:
         """Read the latest lines of a training log file."""
+        if not log_path_str or not str(log_path_str).strip():
+            return ""
         p = Path(log_path_str)
-        if not p.exists():
+        if not p.is_file():
             return ""
         lines = p.read_text(encoding="utf-8", errors="replace").splitlines()
         return "\n".join(lines[-max_lines:])

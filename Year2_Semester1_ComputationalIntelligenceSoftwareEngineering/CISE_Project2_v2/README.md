@@ -141,32 +141,39 @@ Classify a `.cs` file or inline C# code completely offline:
 
 ### 6. Launch Local Cross-Platform Streamlit GUI
 
-The minimalist local web app (`1_Source/application/app.py`) provides 5 views (`Classify`, `Training`, `Evaluation`, `Dataset Inspection`, `Models`) plus a `Demonstration Mode` backed by verified local C# samples (`2_Dataset/demo_samples.json`).
+The minimalist, zero-emoji local web app (`1_Source/application/app.py`) provides 5 views (`Classify`, `Training`, `Evaluation`, `Dataset Inspection`, `Models`) plus a `Demonstration Mode` backed by verified local C# samples (`2_Dataset/demo_samples.json`).
 
 **Windows (PowerShell):**
 
 ```powershell
+.\run_app.ps1
+# Or with custom port:
+.\run_app.ps1 -Port 8502
+# Or directly via .venv:
 .venv\Scripts\python.exe -m streamlit run 1_Source/application/app.py
-# Or:
-.venv\Scripts\python.exe -m application.cli app
 ```
 
 **macOS / Linux:**
 
 ```bash
+./run_app.sh
+# Or with custom port:
+./run_app.sh --port 8502
+# Or directly via .venv:
 .venv/bin/python -m streamlit run 1_Source/application/app.py
-# Or:
-.venv/bin/python -m application.cli app
 ```
 
 ### 7. Run Automated Tests
 
 ```bash
-# Fast offline unit tests (no downloaded models or internet required)
+# Fast offline unit and GUI tests (no downloaded models or internet required)
 .venv/bin/pytest 1_Source/tests -m "not integration" -v
 
 # Integration tests (verifies real splits, offline model inference, and Streamlit UI)
 .venv/bin/pytest 1_Source/tests -m integration -v
+
+# Complete suite (38 tests total: 35 unit/GUI + 3 integration)
+.venv/bin/pytest 1_Source/tests -v
 ```
 
 ---
@@ -185,12 +192,14 @@ CISE_Project2_v2/
 │   │   └── schema.py
 │   ├── models/               # baseline.py, improved_models.py, codebert_classifier.py, trainer.py, evaluator.py, error_analyzer.py, experiment_manager.py
 │   ├── utilities/            # logging, I/O, deterministic seeds & device resolver
-│   └── tests/                # 29 offline unit tests + 3 integration tests
+│   └── tests/                # 35 offline unit & GUI tests + 3 integration tests
 ├── 2_Dataset/                # raw/, processed/, splits/ (v1_original), versions/v2_audited/, demo_samples.json, dataset_metadata.json
 ├── 3_Temporal/               # logs/, temporary/
 ├── 4_Build/                  # models/ (16 models + model_registry.json + best_model/), experiments/, reports/, predictions/
 ├── 5_Documentation/          # dataset, model, evaluation, and GUI documentation
 ├── .venv/
+├── run_app.ps1               # Windows PowerShell launcher using .venv
+├── run_app.sh                # macOS/Linux launcher using .venv
 ├── requirements.txt
 ├── README.md
 └── VERSION_SUMMARY.md
@@ -208,8 +217,9 @@ CISE_Project2_v2/
 ## Limitations
 
 - **Cross-Repository Generalization**: When tested strictly on unseen C# repositories, the Phase 2 `v2_audited` validation winner (`ast_rf__v2_audited__v2_audited`) reached `64.58%` Bugged precision at `29.81%` recall (`0.6174` PR-AUC), and `hybrid_lr__v2_audited__v2_audited` reached `68.00%` precision (`0.6247` PR-AUC), remaining below the `80%` held-out test target (`v1_original` `codebert`: `61.90%`).
-- **Single-Snippet Context**: Methods and classes are classified without project-wide compilation, call graphs, or runtime inputs, whereas many `InferredBugs` defects span multiple files or call boundaries.
-- **Statistical Estimate Only**: Predictions and confidence values do not guarantee code correctness or security.
+- **Single-Snippet Context**: Methods and classes are classified without project-wide compilation, call graphs, or runtime inputs, and the classifier is not a static-analysis bug locator that pinpoints exact faulty lines.
+- **Statistical Estimate Only**: Returned probability scores (whether train-calibrated sigmoid scores or uncalibrated outputs) are not guaranteed confidence bounds and do not prove code correctness or security.
+- **Platform Verification**: Live execution and browser server startup were verified on macOS (`Python 3.13.16`). The Windows launcher (`run_app.ps1`) and Windows process handling were inspected for portability, but live execution on Windows was not tested in this environment.
 
 ---
 

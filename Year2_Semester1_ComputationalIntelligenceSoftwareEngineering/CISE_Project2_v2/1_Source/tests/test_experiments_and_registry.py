@@ -57,7 +57,8 @@ def test_model_registry_and_cross_platform_paths(tmp_path: Path):
     models_dir = tmp_path / "models"
     existing_dir = models_dir / "demo_model"
     existing_dir.mkdir(parents=True)
-    (existing_dir / "inference_config.json").write_text("{}", encoding="utf-8")
+    (existing_dir / "inference_config.json").write_text('{"model_type": "improved_ml"}', encoding="utf-8")
+    (existing_dir / "model.joblib").write_text("stub", encoding="utf-8")
 
     reg = ModelRegistry(registry_path=models_dir / "model_registry.json", models_dir=models_dir)
     reg.register_model(
@@ -102,3 +103,45 @@ def test_demo_samples_file_schema():
     classifications = {s["expected_classification"] for s in samples}
     assert classifications == {"Clean", "Bugged"}
     assert any("class " in s["source_code"].lower() for s in samples)
+
+
+def test_model_registry_incompatible_artifact_status(tmp_path: Path):
+    models_dir = tmp_path / "models"
+
+    avail_dir = models_dir / "ok_baseline"
+    avail_dir.mkdir(parents=True)
+    (avail_dir / "inference_config.json").write_text('{"model_type": "baseline"}', encoding="utf-8")
+    (avail_dir / "model.joblib").write_text("stub", encoding="utf-8")
+
+    incompat_missing_payload = models_dir / "bad_payload"
+    incompat_missing_payload.mkdir(parents=True)
+    (incompat_missing_payload / "inference_config.json").write_text('{"model_type": "transformer"}', encoding="utf-8")
+
+    incompat_bad_json = models_dir / "bad_json"
+    incompat_bad_json.mkdir(parents=True)
+    (incompat_bad_json / "inference_config.json").write_text("{corrupt", encoding="utf-8")
+
+    reg = ModelRegistry(registry_path=models_dir / "model_registry.json", models_dir=models_dir)
+    for mid, path in [
+        ("ok_baseline", avail_dir),
+        ("missing_model", models_dir / "missing_dir"),
+        ("bad_payload", incompat_missing_payload),
+        ("bad_json", incompat_bad_json),
+    ]:
+        reg.register_model(
+            model_id=mid,
+            model_name=mid,
+            model_version="v_test",
+            model_type="baseline",
+            architecture="logistic_regression",
+            dataset_version="v1_original",
+            validation_metrics={"precision_bugged": 0.5},
+            selected_threshold=0.5,
+            artifact_path=path,
+        )
+
+    by_id = {m["model_id"]: m for m in reg.list_models()}
+    assert by_id["ok_baseline"]["artifact_status"] == "Available"
+    assert by_id["missing_model"]["artifact_status"] == "Missing"
+    assert by_id["bad_payload"]["artifact_status"] == "Incompatible"
+    assert by_id["bad_json"]["artifact_status"] == "Incompatible"

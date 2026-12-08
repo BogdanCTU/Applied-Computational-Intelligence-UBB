@@ -16,6 +16,7 @@ Locally executable supervised binary classifier for C# source code (`Clean` = `0
 - **Testing**: `pytest==9.2.0`
 
 ## 4. Directory Structure
+- Root launch scripts: `run_app.ps1` (Windows PowerShell) and `run_app.sh` (macOS/Linux), both using project-local `.venv` with configurable `--port` / `-Port` and `--headless` / `-Headless`.
 - `1_Source/application/`: `config.py`, `inference.py`, `cli.py`, `app.py`, `ui_state.py`, `demo_samples.py`, `components/metrics_view.py`, `views/` (`classify.py`, `train.py`, `evaluate.py`, `dataset.py`, `models.py`)
 - `1_Source/dataset/`: `schema.py`, `dataset_builder.py`, `collectors/` (`base.py`, `inferredbugs_collector.py`, `cvefixes_collector.py`, `github_collector.py`, `existing_datasets_collector.py`), `preprocessors/` (`csharp_parser.py`, `cleaner.py`, `ast_features.py`), `validators/` (`deduplicator.py`, `quality_validator.py`, `splitter.py`, `auditor.py`)
 - `1_Source/models/`: `baseline.py`, `improved_models.py`, `codebert_classifier.py`, `evaluator.py`, `trainer.py`, `error_analyzer.py`, `experiment_manager.py`
@@ -53,8 +54,13 @@ Locally executable supervised binary classifier for C# source code (`Clean` = `0
 - `1_Source/application/inference.py` (`BugDetectionInferenceEngine`, `classify_csharp_code`) supports `baseline`, `improved_ml`, and `transformer` artifacts completely offline (`local_files_only=True`), detects `Method` vs `Class` and `syntax_valid`, and outputs probabilistic classification results + statistical disclaimer.
 
 ## 10. GUI Workflow
-- Minimalist, zero-emoji, cross-platform Streamlit app (`1_Source/application/app.py`) launched via `.venv\Scripts\python.exe -m streamlit run 1_Source/application/app.py` (Windows) or `.venv/bin/python -m streamlit run 1_Source/application/app.py` (macOS/Linux).
-- **5 Views**: `Classify` (model selector, `Demonstration Mode` with `7` verified local C# samples in `2_Dataset/demo_samples.json`, `.cs` upload, `Clear Input`, probability/latency output), `Training` (validated parameters + persistent lock file `3_Temporal/temporary/active_training_job.json` + background subprocess log stream), `Evaluation` (held-out evaluation with frozen validation thresholds + PR/ROC/confusion charts), `Dataset Inspection` (20-row paginated explorer + filters + CSV export), `Models` (registry table + active model switch; delete disabled).
+- Minimalist, zero-emoji, cross-platform Streamlit app (`1_Source/application/app.py`) launched via `.\run_app.ps1` (Windows PowerShell) or `./run_app.sh` (macOS/Linux), or directly with `.venv\Scripts\python.exe -m streamlit run 1_Source/application/app.py` / `.venv/bin/python -m streamlit run 1_Source/application/app.py`.
+- **5 Views**:
+  - `Classify`: model selector (excludes Missing/Incompatible artifacts, clears stale prediction on model switch), `Demonstration Mode` (7 verified C# samples with Clean/Bugged reference labels, load + edit workflow), `.cs` upload, `Clear Input`, empty & non-C# input guards, `Bugged Probability`, `Clean Probability`, `Classification Threshold`, `Inference Latency` (`ms`), calibration note, and snippet-level non-locator disclaimer.
+  - `Training`: upfront training-duration notice, parameter validation, Windows/POSIX background subprocess execution with `active_training_job.json` lock file preventing simultaneous jobs, and live log stream.
+  - `Evaluation`: clearly separates Validation Metrics vs Saved Held-Out Test Metrics + confusion matrices + saved PR/ROC/CM charts; enforces frozen validation threshold and preserves existing saved held-out test records.
+  - `Dataset Inspection`: bounded 20-row paginated explorer with page clamping on filter changes, dataset version indicator, filters, metadata view, and CSV export.
+  - `Models`: registry table (`16` models) highlighting the validation-selected default best model (`is_best`), warning on `Missing`/`Incompatible` artifacts, and active model switching.
 
 ## 11. Important Configuration Settings (`1_Source/application/config.py`)
 - `DatasetConfig`: `min_chars=30`, `max_chars=3500`, `min_lines=2`, `max_lines=120`, `max_syntax_error_ratio=0.15`, `near_dup_jaccard_threshold=0.90`.
@@ -62,8 +68,10 @@ Locally executable supervised binary classifier for C# source code (`Clean` = `0
 - `EvaluationConfig`: `target_precision=0.80`, `min_recall=0.10`, `min_bugged_predictions_ratio=0.10`, `min_bugged_predictions_floor=10`.
 
 ## 12. Test Status
-- Offline unit & GUI tests (`pytest 1_Source/tests -m "not integration" -v`): **29 passed, 0 failed** (covers schemas, C# AST parsing/features, deduplication, audit/error analysis, baselines, improved ML, tiny transformer, experiment manager, registry portability, CLI, and 5-view Streamlit `AppTest`).
+- Offline unit & GUI tests (`pytest 1_Source/tests -m "not integration" -v`): **35 passed, 0 failed** (covers schemas, C# AST parsing/features, deduplication, audit/error analysis, baselines, improved ML, tiny transformer, experiment manager, registry `Available`/`Missing`/`Incompatible` status + portability, CLI, empty/non-C# validation, Demo Mode load/edit, model switching, inference error handling, training conflict locking, evaluation metrics display, and dataset page clamping).
 - Integration tests (`pytest 1_Source/tests -m integration -v`): **3 passed, 0 failed** (verifies zero leakage on `v1_original` and `v2_audited`, `ModelRegistry` + offline `best_model` inference on Method & Class, and full 5-view Streamlit smoke run).
+- Complete suite (`pytest 1_Source/tests -v`): **38 passed, 0 failed**.
+- Live macOS launch verification: `./run_app.sh --port 8519 --headless` started cleanly and returned `ok` on `http://127.0.0.1:8519/_stcore/health`.
 
 ## 13. Evaluation Status
 - **Phase 1 (`v1_original`, `test=745`, `375` actual Bugged)**: `codebert` (`Prec=0.6190, Rec=0.1040, F1=0.1781, PR-AUC=0.5519`), `unixcoder` (`Prec=0.6038, F1=0.1495`), `baseline_lr` (`Prec=0.5581, F1=0.1148`), `baseline_svm` (`Prec=0.5278, F1=0.0925`).
@@ -75,8 +83,9 @@ Locally executable supervised binary classifier for C# source code (`Clean` = `0
 
 ## 14. Known Limitations
 - Even on verified pairs (`v2_audited`), generalization drops from `83.82%` (validation) to `64.58%` (test) across completely unseen repositories.
-- Isolated snippet classification lacks project-wide compilation, call graphs, and inter-procedural dataflow needed for many `InferredBugs` warnings.
+- Isolated snippet classification lacks project-wide compilation, call graphs, and inter-procedural dataflow needed for many `InferredBugs` warnings, and does not pinpoint exact bug line locations.
 - Security subsets (`CrossVul`, `CVEfixes`) remain small in the audited test split (`20` and `22` samples respectively).
+- Live GUI startup and tests were verified on macOS (`Python 3.13.16`); `run_app.ps1` and Windows `ctypes` PID checks were written for Windows portability but not tested on a live Windows host.
 
 ## 15. Remaining Tasks
 - Future improvements outside the current submission: expand verified multi-repository C# bug-fix mining (`>= 10k` samples), enrich snippets with Roslyn semantic/dataflow summaries, and explore pairwise contrastive / AST-diff fine-tuning.
