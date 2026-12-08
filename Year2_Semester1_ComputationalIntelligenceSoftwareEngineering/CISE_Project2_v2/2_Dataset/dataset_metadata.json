@@ -1,0 +1,196 @@
+{
+  "generated_at_utc": "2026-12-08T13:23:00.828746+00:00",
+  "sources_requested": [
+    "inferredbugs",
+    "crossvul",
+    "cvefixes",
+    "github"
+  ],
+  "raw_record_counts_by_source": {
+    "inferredbugs": 8728,
+    "crossvul": 340,
+    "cvefixes": 122,
+    "github": 4
+  },
+  "cleaning_stats": {
+    "input_records": 9194,
+    "rejected_schema_or_empty": 0,
+    "rejected_low_confidence": 0,
+    "rejected_length": 2538,
+    "rejected_non_csharp_or_corrupt": 0,
+    "retained_minor_syntax_errors": 75,
+    "dropped_severe_syntax_errors": 4,
+    "syntax_valid_count": 6577,
+    "output_records": 6652
+  },
+  "deduplication_stats": {
+    "input_count": 6652,
+    "exact_label_conflicts_removed": 865,
+    "exact_duplicates_removed": 694,
+    "normalized_label_conflicts_removed": 23,
+    "normalized_duplicates_removed": 19,
+    "near_dup_conflicts_removed": 63,
+    "near_dup_duplicates_removed": 21,
+    "near_dup_clusters_detected": 39,
+    "output_count": 4967
+  },
+  "dataset_statistics": {
+    "total_samples": 4967,
+    "clean_samples": 2448,
+    "bugged_samples": 2519,
+    "bugged_ratio": 0.5071,
+    "unique_repositories": 690,
+    "unique_pairs": 2223,
+    "source_distribution": {
+      "inferredbugs": 4650,
+      "crossvul": 245,
+      "cvefixes": 68,
+      "github": 4
+    },
+    "sample_type_distribution": {
+      "Method": 3921,
+      "Class": 1046
+    },
+    "bug_category_distribution": {
+      "NONE": 2448,
+      "RESOURCE_LEAK": 1603,
+      "NULL_DEREFERENCE": 671,
+      "UNINITIALIZED_VALUE": 68,
+      "SECURITY_CWE-918": 50,
+      "SECURITY_CWE-502": 23,
+      "CONCURRENCY_DEFECT": 16,
+      "SECURITY_CWE-20": 14,
+      "SECURITY_CWE-79": 10,
+      "SECURITY_CWE-295": 9,
+      "SECURITY_NVD-CWE-NOINFO": 9,
+      "SECURITY_CWE-706": 8,
+      "SECURITY_CWE-94": 8,
+      "SECURITY_CWE-22": 5,
+      "SECURITY_CWE-294": 5,
+      "SECURITY_CWE-320": 2,
+      "SECURITY_CWE-352": 2,
+      "SECURITY_CWE-89": 2,
+      "GENERAL_BUG_FIX": 2,
+      "SECURITY_CWE-347": 1,
+      "SECURITY_CWE-74": 1,
+      "SECURITY_CWE-787": 1,
+      "SECURITY_CWE-330": 1,
+      "SECURITY_CWE-399": 1,
+      "SECURITY_CWE-755": 1,
+      "SECURITY_CWE-611": 1,
+      "SECURITY_CWE-354": 1,
+      "SECURITY_CWE-407": 1,
+      "SECURITY_CWE-307": 1,
+      "SECURITY_CWE-400": 1,
+      "SECURITY_CWE-770": 1
+    },
+    "label_confidence_distribution": {
+      "high": 4326,
+      "medium": 641
+    },
+    "syntax_valid_rate": 0.9869,
+    "char_length_stats": {
+      "min": 54,
+      "median": 825.0,
+      "mean": 1084.71,
+      "p90": 2388.0,
+      "max": 3499
+    },
+    "line_count_stats": {
+      "min": 2,
+      "median": 21.0,
+      "mean": 28.28,
+      "p90": 61.0,
+      "max": 119
+    }
+  },
+  "syntax_policy": {
+    "keep_minor_syntax_errors": true,
+    "max_syntax_error_ratio": 0.15
+  },
+  "source_d_candidate_assessment": [
+    {
+      "name": "CrossVul (C# subset via hitoshura25/crossvul)",
+      "url": "https://huggingface.co/datasets/hitoshura25/crossvul",
+      "languages": "21 languages; filtered strictly to language == 'csharp' (94 CVE file pairs)",
+      "license": "Apache-2.0 / Zenodo 4734050",
+      "label_quality": "High (real NVD CVE-linked before/after file pairs)",
+      "granularity": "File-level before/after -> parsed into C# Method & Class pairs",
+      "included": true,
+      "reason": "Real-world C# vulnerability fixes with verifiable CVE/CWE provenance."
+    },
+    {
+      "name": "Juliet Test Suite for C# 1.3 (NIST SAMATE)",
+      "url": "https://samate.nist.gov/SARD/testsuites.php",
+      "languages": "C#",
+      "license": "Public Domain (NIST) / community mirrors unverified",
+      "label_quality": "Synthetic SAST benchmark patterns (bad()/good() naming artifacts)",
+      "granularity": "Classes/Methods",
+      "included": false,
+      "reason": "Excluded from training/test because synthetic CWE boilerplate and bad/good naming conventions create severe shortcut leakage for ML classifiers; also NIST direct archive URL returned HTTP 404."
+    },
+    {
+      "name": "CyberNative/Code_Vulnerability_Security_DPO",
+      "url": "https://huggingface.co/datasets/CyberNative/Code_Vulnerability_Security_DPO",
+      "languages": "11 languages (423 c# rows)",
+      "license": "Apache-2.0",
+      "label_quality": "Unverified AI-generated DPO preference pairs (89.8% length bias noted by publisher)",
+      "granularity": "Snippets",
+      "included": false,
+      "reason": "Excluded per publisher correction notice warning that chosen/rejected labels are model-generated preferences, not verified security ground truth."
+    },
+    {
+      "name": "BigVul / Devign / DiverseVul / Defects4J",
+      "url": "https://github.com/rjust/defects4j",
+      "languages": "C/C++ (BigVul, Devign, DiverseVul) and Java (Defects4J)",
+      "license": "Various",
+      "label_quality": "High in native languages",
+      "granularity": "Functions/Methods",
+      "included": false,
+      "reason": "Excluded because they contain zero C# code; mixing languages violates task constraints."
+    }
+  ],
+  "charts": [
+    "/Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_ComputationalIntelligenceSoftwareEngineering/CISE_Project2_v2/4_Build/reports/dataset_class_and_type_distribution.png",
+    "/Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_ComputationalIntelligenceSoftwareEngineering/CISE_Project2_v2/4_Build/reports/dataset_source_and_category_distribution.png",
+    "/Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_ComputationalIntelligenceSoftwareEngineering/CISE_Project2_v2/4_Build/reports/dataset_length_distribution.png"
+  ],
+  "split_metadata": {
+    "split_strategy": "repository_grouped",
+    "fallback_reason": "",
+    "seed": 42,
+    "target_ratios": {
+      "train": 0.7,
+      "val": 0.15,
+      "test": 0.15
+    },
+    "actual_counts": {
+      "train": {
+        "total": 3476,
+        "clean": 1716,
+        "bugged": 1760,
+        "repositories": 499
+      },
+      "val": {
+        "total": 746,
+        "clean": 362,
+        "bugged": 384,
+        "repositories": 110
+      },
+      "test": {
+        "total": 745,
+        "clean": 370,
+        "bugged": 375,
+        "repositories": 81
+      }
+    },
+    "leakage_checks_passed": true,
+    "repository_disjoint": true,
+    "cross_split_near_dups": 0,
+    "split_sizes": {
+      "train": 3476,
+      "val": 746,
+      "test": 745
+    }
+  }
+}
