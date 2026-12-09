@@ -15,7 +15,7 @@ Locally executable supervised binary classifier for C# source code (`Clean` = `0
   - Fixed `probability_calibrated` metadata flag in `1_Source/application/inference.py` (`True` only for `ast_rf`, `pair_contrastive_lr`, `linear_svm`).
   - Added structured `project_context` diagnostics (`resolved_refs_count`, `unresolved_packages`, `symbol_resolution_rate`, graceful missing-path / snippet-model fallback warnings) in `inference.py` and optional `.csproj`/`.sln` UI controls + `Load Included DemoApp.sln Fixture` button in `views/classify.py`.
   - Fixed live evaluation context passing (`build_context_list_for_dataframe`) and `v3`/`v4` chart resolution in `views/evaluate.py`.
-  - Restored top-level `4_Build/reports/evaluation_report.json` (`v1_original`) while keeping `4_Build/models/best_model/` (`ast_rf__v2_audited__v2_audited`) and all `98` registered models untouched.
+  - Restored top-level `4_Build/reports/evaluation_report.json` (`v1_original`) while keeping `4_Build/models/best_model/` (`ast_rf__v2_audited__v2_audited`) and `12` curated active registered models untouched (pruning `86` superseded intermediate checkpoints and `43` older experiment JSONs).
 
 ## 3. Technology Stack
 - **Python**: `3.13.16` in project-local `.venv` (`.venv/lib/python3.13/site-packages/cise_project_source.pth` points to `1_Source/`)
@@ -33,7 +33,7 @@ Locally executable supervised binary classifier for C# source code (`Clean` = `0
 - `1_Source/tests/`: 14 test modules (`54` tests total: `51` offline unit/GUI + `3` integration) + `fixtures/sample_csharp_project/`
 - `2_Dataset/`: `raw/`, `processed/`, `splits/` (`v1_original`), `versions/{v2_audited, v3_expanded}/`, `demo_samples.json`, `dataset_metadata.json`
 - `3_Temporal/`: `logs/`, `temporary/`
-- `4_Build/`: `models/` (`98` registered models + `model_registry.json` + `best_model/`), `experiments/` (`50` `v4_*` JSON records), `reports/`, `predictions/`
+- `4_Build/`: `models/` (`12` curated active registered models + `model_registry.json` + `best_model/`), `experiments/` (`7` final `v4` JSON records), `reports/`, `predictions/`
 - `5_Documentation/`: `final_research_validation_report.md`, `final_results.md`, `dataset_documentation.md`, `dataset_audit_report.md`, `dataset_expansion_methodology.md`, `error_analysis_report.md`, `project_aware_analysis_methodology.md`, `model_documentation.md`, `evaluation_documentation.md`, `gui_documentation.md`
 
 ## 5. Dataset Sources & Split Summary
@@ -48,7 +48,7 @@ Locally executable supervised binary classifier for C# source code (`Clean` = `0
 
 ## 7. CLI & GUI Workflows
 - CLI subcommands (`1_Source/application/cli.py`): `collect`, `preprocess`, `build-dataset`, `split`, `audit-dataset`, `build-expanded-dataset`, `train`, `cv-experiments`, `evaluate`, `error-analysis`, `advanced-error-analysis`, `list-models`, `predict` (with `--project` / `--enclosing-file`), `analyze-project`, `app`.
-- Launch GUI: `./run_app.sh` (macOS/Linux) or `.\run_app.ps1` (Windows PowerShell). All `98` registered models report `Available` on disk; default `best_model` is `ast_rf__v2_audited__v2_audited` (`th=0.569135`).
+- Launch GUI: `./run_app.sh` (macOS/Linux) or `.\run_app.ps1` (Windows PowerShell). All `12` curated registered models report `Available` on disk; default `best_model` is `ast_rf__v2_audited__v2_audited` (`th=0.569135`).
 
 ## 8. Key Configuration Settings (`1_Source/application/config.py`)
 - `DatasetConfig`: `min_chars=30`, `max_chars=3500`, `min_lines=2`, `max_lines=120`, `max_syntax_error_ratio=0.15`, `near_dup_jaccard_threshold=0.90`.
@@ -70,5 +70,5 @@ Locally executable supervised binary classifier for C# source code (`Clean` = `0
 
 ## 11. Known Limitations & Future Work
 - Snippet corpora lack full compilable `.sln` dependencies (`RoslynAnalyzer` flags missing NuGet packages without running `dotnet restore`).
-- Prior Phase 1–3 experiment JSONs (`4_Build/experiments/`) were pruned earlier (while all `98` model artifacts, all prediction CSVs, and all `50` `v4_*` experiment JSONs remain intact and reproducible).
+- Superseded intermediate Phase 1–4 checkpoints (`86` dirs) and earlier experiment JSONs (`43` files) were pruned after audit verification to keep the delivery workspace compact while preserving `best_model/`, all `12` curated representative models, all `7` final `v4` experiment JSONs, all final prediction CSVs, and all datasets/reports cleanly.
 - Windows live execution of `run_app.ps1` was not tested directly on a Windows host.

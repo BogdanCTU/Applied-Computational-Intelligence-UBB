@@ -205,7 +205,7 @@ CISE_Project2_v2/
 │   └── tests/                # 39 offline unit & GUI tests + 3 integration tests
 ├── 2_Dataset/                # raw/, processed/, splits/ (v1_original), versions/{v2_audited, v3_expanded}/, demo_samples.json, dataset_metadata.json
 ├── 3_Temporal/               # logs/, temporary/
-├── 4_Build/                  # models/ (98 models + model_registry.json + best_model/), experiments/, reports/, predictions/
+├── 4_Build/                  # models/ (12 curated active models + model_registry.json + best_model/), experiments/ (7 final v4 records), reports/, predictions/
 ├── 5_Documentation/          # dataset, model, evaluation, audit, validation, final results, and GUI documentation
 ├── .venv/
 ├── run_app.ps1               # Windows PowerShell launcher using .venv
