@@ -23,6 +23,7 @@ from application.config import (
     ensure_project_directories,
     get_dataset_paths,
 )
+from dataset.preprocessors.context_resolver import build_context_list_for_dataframe
 from models.baseline import BaselineBugClassifier
 from models.codebert_classifier import TransformerBugClassifier
 from models.evaluator import (
@@ -37,7 +38,11 @@ from models.evaluator import (
     write_evaluation_reports,
 )
 from models.experiment_manager import ExperimentManager, ModelRegistry
-from models.improved_models import IMPROVED_MODEL_VARIANTS, ImprovedBugClassifier
+from models.improved_models import (
+    CONTEXT_FEATURE_PROFILES,
+    IMPROVED_MODEL_VARIANTS,
+    ImprovedBugClassifier,
+)
 from utilities.io_utils import load_dataframe, read_json, write_json
 from utilities.logging_utils import setup_logger
 from utilities.seed_utils import clear_device_cache, set_global_seed
@@ -52,6 +57,7 @@ SUPPORTED_TRAIN_MODELS = (
     "ast_rf",
     "hybrid_lr",
     "hybrid_ensemble",
+    "pair_contrastive_lr",
 )
 
 
@@ -125,6 +131,7 @@ def train_and_select_models(
     explicit_threshold: Optional[float] = None,
     dataset_version: str = "v1_original",
     version_tag: str = "",
+    feature_profile: str = "baseline_ast",
     update_best_model: bool = True,
     experiments_dir: Path = EXPERIMENTS_DIR,
     registry_path: Path = MODEL_REGISTRY_PATH,
@@ -181,21 +188,49 @@ def train_and_select_models(
             train_cfg_dict = {"seed": b_cfg.seed, "variant": variant}
             train_info: Dict[str, Any] = {"device": "cpu", "train_samples": len(train_codes)}
         elif key in IMPROVED_MODEL_VARIANTS:
-            logger.info(f"Training improved AST/hybrid model '{model_id}' on {dataset_version} (CPU)...")
-            clf = ImprovedBugClassifier(model_variant=key, seed=b_cfg.seed)
-            clf.fit(train_codes, train_labels, val_codes=val_codes, val_labels=val_labels)
-            val_probs = clf.predict_proba(val_codes)
+            logger.info(
+                f"Training improved model '{model_id}' (profile={feature_profile}) on {dataset_version} (CPU)..."
+            )
+            use_ctx = feature_profile in CONTEXT_FEATURE_PROFILES
+            tr_contexts = build_context_list_for_dataframe(train_df)[0] if use_ctx else None
+            va_contexts = build_context_list_for_dataframe(val_df)[0] if use_ctx else None
+            tr_repos = train_df["repository"].astype(str).tolist() if "repository" in train_df.columns else None
+            tr_pairs = (
+                (train_df["pair_id"].astype(str) + "::" + train_df["sample_type"].astype(str)).tolist()
+                if "pair_id" in train_df.columns and "sample_type" in train_df.columns
+                else None
+            )
+            clf = ImprovedBugClassifier(
+                model_variant=key,
+                seed=b_cfg.seed,
+                feature_profile=feature_profile,
+            )
+            clf.fit(
+                train_codes,
+                train_labels,
+                val_codes=val_codes,
+                val_labels=val_labels,
+                train_contexts=tr_contexts,
+                val_contexts=va_contexts,
+                train_repos=tr_repos if use_ctx else None,
+                train_pair_ids=tr_pairs,
+            )
+            val_probs = clf.predict_proba(val_codes, contexts=va_contexts)
             model_type = "improved_ml"
-            architecture = key
+            architecture = f"{key}:{feature_profile}"
             device_used = "cpu"
             train_cfg_dict = {
                 "seed": b_cfg.seed,
                 "variant": key,
+                "feature_profile": feature_profile,
+                "selected_c": clf.selected_c,
                 "ensemble_weights": clf.ensemble_weights,
             }
             train_info = {
                 "device": "cpu",
                 "train_samples": len(train_codes),
+                "feature_profile": feature_profile,
+                "selected_c": clf.selected_c,
                 "ensemble_weights": clf.ensemble_weights,
             }
         elif key in {"codebert", "unixcoder", "graphcodebert", "transformer"}:
@@ -375,6 +410,7 @@ def train_and_select_models(
         "best_model": best_id,
         "dataset_version": dataset_version,
         "version_tag": version_tag or "v1",
+        "feature_profile": feature_profile,
         "selection_split": "val",
         "target_precision": e_cfg.target_precision,
         "min_recall": e_cfg.min_recall,
@@ -461,6 +497,7 @@ def evaluate_models_on_test(
     test_results: Dict[str, Dict[str, Any]] = {}
     pr_curves: Dict[str, np.ndarray] = {}
 
+    test_contexts_cached: Optional[List[Dict[str, Any]]] = None
     for name in candidates:
         mdir = models_dir / name
         if not (mdir / "inference_config.json").exists():
@@ -470,10 +507,19 @@ def evaluate_models_on_test(
         meta = cfg_json.get("metadata") or {}
         model = _load_model_from_dir(mdir, device=device)
         threshold = float(threshold_override if threshold_override is not None else model.threshold)
+        t_inf0 = time.perf_counter()
         if isinstance(model, TransformerBugClassifier):
             probs = model.predict_proba(test_codes, use_sliding_window=use_sliding_window)
+        elif (
+            isinstance(model, ImprovedBugClassifier)
+            and model.feature_profile in CONTEXT_FEATURE_PROFILES
+        ):
+            if test_contexts_cached is None:
+                test_contexts_cached = build_context_list_for_dataframe(test_df)[0]
+            probs = model.predict_proba(test_codes, contexts=test_contexts_cached)
         else:
             probs = model.predict_proba(test_codes)
+        inf_sec = time.perf_counter() - t_inf0
 
         metrics = compute_classification_metrics(
             y_test,
@@ -481,6 +527,7 @@ def evaluate_models_on_test(
             threshold=threshold,
             target_precision=target_precision,
         )
+        metrics["inference_duration_seconds"] = round(float(inf_sec), 4)
         by_type = compute_subgroup_metrics(
             test_df, probs, threshold=threshold, target_precision=target_precision, group_col="sample_type"
         )

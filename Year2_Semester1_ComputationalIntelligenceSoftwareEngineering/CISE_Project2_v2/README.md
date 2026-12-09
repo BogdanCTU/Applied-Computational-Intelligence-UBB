@@ -11,8 +11,9 @@ Given a C# method or complete class supplied by a user at runtime, predict wheth
 - **Primary Evaluation Objective**: Achieve at least **80% precision (`0.80`) for the `Bugged` class** on a held-out, repository-disjoint test dataset while avoiding trivial classifiers (`min_recall >= 0.10` and minimum predicted Bugged count).
 - **Actual Measured Result**:
   - **Phase 1 (`v1_original`, `745` held-out test samples, `81` unseen repos)**: Validation-selected `codebert` achieved **`61.90%` (`0.6190`) Bugged precision** (`10.40%` recall, `17.81%` Bugged F1, `0.5519` PR-AUC).
-  - **Phase 2 (`v2_audited`, `1,394` verified paired samples, `208` held-out test samples, `65` unseen repos)**: Dataset quality audit removed `1,366` unverified `InferredBugs` pairs and `841` unpaired singletons while preserving `v1_original` intact. On `v2_audited`, all 8 models exceeded `80%` Bugged precision on validation (`83.82%` precision, `54.29%` recall for winner `ast_rf__v2_audited__v2_audited`), and on the held-out test set the validation winner achieved **`64.58%` Bugged precision**, **`29.81%` recall**, **`40.79%` Bugged F1**, and **`0.6174` PR-AUC** (`hybrid_lr` reached **`68.00%` test precision**, `32.69%` recall, `44.16%` F1, `0.6247` PR-AUC).
-  - **80% Test Target Status**: **Not achieved on the held-out test set** under strict cross-repository generalization, though dataset auditing and AST/hybrid modeling more than doubled Bugged F1 (`0.1781` -> `0.4079` / `0.4528`). See [Evaluation Documentation](5_Documentation/evaluation_documentation.md) and [Dataset Documentation](5_Documentation/dataset_documentation.md).
+  - **Phase 2 (`v2_audited`, `1,394` verified paired samples, `208` held-out test samples, `65` unseen repos)**: Dataset quality audit removed `1,366` unverified `InferredBugs` pairs and `841` unpaired singletons while preserving `v1_original` intact. On `v2_audited`, all 8 models exceeded `80%` Bugged precision on validation (`83.82%` precision, `54.29%` recall for winner `ast_rf__v2_audited__v2_audited`), and on the held-out test set the validation winner achieved **`64.58%` Bugged precision**, **`29.81%` recall**, **`40.79%` Bugged F1**, and **`0.6174` PR-AUC** (`hybrid_lr` reached **`68.00%` test precision**, `32.69%` recall, `44.16%` F1, `0.6247` PR-AUC). Adding Enhanced AST + `.NET 9` Roslyn semantic features (`v3_combined`) on `v2_audited` raised held-out Bugged F1 to **`0.5444`** (`hybrid_ensemble`) / **`0.5699`** (`hybrid_lr enh_ast`, `52.88%` recall) and `hybrid_lr` PR-AUC to **`0.6332`**.
+  - **Phase 3 (`v3_expanded`, `3,072` verified paired samples across `950` repos, `464` held-out test samples, `142` unseen repos)**: Expanded via 5-gate verified BigCode CommitPack C# commits (`1,680` samples) + `v2_audited` (`1,222` InferredBugs, `170` security/GitHub) with `v2_audited` test repos pinned to `test`. On `v3_expanded` test, the strict validation-selected winner (`ast_hgb__v3_expanded__v3_base`) reached **`67.57%` precision** (`21.55%` recall, `0.6091` PR-AUC); `hybrid_lr__v3_expanded__v3_combined` achieved **`0.6504` PR-AUC** and **`0.6451` ROC-AUC** (`73.02%` prec, `19.83%` rec); and high-threshold `hybrid_ensemble__v3_expanded__v3_combined` / `ast_rf__v3_expanded__v3_combined` reached **`80.95%`** / **`82.05%` precision** at `14.66%` / `13.79%` recall.
+  - **Phase 4 (`v4_*` Project/Enclosing-File Roslyn Context & 5-Fold Repo-Grouped CV)**: Added multi-dimensional error analysis ([Error Analysis Report](5_Documentation/error_analysis_report.md)) and `.NET 9` `.csproj`/`.sln`/enclosing-file Roslyn semantic & call-graph analysis (`roslyn_project_context`, `combined_context`, [Project-Aware Analysis Methodology](5_Documentation/project_aware_analysis_methodology.md)). On `v3_expanded` held-out test (`464` samples, `142` unseen repos), the #1 validation-ranked model (`hybrid_ensemble__v3_expanded__v4_comb_ctx`) achieved **`75.32%` `[0.6465, 0.8360]` precision at `25.00%` recall (`0.3754` F1, `0.6704` PR-AUC, `0.6571` ROC-AUC)** (or **`71.05%` precision / `34.91%` recall / `0.4682` F1** at its frozen `balanced_recall_p70` threshold `0.5644`), and **`roslyn_project_context`** more than doubled recall vs isolated Roslyn (`11.64% -> 24.57%`) with **`0.6748` PR-AUC**. Validation #3 model `ast_hgb__v3_expanded__v4_comb_ctx` (`th=0.7342` frozen on `P >= 0.80`) reached **`83.33%`** (`[0.7197, 0.9069]`, `21.55%` recall) on `v3_expanded/test` and **`81.48%`** (`[0.6330, 0.9182]`, `21.15%` recall) on `v2_audited/test`, though top-1 validation selection (`75.32%` / `74.19%`) and wide CIs confirm that unseen-repo generalization at `>= 80%` precision + high recall remains sensitive to operating point and project-wide compilation availability. See [Evaluation Documentation](5_Documentation/evaluation_documentation.md), [Dataset Audit Report](5_Documentation/dataset_audit_report.md), and [Dataset Expansion Methodology](5_Documentation/dataset_expansion_methodology.md).
 
 ---
 
@@ -22,7 +23,7 @@ Given a C# method or complete class supplied by a user at runtime, predict wheth
 - **Deep Learning / Transformers**: `torch==2.15.0`, `transformers==5.27.0`, `accelerate==1.16.0`
 - **Datasets & Data Analysis**: `datasets==5.2.0`, `pandas==3.1.2`, `numpy==2.5.5`, `pyarrow==26.0.1`
 - **Traditional ML & Metrics**: `scikit-learn==1.9.1`, `joblib==1.6.0`
-- **C# Parsing**: `tree-sitter==0.27.0`, `tree-sitter-c-sharp==0.24.0`
+- **C# Parsing & Semantic Analysis**: `tree-sitter==0.27.0`, `tree-sitter-c-sharp==0.24.0`, optional local `.NET 9` Roslyn analyzer (`Microsoft.CodeAnalysis.CSharp 4.14.0`, automatic fallback when `.NET` is unavailable)
 - **Visualization & UI**: `streamlit==1.68.0`, `matplotlib==3.11.2`, `seaborn==0.13.2`
 - **Testing**: `pytest==9.2.0`
 
@@ -100,24 +101,28 @@ Audits before/after fix evidence, singletons, source skew, and syntax quality on
 .venv/bin/python -m application.cli audit-dataset --seed 42
 ```
 
+### 2c. Expand Dataset with Verified CommitPack C# Bug Fixes (`v3_expanded`)
+
+Collects permissively licensed, diff-verified C# bug-fix pairs from BigCode CommitPack (excluding all `v1_original` / `v2_audited` held-out test repositories), merges with `v2_audited`, deduplicates globally, and creates `2_Dataset/versions/v3_expanded/` (`3,072` samples across `950` repos):
+
+```bash
+.venv/bin/python -m application.cli build-expanded-dataset --target-commitpack-pairs 850 --seed 42
+```
+
 ### 3. Train Models (Validation-Only Selection)
 
-Trains traditional ML baselines (`baseline_lr`, `baseline_svm`), AST & hybrid classifiers (`ast_hgb`, `ast_rf`, `hybrid_lr`, `hybrid_ensemble`), and transformers (`codebert`, `unixcoder`) on `v1_original` or `v2_audited`, registering runs in `4_Build/models/model_registry.json` and `4_Build/experiments/`:
+Trains traditional ML baselines (`baseline_lr`, `baseline_svm`), AST / Roslyn / context / hybrid classifiers (`ast_hgb`, `ast_rf`, `hybrid_lr`, `hybrid_ensemble`, `pair_contrastive_lr`, configurable via `--feature-profile baseline_ast|enhanced_ast|roslyn_semantic|combined_all|roslyn_project_context|combined_context`), and transformers (`codebert`, `unixcoder`) on `v1_original`, `v2_audited`, or `v3_expanded`:
 
 ```bash
 .venv/bin/python -m application.cli train \
-  --models baseline_lr baseline_svm ast_hgb ast_rf hybrid_lr hybrid_ensemble codebert unixcoder \
-  --dataset-version v2_audited \
-  --version-tag v2_audited \
-  --epochs 3 \
-  --batch-size 8 \
-  --max-length 256 \
-  --learning-rate 3e-5 \
-  --freeze-layers 6 \
+  --models ast_hgb ast_rf hybrid_lr hybrid_ensemble \
+  --dataset-version v3_expanded \
+  --feature-profile combined_all \
+  --version-tag v3_combined \
   --min-recall 0.10 \
   --seed 42 \
-  --device auto \
-  --target-precision 0.80
+  --target-precision 0.80 \
+  --no-update-best
 ```
 
 ### 4. Evaluate on Held-Out Test Split & Run Error Analysis
@@ -127,16 +132,19 @@ Evaluates registered models once on the chosen held-out test split using their f
 ```bash
 .venv/bin/python -m application.cli evaluate --dataset-version v2_audited --version-tag v2_audited --device auto --target-precision 0.80
 .venv/bin/python -m application.cli error-analysis --dataset-version v2_audited --predictions-dir 4_Build/predictions/v2_audited --output-dir 4_Build/reports/error_analysis_v2_audited
+.venv/bin/python -m application.cli advanced-error-analysis --dataset-version v3_expanded --split val --models ast_hgb__v3_expanded__v3_base --output-dir 4_Build/reports/error_analysis_v3_advanced/val_v3_expanded
 .venv/bin/python -m application.cli list-models
 ```
 
-### 5. Real-Time Local Inference
+### 5. Real-Time Local Inference & Project Inspection
 
-Classify a `.cs` file or inline C# code completely offline:
+Classify a `.cs` file or inline C# code completely offline, optionally supplying a `.csproj`, `.sln`, or enclosing `.cs` file for project-aware Roslyn context:
 
 ```bash
 .venv/bin/python -m application.cli predict --file path/to/Sample.cs
 .venv/bin/python -m application.cli predict --code "public int Len(string s) { return s.Length; }"
+.venv/bin/python -m application.cli predict --code "public int BuggyFactoryLeak() { var h = ResourceFactory.OpenHandle(); return h.ReadLength(); }" --project path/to/App.sln
+.venv/bin/python -m application.cli analyze-project --project 1_Source/tests/fixtures/sample_csharp_project/DemoApp.sln --target-method BuggyFactoryLeak
 ```
 
 ### 6. Launch Local Cross-Platform Streamlit GUI
@@ -172,7 +180,7 @@ The minimalist, zero-emoji local web app (`1_Source/application/app.py`) provide
 # Integration tests (verifies real splits, offline model inference, and Streamlit UI)
 .venv/bin/pytest 1_Source/tests -m integration -v
 
-# Complete suite (38 tests total: 35 unit/GUI + 3 integration)
+# Complete suite (48 tests total: 45 unit/GUI + 3 integration)
 .venv/bin/pytest 1_Source/tests -v
 ```
 
@@ -185,17 +193,18 @@ CISE_Project2_v2/
 ├── 1_Source/
 │   ├── application/          # CLI, minimalist GUI (app.py, views/, components/, ui_state.py, demo_samples.py), inference.py, config.py
 │   ├── dataset/
-│   │   ├── collectors/       # InferredBugs, CVEfixes, GitHub REST, CrossVul C#
-│   │   ├── preprocessors/    # tree-sitter C# parser, cleaner, 45 AST structural features (ast_features.py)
+│   │   ├── collectors/       # InferredBugs, CVEfixes, GitHub REST, CrossVul C#, CommitPack C#
+│   │   ├── preprocessors/    # tree-sitter C# parser, cleaner, AST features (45), enhanced AST (86), .NET 9 Roslyn analyzer (22)
 │   │   ├── validators/       # deduplicator, quality_validator, leakage-free splitter, auditor (auditor.py)
 │   │   ├── dataset_builder.py
+│   │   ├── version_builder.py
 │   │   └── schema.py
 │   ├── models/               # baseline.py, improved_models.py, codebert_classifier.py, trainer.py, evaluator.py, error_analyzer.py, experiment_manager.py
 │   ├── utilities/            # logging, I/O, deterministic seeds & device resolver
-│   └── tests/                # 35 offline unit & GUI tests + 3 integration tests
-├── 2_Dataset/                # raw/, processed/, splits/ (v1_original), versions/v2_audited/, demo_samples.json, dataset_metadata.json
+│   └── tests/                # 39 offline unit & GUI tests + 3 integration tests
+├── 2_Dataset/                # raw/, processed/, splits/ (v1_original), versions/{v2_audited, v3_expanded}/, demo_samples.json, dataset_metadata.json
 ├── 3_Temporal/               # logs/, temporary/
-├── 4_Build/                  # models/ (16 models + model_registry.json + best_model/), experiments/, reports/, predictions/
+├── 4_Build/                  # models/ (48 models + model_registry.json + best_model/), experiments/, reports/, predictions/
 ├── 5_Documentation/          # dataset, model, evaluation, and GUI documentation
 ├── .venv/
 ├── run_app.ps1               # Windows PowerShell launcher using .venv
@@ -226,7 +235,11 @@ CISE_Project2_v2/
 ## Further Documentation
 
 - [Dataset Documentation](5_Documentation/dataset_documentation.md)
+- [Dataset Audit Report (`v2_audited`)](5_Documentation/dataset_audit_report.md)
+- [Dataset Expansion Methodology (`v3_expanded`)](5_Documentation/dataset_expansion_methodology.md)
 - [Model Documentation](5_Documentation/model_documentation.md)
 - [Evaluation Documentation](5_Documentation/evaluation_documentation.md)
+- [Error Analysis Report](5_Documentation/error_analysis_report.md)
+- [Project-Aware Analysis Methodology](5_Documentation/project_aware_analysis_methodology.md)
 - [GUI Documentation](5_Documentation/gui_documentation.md)
 - [Version Summary](VERSION_SUMMARY.md)

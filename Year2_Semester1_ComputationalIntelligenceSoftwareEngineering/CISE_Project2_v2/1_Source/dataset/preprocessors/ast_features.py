@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from functools import lru_cache
 import re
 from typing import Dict, List, Sequence, Set
 
@@ -86,6 +87,11 @@ def _has_ancestor_type(node: object, target_types: Set[str]) -> bool:
 
 def extract_csharp_ast_features(code: str) -> Dict[str, float]:
     """Extract deterministic AST, resource-safety, null-safety, and structural C# features."""
+    return dict(_extract_csharp_ast_features_cached("" if code is None else str(code)))
+
+
+@lru_cache(maxsize=8192)
+def _extract_csharp_ast_features_cached(code: str) -> Dict[str, float]:
     cleaned = clean_raw_code(code)
     if not cleaned:
         return {name: 0.0 for name in AST_FEATURE_NAMES}

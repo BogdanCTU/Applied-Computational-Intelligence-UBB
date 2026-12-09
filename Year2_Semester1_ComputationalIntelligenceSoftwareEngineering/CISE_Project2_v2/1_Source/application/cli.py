@@ -36,9 +36,12 @@ from dataset.dataset_builder import (
     run_preprocess_and_build,
     run_split,
 )
+from dataset.preprocessors.roslyn_context_features import inspect_csharp_project
 from dataset.validators.auditor import run_dataset_audit
-from models.error_analyzer import run_error_analysis_all
+from dataset.version_builder import build_expanded_dataset_version
+from models.error_analyzer import run_advanced_error_analysis, run_error_analysis_all
 from models.experiment_manager import ModelRegistry
+from models.improved_models import SUPPORTED_FEATURE_PROFILES
 from models.trainer import SUPPORTED_TRAIN_MODELS, evaluate_models_on_test, train_and_select_models
 
 
@@ -108,6 +111,26 @@ def build_parser() -> argparse.ArgumentParser:
     p_err.add_argument("--output-dir", type=Path, default=ERROR_ANALYSIS_DIR)
     p_err.add_argument("--pattern", type=str, default="test_predictions_*.csv")
 
+    # advanced-error-analysis
+    p_aerr = sub.add_parser(
+        "advanced-error-analysis",
+        help="Run multi-dimensional AST/Roslyn/pair error analysis on val or frozen test splits.",
+    )
+    p_aerr.add_argument("--dataset-version", type=str, default="v3_expanded")
+    p_aerr.add_argument("--split", choices=["val", "test"], default="val")
+    p_aerr.add_argument("--predictions-dir", type=Path, default=None)
+    p_aerr.add_argument("--models", nargs="+", default=None)
+    p_aerr.add_argument("--models-dir", type=Path, default=MODELS_DIR)
+    p_aerr.add_argument("--device", choices=["auto", "cpu", "cuda", "mps"], default="auto")
+    p_aerr.add_argument("--output-dir", type=Path, default=ERROR_ANALYSIS_DIR)
+
+    # build-expanded-dataset
+    p_exp = sub.add_parser("build-expanded-dataset", help="Collect verified CommitPack C# pairs and build v3_expanded.")
+    p_exp.add_argument("--target-commitpack-pairs", type=int, default=1050)
+    p_exp.add_argument("--max-lines-per-shard", type=int, default=45000)
+    p_exp.add_argument("--force-collect", action="store_true")
+    p_exp.add_argument("--seed", type=int, default=42)
+
     # list-models
     p_list = sub.add_parser("list-models", help="Sync and list models in the model registry.")
     p_list.add_argument("--models-dir", type=Path, default=MODELS_DIR)
@@ -122,6 +145,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_train.add_argument("--dataset-version", type=str, default="v1_original")
     p_train.add_argument("--version-tag", type=str, default="")
+    p_train.add_argument(
+        "--feature-profile",
+        choices=list(SUPPORTED_FEATURE_PROFILES),
+        default="baseline_ast",
+        help="Feature profile for improved ML models.",
+    )
     p_train.add_argument("--pretrained-model", type=str, default=None, help="Override HF pretrained model ID.")
     p_train.add_argument("--epochs", type=int, default=3)
     p_train.add_argument("--batch-size", type=int, default=8)
@@ -161,6 +190,14 @@ def build_parser() -> argparse.ArgumentParser:
     p_pred.add_argument("--model-dir", type=Path, default=BEST_MODEL_DIR)
     p_pred.add_argument("--device", choices=["auto", "cpu", "cuda", "mps"], default="auto")
     p_pred.add_argument("--threshold", type=float, default=None)
+    p_pred.add_argument("--project", type=Path, default=None, help="Optional .csproj, .sln, or C# project dir.")
+    p_pred.add_argument("--enclosing-file", type=Path, default=None, help="Optional enclosing .cs file for context.")
+
+    # analyze-project
+    p_proj = sub.add_parser("analyze-project", help="Inspect a .csproj, .sln, or C# directory with Roslyn.")
+    p_proj.add_argument("--project", type=Path, required=True, help="Path to .csproj, .sln, or project directory.")
+    p_proj.add_argument("--target-file", type=str, default=None)
+    p_proj.add_argument("--target-method", type=str, default=None)
 
     # app
     p_app = sub.add_parser("app", help="Launch the local Streamlit web interface.")
@@ -256,6 +293,34 @@ def main(argv: Optional[List[str]] = None) -> int:
             print(json.dumps(res, indent=2, default=str))
             return 0
 
+        if args.command == "advanced-error-analysis":
+            res = run_advanced_error_analysis(
+                dataset_version=args.dataset_version,
+                split_name=args.split,
+                output_dir=args.output_dir,
+                predictions_dir=args.predictions_dir,
+                model_names=args.models,
+                models_dir=args.models_dir,
+                device=args.device,
+            )
+            print(json.dumps({"dataset_version": res["dataset_version"], "split": res["split_name"], "models": list(res["models"].keys())}, indent=2))
+            return 0
+
+        if args.command == "build-expanded-dataset":
+            res = build_expanded_dataset_version(
+                target_commitpack_pairs=args.target_commitpack_pairs,
+                max_lines_per_shard=args.max_lines_per_shard,
+                force_collect=args.force_collect,
+                seed=args.seed,
+            )
+            print(json.dumps({
+                "dataset_version": res["dataset_version"],
+                "dataset_statistics": res["dataset_statistics"],
+                "split_metadata": res["split_metadata"],
+                "commitpack_collection_stats": res["commitpack_collection_stats"],
+            }, indent=2, default=str))
+            return 0
+
         if args.command == "list-models":
             reg = ModelRegistry(models_dir=args.models_dir)
             models = reg.sync_existing_models()
@@ -291,6 +356,7 @@ def main(argv: Optional[List[str]] = None) -> int:
                 explicit_threshold=args.threshold,
                 dataset_version=args.dataset_version,
                 version_tag=args.version_tag,
+                feature_profile=args.feature_profile,
                 update_best_model=not args.no_update_best,
             )
             print(json.dumps(res, indent=2, default=str))
@@ -320,11 +386,28 @@ def main(argv: Optional[List[str]] = None) -> int:
                 code = args.file.read_text(encoding="utf-8", errors="replace")
             else:
                 code = args.code
+            enc_text: Optional[str] = None
+            if args.enclosing_file is not None:
+                if not args.enclosing_file.exists():
+                    raise FileNotFoundError(f"Enclosing C# file not found: {args.enclosing_file}")
+                enc_text = args.enclosing_file.read_text(encoding="utf-8", errors="replace")
             res = classify_csharp_code(
                 source_code=code,
                 model_dir=args.model_dir,
                 device=args.device,
                 threshold_override=args.threshold,
+                project_path=args.project,
+                enclosing_file=enc_text,
+                target_file_path=str(args.file) if args.file is not None else None,
+            )
+            print(json.dumps(res, indent=2))
+            return 0
+
+        if args.command == "analyze-project":
+            res = inspect_csharp_project(
+                project_path=args.project,
+                target_file=args.target_file,
+                target_method=args.target_method,
             )
             print(json.dumps(res, indent=2))
             return 0

@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+from math import sqrt
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import matplotlib
 matplotlib.use("Agg")
@@ -28,6 +29,18 @@ from utilities.io_utils import write_json
 
 def _safe_div(num: float, den: float) -> float:
     return float(num / den) if den > 0 else 0.0
+
+
+def compute_wilson_ci(successes: int, total: int, z: float = 1.959964) -> Tuple[float, float]:
+    """Compute Wilson 95% binomial confidence interval (low, high) safely."""
+    if total <= 0:
+        return (0.0, 0.0)
+    p = successes / total
+    z2 = z * z
+    denom = 1.0 + z2 / total
+    center = (p + z2 / (2.0 * total)) / denom
+    margin = (z / denom) * sqrt((p * (1.0 - p) / total) + (z2 / (4.0 * total * total)))
+    return (round(max(0.0, center - margin), 4), round(min(1.0, center + margin), 4))
 
 
 def compute_classification_metrics(
@@ -68,7 +81,9 @@ def compute_classification_metrics(
         "precision_target_achieved": bool(precision_bugged >= target_precision),
         "accuracy": round(acc, 4),
         "precision_bugged": round(precision_bugged, 4),
+        "precision_bugged_ci95": list(compute_wilson_ci(tp, tp + fp)),
         "recall_bugged": round(recall_bugged, 4),
+        "recall_bugged_ci95": list(compute_wilson_ci(tp, tp + fn)),
         "f1_bugged": round(f1_bugged, 4),
         "precision_clean": round(precision_clean, 4),
         "recall_clean": round(recall_clean, 4),
@@ -199,6 +214,105 @@ def select_threshold_on_validation(
             f"(val precision={chosen['precision_bugged']:.4f}, val recall={chosen['recall_bugged']:.4f})."
         ),
         "validation_metrics": chosen,
+    }
+
+
+def select_operating_points_on_validation(
+    y_val: Sequence[int] | np.ndarray,
+    y_val_probs: Sequence[float] | np.ndarray,
+    oof_y: Optional[Sequence[int] | np.ndarray] = None,
+    oof_probs: Optional[Sequence[float] | np.ndarray] = None,
+    config: EvaluationConfig | None = None,
+) -> Dict[str, Any]:
+    """Select multiple validation operating points (P>=0.80, P>=0.75, P>=0.70, F0.5, F1) + PR curve."""
+    cfg = config or EvaluationConfig()
+    yt = np.asarray(list(y_val), dtype=int)
+    yp = np.asarray(list(y_val_probs), dtype=np.float64)
+    actual_bugged = int((yt == 1).sum())
+    min_preds = min(
+        max(cfg.min_bugged_predictions_floor, int(np.ceil(cfg.min_bugged_predictions_ratio * actual_bugged))),
+        max(1, actual_bugged),
+    )
+
+    grid = np.linspace(0.05, 0.98, 187)
+    unique_probs = np.unique(np.clip(yp, 0.01, 0.99))
+    candidates = np.unique(np.concatenate([grid, unique_probs]))
+
+    valid_metrics: List[Dict[str, Any]] = []
+    for th in candidates:
+        m = compute_classification_metrics(yt, yp, threshold=float(th), target_precision=cfg.target_precision)
+        if m["num_predicted_bugged"] >= min_preds:
+            p = m["precision_bugged"]
+            r = m["recall_bugged"]
+            m["f05_bugged"] = round(_safe_div(1.25 * p * r, 0.25 * p + r), 4)
+            valid_metrics.append(m)
+
+    if not valid_metrics:
+        fallback = compute_classification_metrics(yt, yp, threshold=0.50, target_precision=cfg.target_precision)
+        fallback["f05_bugged"] = 0.0
+        return {
+            "high_precision_080": {"threshold": 0.50, "met": False, "metrics": fallback},
+            "high_precision_075": {"threshold": 0.50, "met": False, "metrics": fallback},
+            "balanced_recall_p70": {"threshold": 0.50, "met": False, "metrics": fallback},
+            "f05_optimal": {"threshold": 0.50, "met": False, "metrics": fallback},
+            "f1_optimal": {"threshold": 0.50, "met": False, "metrics": fallback},
+            "pr_curve_table": [],
+        }
+
+    def _pick_at_prec(target_p: float, enforce_min_rec: bool = False) -> Dict[str, Any]:
+        pool = (
+            [m for m in valid_metrics if m["recall_bugged"] >= cfg.min_recall]
+            if enforce_min_rec
+            else valid_metrics
+        )
+        if not pool:
+            pool = valid_metrics
+        hits = [m for m in pool if m["precision_bugged"] >= target_p]
+        if hits:
+            best = max(hits, key=lambda m: (m["recall_bugged"], m["f1_bugged"], m["precision_bugged"]))
+            met = True
+        else:
+            best = max(pool, key=lambda m: (m["precision_bugged"], m["f1_bugged"], m["recall_bugged"]))
+            met = False
+        res: Dict[str, Any] = {"threshold": float(best["threshold"]), "met": met, "metrics": best}
+        if oof_y is not None and oof_probs is not None and len(oof_y) > 0:
+            oof_m = compute_classification_metrics(oof_y, oof_probs, threshold=float(best["threshold"]), target_precision=target_p)
+            res["oof_metrics_at_threshold"] = oof_m
+        return res
+
+    def _pick_beta(score_key: str, min_prec: float) -> Dict[str, Any]:
+        hits = [m for m in valid_metrics if m["precision_bugged"] >= min_prec]
+        pool = hits if hits else valid_metrics
+        best = max(pool, key=lambda m: (m[score_key], m["precision_bugged"], m["recall_bugged"]))
+        res: Dict[str, Any] = {"threshold": float(best["threshold"]), "met": bool(hits), "metrics": best}
+        if oof_y is not None and oof_probs is not None and len(oof_y) > 0:
+            oof_m = compute_classification_metrics(oof_y, oof_probs, threshold=float(best["threshold"]), target_precision=min_prec)
+            res["oof_metrics_at_threshold"] = oof_m
+        return res
+
+    # Sampled PR curve summary across recall quantiles (for reporting)
+    p_arr, r_arr, t_arr = precision_recall_curve(yt, yp)
+    pr_table: List[Dict[str, float]] = []
+    for target_r in (0.10, 0.15, 0.20, 0.25, 0.30, 0.40, 0.50, 0.60, 0.70, 0.80):
+        idx_candidates = [i for i, rv in enumerate(r_arr[:-1]) if rv >= target_r]
+        if idx_candidates:
+            best_i = max(idx_candidates, key=lambda i: p_arr[i])
+            pr_table.append(
+                {
+                    "recall_floor": float(target_r),
+                    "precision": round(float(p_arr[best_i]), 4),
+                    "recall": round(float(r_arr[best_i]), 4),
+                    "threshold": round(float(t_arr[best_i]), 4),
+                }
+            )
+
+    return {
+        "high_precision_080": _pick_at_prec(0.80, enforce_min_rec=True),
+        "high_precision_075": _pick_at_prec(0.75, enforce_min_rec=False),
+        "balanced_recall_p70": _pick_at_prec(0.70, enforce_min_rec=False),
+        "f05_optimal": _pick_beta("f05_bugged", min_prec=0.65),
+        "f1_optimal": _pick_beta("f1_bugged", min_prec=0.60),
+        "pr_curve_table": pr_table,
     }
 
 
@@ -427,7 +541,8 @@ def write_evaluation_reports(
         "",
         f"- **Best Model (Selected Strictly on Validation Data)**: `{best_model_name}`",
         f"- **Primary Objective**: `Bugged` Precision >= `{target_precision:.2f}`",
-        f"- **Held-Out Test `Bugged` Precision**: `{best_test['precision_bugged']:.4f}`",
+        f"- **Held-Out Test `Bugged` Precision**: `{best_test['precision_bugged']:.4f}` "
+        f"(95% Wilson CI: `{best_test.get('precision_bugged_ci95', [0.0, 0.0])}`)",
         f"- **Target Achieved on Held-Out Test Set**: **{'YES' if best_test['precision_target_achieved'] else 'NO'}**",
         f"- **Held-Out Test Samples**: `{best_test['num_samples']}` "
         f"(Actual Bugged: `{best_test['num_actual_bugged']}`, Predicted Bugged: `{best_test['num_predicted_bugged']}`)",

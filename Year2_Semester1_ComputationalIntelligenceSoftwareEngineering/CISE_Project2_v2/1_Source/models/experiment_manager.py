@@ -58,6 +58,8 @@ class ExperimentManager:
         artifact_path: Path | str,
         test_evaluation_status: str = "not_evaluated",
         test_metrics: Optional[Dict[str, Any]] = None,
+        inference_duration_seconds: Optional[float] = None,
+        cv_metrics: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         """Create and persist a unique, non-overwriting experiment JSON record."""
         now = datetime.now(timezone.utc)
@@ -85,6 +87,10 @@ class ExperimentManager:
             "test_evaluation_status": test_evaluation_status,
             "test_metrics": test_metrics,
         }
+        if inference_duration_seconds is not None:
+            payload["inference_duration_seconds"] = round(float(inference_duration_seconds), 4)
+        if cv_metrics is not None:
+            payload["cv_metrics"] = cv_metrics
         write_json(exp_path, payload)
         return payload
 

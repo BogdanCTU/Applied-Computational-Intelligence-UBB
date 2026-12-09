@@ -1,0 +1,116 @@
+# Session: 2026-12-08
+
+**Started:** ~16:30+02:00 (Phase 2 continuation after `2026-12-08-csharp-bug-classifier-session.tmp`)
+**Last Updated:** 2026-12-08 20:25+02:00
+**Project:** `/Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_ComputationalIntelligenceSoftwareEngineering/CISE_Project2_v2`
+**Topic:** Phase 2 Dataset Audit, AST/Hybrid Models, Cross-Platform Minimalist GUI, Launch Scripts, and Presentation Finalization
+
+---
+
+## What We Are Building
+
+A locally executable supervised binary C# source-code bug detection system (`Clean` = `0`, `Bugged` = `1`) supporting both individual C# methods and complete C# classes for the university course *"Computational Intelligence in Software Engineering"*, with a target of >= 80% `Bugged`-class precision on an independent repository-disjoint test split.
+
+Following Phase 1 (preserved intact in `v1_original` with `4,967` samples and 4 models: `baseline_lr`, `baseline_svm`, `codebert`, `unixcoder`), this session completed Phase 2 and finalized the application for live presentation to the university professor:
+1. Audited `v1_original` dataset quality (`auditor.py`) and built a verified paired `v2_audited` dataset (`1,394` samples) without modifying `v1_original`.
+2. Diagnosed Phase 1 failures via error analysis (`error_analyzer.py`), eliminated transformer probability collapse, engineered 45 Tree-Sitter C# AST features (`ast_features.py`), and added 4 improved ML models (`ast_hgb`, `ast_rf`, `hybrid_lr`, `hybrid_ensemble`) plus immutable experiment tracking (`4_Build/experiments/`) and a portable 16-model registry (`4_Build/models/model_registry.json`).
+3. Finalized a minimalist, zero-emoji, five-view Streamlit web interface (`Classify`, `Training`, `Evaluation`, `Dataset Inspection`, `Models`), verified Demo Mode (`2_Dataset/demo_samples.json`), Windows/macOS launch scripts (`run_app.ps1`, `run_app.sh`), 38 automated tests, and project documentation.
+
+---
+
+## What WORKED (with evidence)
+
+- **Dataset Quality Audit & Versioned `v2_audited` Dataset** — confirmed by: `.venv/bin/python -m application.cli audit-dataset --seed 42` exited `0`, writing `4_Build/reports/dataset_audit/dataset_audit.{json,md}`, 5 suspicious/representative CSVs, 3 PNG charts, and `2_Dataset/versions/v2_audited/` (`1,394` balanced paired samples: `697` Clean, `697` Bugged; `1,078` Method, `316` Class; `351` repos; `train=976 / val=210 / test=208`; `leakage_checks_passed=True`, `repository_disjoint=True`, `cross_split_near_dups=0`).
+- **Transformer Probability Collapse Elimination** — confirmed by: `4_Build/reports/error_analysis_v2_audited/error_analysis_report.md` shows `probability_collapse_detected=False` across all 8 `v2_audited` models (`codebert` test probability `std` rose from `0.00225` in Phase 1 to `0.03525`; `unixcoder` rose from `0.01200` to `0.15519`) after adding differential head learning rates (`max(lr*4, 1e-4)`) and balanced class weights.
+- **AST Features & Hybrid/Tree Models (`ast_rf`, `ast_hgb`, `hybrid_lr`, `hybrid_ensemble`)** — confirmed by:
+  - Validation (`v2_audited`, `val=210`, `--min-recall 0.10`): all 8 models exceeded `80%` Bugged precision (`ast_rf__v2_audited__v2_audited`: `Prec=0.8382, Rec=0.5429, F1=0.6590, PR-AUC=0.7943`; selected as active `4_Build/models/best_model/`).
+  - Held-out test (`v2_audited`, `test=208`, `104` actual Bugged): `ast_rf` achieved `Prec=0.6458, Rec=0.2981, F1=0.4079, Macro_F1=0.5335, ROC-AUC=0.5895, PR-AUC=0.6174` (`CM=[[87,17],[73,31]]`); `hybrid_lr` achieved `Prec=0.6800, Rec=0.3269, F1=0.4416, ROC-AUC=0.6339, PR-AUC=0.6247`; `hybrid_ensemble` achieved `Prec=0.6545, Rec=0.3462, F1=0.4528` (more than doubling Phase 1 `v1_original` Bugged F1 of `0.1781`).
+- **Portable 16-Model Registry & CLI Inference** — confirmed by: `.venv/bin/python -m application.cli list-models` returned all `16` models (`8` on `v1_original`, `8` on `v2_audited`, all `Available`); `.venv/bin/python -m application.cli predict` classified an un-disposed `StreamReader` method as `Bugged` (`p_bug=0.827693`, `47.93 ms`) and a safe `using var StreamReader` class as `Clean` (`p_bug=0.519978` vs `th=0.569135`, `52.16 ms`); live evaluation of `best_model` across all `7` demo samples matched `6/7` reference labels (`39–51 ms` each).
+- **Minimalist 5-View Zero-Emoji Streamlit GUI** — confirmed by: regex emoji scan across `1_Source/application/**/*.py` returned `[]`; `AppTest` coverage in `1_Source/tests/test_gui.py` (8 tests) and `test_integration.py` verified empty/non-C# input warnings, Clean & Bugged classification, model switching clearing stale predictions, Demo Mode Clean/Bugged load + edit + classify, inference error handling, Missing/Incompatible artifact warnings, training conflict lock, saved vs held-out evaluation views, and bounded 20-row dataset pagination with page clamping.
+- **macOS Live Launch & Full Pytest Suite** — confirmed by: `bash -n run_app.sh` exited `0`; `./run_app.sh --port 8519 --headless` returned `HEALTH=ok` from `http://127.0.0.1:8519/_stcore/health` cleanly; final run of `".venv/bin/pytest" "1_Source/tests" -v` passed **`38 passed, 0 failed`** (`12.06s`, 1 benign seaborn `MatplotlibDeprecationWarning`).
+
+---
+
+## What Did NOT Work (and why)
+
+- **Achieving `>= 80%` Bugged Precision on Held-Out Test Sets** — failed to cross `80%` on completely unseen repositories: on `v2_audited` (`test=208`, `65` unseen repos), the validation winner `ast_rf` reached `64.58%` precision (`hybrid_lr` reached `68.00%`; `unixcoder` reached `71.43%` at `4.81%` recall); on `v1_original` (`test=745`), `codebert` reached `61.90%` and `hybrid_lr__v1_original__v2_ast` reached `61.33%`. Root cause (confirmed by dataset audit): `1,366 / 2,063` (`66.2%`) `v1_original` pairs lacked local diff evidence and infer#-derived defects depend heavily on inter-procedural context missing from isolated snippets, while `v2_audited` (`976` train rows) still exhibits cross-repo domain shift between `val` (`83.82%`) and `test` (`64.58%`).
+- **`TrainingJobManager.read_log_tail("")` threw `IsADirectoryError: [Errno 21] Is a directory: '.'`** — failed because Python evaluates `Path("")` as `Path(".")` (an existing directory). Fixed in `1_Source/application/ui_state.py` by checking `if not log_path_str or not str(log_path_str).strip(): return ""` and `p.is_file()` (same fix applied to `exit_code_file` check).
+- **Direct Function-Binding Patch Failure in `test_gui_training_conflict_and_dataset_page_clamping`** — failed with `KeyError: 'ds_page_num'` because `1_Source/application/views/dataset.py` imported `load_split_dataframe_cached` directly (`from application.ui_state import ...`), so patching `ui_state_mod` did not intercept `dataset_mod` lookups and filtering `"Divide"` on real data returned `0` rows. Fixed by patching `application.views.dataset` attributes directly in the test.
+- **Fragile `del st.session_state["code_input"]` Clear Pattern in `classify.py`** — replaced with safe Streamlit `on_click` callbacks (`_clear_input_callback`, `_load_demo_callback`) before widget instantiation, preventing widget state errors or stale predictions across model switches.
+- **Single-Line Test Fixture in `test_verify_inferredbugs_pair_evidence`** — initially triggered `large_rewrite_over_75pct` (`1.0 > 0.75`); fixed in earlier Phase 2 verification by using a realistic multi-line C# method pair.
+- **POSIX-Only `os.kill(pid, 0)` and `start_new_session=True` in `ui_state.py`** — updated to branch on `sys.platform == "win32"` using `ctypes.windll.kernel32` (`OpenProcess` + `GetExitCodeProcess`) and `CREATE_NEW_PROCESS_GROUP` with `finally: log_handle.close()`.
+
+---
+
+## What Has NOT Been Tried Yet
+
+- **Live Execution on Windows**: `run_app.ps1` and the `win32` `ctypes` process checks in `ui_state.py` were inspected for portability, not executed on a live Windows host (this environment is macOS only).
+- **Roslyn Semantic / Inter-Procedural Context & Contrastive AST-Diff Fine-Tuning**: Adding compiler nullability/dataflow summaries alongside Tree-Sitter AST features, mining a larger curated C# bug-fix corpus (`>= 10k` non-`InferredBugs` samples), and training with pairwise/contrastive AST-diff objectives to push held-out precision above `80%`.
+
+---
+
+## Current State of Files
+
+| File | Status | Notes |
+| --- | --- | --- |
+| `run_app.sh` | PASS: Complete | macOS/Linux `.venv` launcher (`chmod +x`, `bash -n`, live `/_stcore/health` `ok`) |
+| `run_app.ps1` | PASS: Complete | Windows PowerShell `.venv` launcher (untested on live Windows host) |
+| `1_Source/application/app.py` | PASS: Complete | Minimalist 5-view entry point, zero emojis |
+| `1_Source/application/ui_state.py` | PASS: Complete | Cached engines/data, Windows/POSIX PID & subprocess lock, `is_file()` guard |
+| `1_Source/application/inference.py` | PASS: Complete | Local inference + `is_likely_csharp`, `probability_calibrated`, `supports_probability` |
+| `1_Source/application/cli.py` | PASS: Complete | Added `audit-dataset`, `error-analysis`, `list-models`, `--dataset-version`, `--headless` |
+| `1_Source/application/config.py` | PASS: Complete | Versioned dataset paths, experiment/registry paths, `min_recall=0.10`, `use_class_weights` |
+| `1_Source/application/demo_samples.py` | PASS: Complete | Schema-validated loader for 7 verified local C# demo examples |
+| `1_Source/application/components/metrics_view.py` | PASS: Complete | Minimalist metric cards, confusion matrix table, PR/ROC figures |
+| `1_Source/application/views/classify.py` | PASS: Complete | Demo Mode, callbacks, empty/non-C# guards, model-switch stale clearing, probability/threshold/latency |
+| `1_Source/application/views/train.py` | PASS: Complete | Duration notice, validation, conflict lock warning, subprocess log tail |
+| `1_Source/application/views/evaluate.py` | PASS: Complete | Separates Validation vs Saved Test metrics & charts, preserves saved test records |
+| `1_Source/application/views/dataset.py` | PASS: Complete | Dataset version display, 20-row pagination, page clamping, CSV export |
+| `1_Source/application/views/models.py` | PASS: Complete | Highlights `is_best`, warns on `Missing`/`Incompatible`, active model switch |
+| `1_Source/dataset/validators/auditor.py` | PASS: Complete | Audits pairs, singletons, skew, syntax; generates `v2_audited` |
+| `1_Source/dataset/preprocessors/ast_features.py` | PASS: Complete | 45 Tree-Sitter C# AST & scope-aware resource/null/security/complexity features |
+| `1_Source/models/improved_models.py` | PASS: Complete | `ast_hgb`, `ast_rf`, `hybrid_lr`, `hybrid_ensemble` with train-internal calibration |
+| `1_Source/models/codebert_classifier.py` | PASS: Complete | Differential head LR + balanced class weights fixing probability collapse |
+| `1_Source/models/evaluator.py` | PASS: Complete | Enforces `min_recall=0.10` alongside min predicted count on validation |
+| `1_Source/models/error_analyzer.py` | PASS: Complete | Confusion outcome exports + probability-collapse diagnostics |
+| `1_Source/models/experiment_manager.py` | PASS: Complete | Immutable `ExperimentManager` + portable `ModelRegistry` with `Incompatible` detection |
+| `2_Dataset/demo_samples.json` | PASS: Complete | 7 manually verified Clean & Bugged C# method/class examples |
+| `2_Dataset/versions/v2_audited/` | PASS: Complete | Audited dataset (`1,394` samples; `976/210/208` zero-leakage splits; `v1_original` intact) |
+| `4_Build/models/model_registry.json` | PASS: Complete | All 16 trained models registered (`ast_rf__v2_audited__v2_audited` active `is_best`) |
+| `4_Build/experiments/` & `4_Build/reports/` | PASS: Complete | Experiment JSONs, `dataset_audit/`, `error_analysis*`, `v1_original_v2_ast/`, `v2_audited/` |
+| `1_Source/tests/*.py` | PASS: Complete | 38/38 tests passing (`test_gui.py` 8/8, `test_experiments_and_registry.py` 4/4, `test_integration.py` 3/3, etc.) |
+| `README.md`, `VERSION_SUMMARY.md`, `5_Documentation/*.md` | PASS: Complete | Updated with Phase 2 findings, honest metrics, Windows & macOS launch instructions, and GUI docs |
+
+---
+
+## Decisions Made
+
+- **Preserve `v1_original` and all Phase 1 models rather than overwriting** — reason: enables direct before/after comparison on untouched held-out splits (`745` test samples) and complies with artifact preservation rules.
+- **Create `1_Source/application/views/` instead of `pages/`** — reason: Streamlit's implicit `pages/` multipage routing conflicted with `AppTest` navigation; explicit `views/` driven by `st.radio(key="nav_radio")` is deterministic and fully testable.
+- **Suppress `"Confidence"` metric in `Classify` and report `Probability Calibration` explicitly** — reason: avoids misrepresenting raw neural/linear probabilities or train-calibrated sigmoid scores as guaranteed confidence bounds.
+- **Require `min_recall >= 0.10` in validation threshold selection** — reason: prevents models from maximizing precision via trivial ultra-sparse predictions while keeping threshold selection strictly on `val`.
+- **Keep `requirements.txt` unchanged** — reason: all Phase 2 features and GUI helpers use existing dependencies already pinned in `requirements.txt`.
+
+---
+
+## Blockers & Open Questions
+
+- **Live Windows Execution Untested**: `run_app.ps1` and Windows background training process tracking (`ctypes` `OpenProcess`) have not been executed on a real Windows machine.
+- **80% Held-Out Test Precision Objective Unmet**: Held-out test precision maxed out at `64.58%` (`ast_rf` val winner) and `68.00%` (`hybrid_lr`) on `v2_audited` (`test=208`) and `61.90%` (`codebert`) / `61.33%` (`hybrid_lr`) on `v1_original` (`test=745`).
+- Note: `ast_rf__v2_audited__v2_audited` classified 6/7 demo samples accurately but predicted `Clean` (`p_bug=0.5163 < th=0.5691`) on the single `as`-cast null dereference method in `2_Dataset/demo_samples.json`; during a live demo, also consider showcasing `hybrid_lr__v2_audited__v2_audited` or note how threshold & isolated-snippet AST features behave.
+
+---
+
+## Exact Next Step
+
+Before presenting on Windows, open PowerShell in the project root and verify `.venv\Scripts\python.exe` + `.\run_app.ps1`; when presenting on macOS, launch `./run_app.sh` and open `http://127.0.0.1:8501` in the browser to demonstrate `Classify` (with `Demonstration Mode` and live C# edits), `Evaluation`, `Dataset Inspection`, and `Models`.
+
+---
+
+## Environment & Setup Notes
+
+- **Python / Venv**: Python `3.13.16` in `.venv/` (`cise_project_source.pth` points to `1_Source/`). Always quote paths containing spaces/parentheses in shells.
+- **Launch GUI (macOS / Linux)**: `./run_app.sh` (or `./run_app.sh --port 8502`, or `.venv/bin/python -m streamlit run 1_Source/application/app.py`).
+- **Launch GUI (Windows PowerShell)**: `.\run_app.ps1` (or `.\run_app.ps1 -Port 8502`, or `.venv\Scripts\python.exe -m streamlit run 1_Source/application/app.py`).
+- **Run Full Test Suite**: `".venv/bin/pytest" "1_Source/tests" -v` (`38 passed, 0 failed`).
+- **Constraint**: Do NOT run any Git commands in this repository (`git status`, `git diff`, `git commit`, etc.).

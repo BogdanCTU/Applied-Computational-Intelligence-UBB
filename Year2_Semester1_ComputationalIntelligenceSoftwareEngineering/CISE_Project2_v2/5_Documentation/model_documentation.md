@@ -94,12 +94,44 @@ Every model met `>= 0.80` Bugged precision on validation with recall between `21
 - `unixcoder__v2_audited__v2_audited`: `th=0.7278`, `val_prec=0.8214`, `val_rec=0.2190`, `val_f1=0.3459`, `val_pr_auc=0.6978`
 
 ### Experiment Management & Portable Model Registry (`1_Source/models/experiment_manager.py`)
-- `ExperimentManager` stores immutable JSON records under `4_Build/experiments/exp_<timestamp>_<model>_<hash>.json` capturing configuration, dataset version, split sizes, metrics, and runtime.
-- `ModelRegistry` maintains `4_Build/models/model_registry.json` using portable repo-relative artifact paths (works across Windows and macOS), indexing all **16** trained models across `v1_original` (`8` models) and `v2_audited` (`8` models).
+- `ExperimentManager` stores immutable JSON records under `4_Build/experiments/exp_<timestamp>_<model>_<hash>.json` capturing configuration, dataset version, feature profile, split sizes, metrics, and runtime.
+- `ModelRegistry` maintains `4_Build/models/model_registry.json` using portable repo-relative artifact paths (works across Windows and macOS), indexing all **48** trained models across `v1_original`, `v2_audited`, and `v3_expanded`.
 
 ---
 
-## 6. Local Inference Pipeline (`1_Source/application/inference.py`)
+## 6. Phase 3 Feature Engineering Profiles (`--feature-profile`)
 
-- `BugDetectionInferenceEngine` loads `inference_config.json` and model weights once (`local_files_only=True`, zero external network calls), supporting `baseline`, `improved_ml`, and `transformer` model types uniformly.
-- Validates non-empty strings (`<= 200,000` chars), detects `Method` vs `Class` and `syntax_valid` via `tree-sitter-c-sharp`, computes probabilities and wall-clock latency (`inference_time_ms`), applies the frozen threshold, and returns a statistical-estimate disclaimer alongside the prediction.
+Implemented modularly across `1_Source/dataset/preprocessors/` and wired via `ImprovedBugClassifier(feature_profile=...)`, `trainer.py`, and `cli.py` (defaulting `baseline_ast` for full backwards compatibility with saved models):
+
+1. **`baseline_ast`** (`ast_features.py`): 45 Tree-Sitter C# AST features (`CSharpASTFeatureTransformer`), combined with word/char TF-IDF for `hybrid_lr`.
+2. **`enhanced_ast`** (`enhanced_ast_features.py`):
+   - `EnhancedCSharpASTTransformer` (**86** features = 45 base + 41 variable-scoped resource/null dataflow, nesting/loop/bounds/division/cast, exception-handling, async/concurrency, and security features).
+   - `ASTNodeSequenceTransformer`: identifier-free Tree-Sitter AST node-type sequence n-grams (`1-3`) so models learn structural defect patterns without overfitting repository-specific names.
+   - Regularized `ExtraTreesClassifier` (`max_depth=14, min_samples_leaf=4`) and `HistGradientBoostingClassifier` (`max_depth=5, min_samples_leaf=15, l2_regularization=2.5`).
+3. **`roslyn_semantic`** (`roslyn_analyzer/` + `roslyn_features.py`):
+   - Compiles each snippet cleanly against local `.NET 9` BCL metadata references via `Microsoft.CodeAnalysis.CSharp` (`4.14.0`) in batch NDJSON mode with local disk caching (`3_Temporal/temporary/roslyn_feature_cache.json`) and graceful zero fallback if `.NET` is unavailable.
+   - `RoslynSemanticFeatureTransformer` (**22** features): compiler nullability diagnostics (`CS8600`, `CS8602`, `CS8603`, `CS8604`), unassigned variable read (`CS0165`), unreachable code/async warnings (`CS0162`, `CS4014`, `CS1998`), real `ITypeSymbol` `IDisposable`/`IAsyncDisposable` leak tracking, and `SemanticModel.AnalyzeDataFlow` / `AnalyzeControlFlow` metrics.
+4. **`combined_all`**: Combines `EnhancedCSharpASTTransformer` (86) + `RoslynSemanticFeatureTransformer` (22) + `ASTNodeSequenceTransformer` TF-IDF (1–3 n-grams) + word/char TF-IDF, tuning `LogisticRegression` `C` (`{0.25, 0.5, 1.0, 2.0}`) and `hybrid_ensemble` blend weights strictly on the validation split.
+
+---
+
+## 7. Phase 4 Project-Aware Feature Profiles, Repo-Grouped CV & Operating Points (`cv_evaluator.py`)
+
+To address Phase A error findings (isolated-snippet Roslyn sparsity, single-validation-split variance, and recall starvation at high thresholds), Phase 4 added:
+
+1. **Two Modular Context-Aware Feature Profiles (`--feature-profile`)**:
+   - **`roslyn_project_context`**: Uses `RoslynContextFeatureTransformer` (**47** features = 22 span-scoped base Roslyn features + 8 always-measured context metadata features + 17 context-dependent callee/caller/field/ownership features kept as `np.nan` when context is absent). For `hybrid_lr`, pairs `ASTNodeSequenceTransformer` TF-IDF with `ContextAwareImputerScaler`-standardized Roslyn context features.
+   - **`combined_context`**: Merges `EnhancedCSharpASTTransformer` (86) + `RoslynContextFeatureTransformer` (47) = **133** dense structural/semantic features (native `NaN` for `ast_hgb` guarded by `AllNanColumnGuard`, `ContextAwareImputerScaler` for `ast_rf`/`hybrid_lr`), combined with AST-node sequence TF-IDF + word/char TF-IDF for linear/ensemble models.
+2. **Experimental Pairwise Contrastive Classifier (`pair_contrastive_lr`)**:
+   - Learns `LogisticRegression(C=0.25, fit_intercept=False)` on within-pair feature differences `z(bug) - z(clean)` using `ContextAwareImputerScaler` and calibrates raw linear scores to single-snippet probabilities with 1D Platt scaling over repository-grouped OOF predictions (falling back to standard balanced LR when pair IDs are absent). In controlled validation, joint ensembles (`hybrid_ensemble`) outperformed `pair_contrastive_lr` (`OOF_PR=0.6981` vs `0.6087`), so validation selection automatically retained the ensemble.
+3. **Train-Internal Repository-Grouped CV Tuning (`StratifiedGroupKFold`)**:
+   - When `train_repos` is provided, `ast_rf` (`CalibratedClassifierCV`), `hybrid_lr` (`C` grid `{0.1, 0.25, 0.5, 1.0, 2.0}`), and `hybrid_ensemble` blend weights are tuned strictly on **5-fold / 3-fold repository-grouped `train` OOF splits** — keeping `val` untouched for clean final model selection and threshold calibration.
+4. **Multi-Operating-Point Validation Selection (`select_operating_points_on_validation`)**:
+   - Evaluates the validation precision-recall frontier across five structured thresholds: `high_precision_080` (`P >= 0.80`), `high_precision_075` (`P >= 0.75`), `balanced_recall_p70` (`P >= 0.70`), `f05_optimal`, and `f1_optimal`, without ever inspecting test data.
+
+---
+
+## 8. Local Inference Pipeline (`1_Source/application/inference.py`)
+
+- `BugDetectionInferenceEngine` loads `inference_config.json` and model weights once (`local_files_only=True`, zero external network calls), supporting `baseline`, `improved_ml` (all 6 feature profiles including `roslyn_project_context` and `combined_context`), and `transformer` model types uniformly.
+- Accepts optional `project_path` (`.csproj`, `.sln`, or directory) and `enclosing_file` text (`cli.py predict --project ... --enclosing-file ...`), detects `Method` vs `Class`, `is_likely_csharp`, and `syntax_valid` via `tree-sitter-c-sharp`, computes latency (`inference_time_ms`), applies the frozen threshold, and returns statistical estimates with a non-locator disclaimer.

@@ -19,9 +19,11 @@ from application.config import (
     SplitConfig,
     get_dataset_paths,
 )
+from dataset.preprocessors.csharp_parser import normalize_csharp_code, tokenize_for_shingles
+from dataset.validators.deduplicator import compute_shingles, compute_simhash64, jaccard_similarity
 from dataset.validators.quality_validator import compute_dataset_statistics
-from dataset.validators.splitter import split_dataset
-from utilities.io_utils import load_dataframe, read_json, save_dataframe, write_json
+from dataset.validators.splitter import split_dataset, verify_no_leakage
+from utilities.io_utils import load_dataframe, read_json, save_dataframe, sha256_text, write_json
 
 
 def verify_inferredbugs_pair_evidence(
@@ -225,10 +227,97 @@ def run_dataset_audit(
             "total": int(len(sdf)),
             "clean": int((sdf["label"] == 0).sum()),
             "bugged": int((sdf["label"] == 1).sum()),
+            "unique_repositories": int(sdf["repository"].nunique()) if "repository" in sdf.columns else 0,
             "sources": {str(k): int(v) for k, v in sdf["source"].value_counts().to_dict().items()},
             "sample_types": {str(k): int(v) for k, v in sdf["sample_type"].value_counts().to_dict().items()},
         }
         for sp_name, sdf in splits.items()
+    }
+
+    # Missing/null/empty & duplicate/near-duplicate & leakage diagnostics
+    codes_series = unified_df["code"].fillna("").astype(str)
+    missing_or_empty_code = int(unified_df["code"].isna().sum() + (codes_series.str.strip() == "").sum())
+    missing_metadata_counts = {
+        str(col): int(unified_df[col].isna().sum())
+        for col in unified_df.columns
+        if col != "code" and int(unified_df[col].isna().sum()) > 0
+    }
+    exact_hashes_all = (
+        unified_df["exact_hash"].astype(str)
+        if "exact_hash" in unified_df.columns
+        else codes_series.map(sha256_text)
+    )
+    norm_hashes_all = (
+        unified_df["normalized_hash"].astype(str)
+        if "normalized_hash" in unified_df.columns
+        else codes_series.map(lambda c: sha256_text(normalize_csharp_code(c)))
+    )
+    exact_hash_dups = int(exact_hashes_all.duplicated().sum())
+    norm_hash_dups = int(norm_hashes_all.duplicated().sum())
+
+    # LSH scan inside unified_df for near-duplicates
+    shingle_rows: List[Tuple[str, str, Set[str]]] = []
+    lsh_buckets: Dict[Tuple[int, int], List[int]] = {}
+    for idx, row in unified_df.iterrows():
+        sh = compute_shingles(tokenize_for_shingles(str(row["code"])), k=5)
+        sim = compute_simhash64(sh)
+        shingle_rows.append((str(row.get("pair_id", "")), str(row.get("sample_type", "")), sh))
+        for b in range(4):
+            lsh_buckets.setdefault((b, (sim >> (b * 16)) & 0xFFFF), []).append(int(idx))
+
+    seen_lsh_pairs: set[Tuple[int, int]] = set()
+    cross_pair_near_dups_085 = 0
+    cross_pair_near_dups_090 = 0
+    same_pair_method_class_overlap = 0
+    for cands in lsh_buckets.values():
+        if len(cands) > 250:
+            cands = cands[:250]
+        for i in range(len(cands)):
+            u = cands[i]
+            for j in range(i + 1, len(cands)):
+                v = cands[j]
+                k = (u, v) if u < v else (v, u)
+                if k in seen_lsh_pairs:
+                    continue
+                seen_lsh_pairs.add(k)
+                p_u, t_u, sh_u = shingle_rows[u]
+                p_v, t_v, sh_v = shingle_rows[v]
+                if p_u and p_u == p_v:
+                    if t_u != t_v and jaccard_similarity(sh_u, sh_v) >= 0.85:
+                        same_pair_method_class_overlap += 1
+                    continue
+                jac = jaccard_similarity(sh_u, sh_v)
+                if jac >= 0.85:
+                    cross_pair_near_dups_085 += 1
+                if jac >= 0.90:
+                    cross_pair_near_dups_090 += 1
+
+    split_leakage_summary: Dict[str, Any] = {"splits_checked": False}
+    if all(sp in splits for sp in ("train", "val", "test")):
+        req_repo_disjoint = bool(meta.get("split_metadata", {}).get("repository_disjoint", True))
+        try:
+            leak_res = verify_no_leakage(
+                splits["train"],
+                splits["val"],
+                splits["test"],
+                require_repo_disjoint=req_repo_disjoint,
+            )
+            split_leakage_summary = {"splits_checked": True, **leak_res}
+        except Exception as exc:
+            split_leakage_summary = {"splits_checked": True, "leakage_checks_passed": False, "error": str(exc)}
+
+    quality_and_leakage_summary = {
+        "missing_or_empty_code_count": missing_or_empty_code,
+        "missing_metadata_counts": missing_metadata_counts,
+        "syntax_valid_count": int(unified_df["syntax_valid"].sum()) if "syntax_valid" in unified_df.columns else int(len(unified_df)),
+        "invalid_syntax_count": int((~unified_df["syntax_valid"]).sum()) if "syntax_valid" in unified_df.columns else 0,
+        "syntax_valid_rate": round(float(unified_df["syntax_valid"].mean()), 4) if "syntax_valid" in unified_df.columns and not unified_df.empty else 1.0,
+        "exact_hash_duplicates_within_dataset": exact_hash_dups,
+        "normalized_hash_duplicates_within_dataset": norm_hash_dups,
+        "intra_dataset_cross_pair_near_dups_jaccard_085": cross_pair_near_dups_085,
+        "intra_dataset_cross_pair_near_dups_jaccard_090": cross_pair_near_dups_090,
+        "same_pair_method_class_overlap_jaccard_085": same_pair_method_class_overlap,
+        "split_leakage_verification": split_leakage_summary,
     }
 
     # 2. Pair completeness & InferredBugs diff-evidence audit
@@ -452,6 +541,7 @@ def run_dataset_audit(
         "label_distribution_by_confidence": by_confidence,
         "repository_summary": repo_summary,
         "split_distributions": split_source_dist,
+        "quality_and_leakage_summary": quality_and_leakage_summary,
         "pair_audit_summary": {
             "total_complete_pairs": int(len(pair_audit_df)),
             "verified_pairs": int(len(verified_pair_keys)),
@@ -483,6 +573,7 @@ def run_dataset_audit(
         f"- **Class Balance**: Clean = `{stats['clean_samples']}`, Bugged = `{stats['bugged_samples']}` (`{stats['bugged_ratio']:.2%}` Bugged)",
         f"- **Complete Before/After Pairs Audited**: `{len(pair_audit_df)}` (`{len(verified_pair_keys)}` verified, `{len(suspicious_pairs_export)}` suspicious)",
         f"- **Unpaired Singletons**: `{len(unpaired_df)}`",
+        f"- **Duplicate / Integrity Checks**: exact_dups=`{exact_hash_dups}`, norm_dups=`{norm_hash_dups}`, cross_pair_near_dups(0.85)=`{cross_pair_near_dups_085}`, syntax_valid=`{quality_and_leakage_summary['syntax_valid_rate']:.2%}`, split_leakage_passed=`{split_leakage_summary.get('leakage_checks_passed')}`",
         "",
         "## Confirmed Issues",
         "",

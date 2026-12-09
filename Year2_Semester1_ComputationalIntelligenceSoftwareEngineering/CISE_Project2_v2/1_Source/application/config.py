@@ -16,6 +16,7 @@ SPLITS_DATA_DIR: Path = DATASET_DIR / "splits"
 METADATA_PATH: Path = DATASET_DIR / "dataset_metadata.json"
 DATASET_VERSIONS_DIR: Path = DATASET_DIR / "versions"
 AUDITED_DATASET_DIR: Path = DATASET_VERSIONS_DIR / "v2_audited"
+EXPANDED_DATASET_DIR: Path = DATASET_VERSIONS_DIR / "v3_expanded"
 DEMO_SAMPLES_PATH: Path = DATASET_DIR / "demo_samples.json"
 
 TEMPORAL_DIR: Path = PROJECT_ROOT / "3_Temporal"
@@ -39,6 +40,7 @@ RAW_INFERREDBUGS_DIR: Path = RAW_DATA_DIR / "inferredbugs"
 RAW_CVEFIXES_DIR: Path = RAW_DATA_DIR / "cvefixes"
 RAW_GITHUB_DIR: Path = RAW_DATA_DIR / "github"
 RAW_CROSSVUL_DIR: Path = RAW_DATA_DIR / "crossvul"
+RAW_COMMITPACK_DIR: Path = RAW_DATA_DIR / "commitpack"
 
 
 def ensure_project_directories() -> None:

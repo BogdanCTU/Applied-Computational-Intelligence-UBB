@@ -72,6 +72,9 @@ class BugDetectionInferenceEngine:
         self,
         source_code: str,
         threshold_override: Optional[float] = None,
+        project_path: Optional[Path | str] = None,
+        enclosing_file: Optional[str] = None,
+        target_file_path: Optional[str] = None,
     ) -> Dict[str, Any]:
         """Classify a C# method or class snippet locally as 'Clean' or 'Bugged'."""
         if not isinstance(source_code, str):
@@ -98,6 +101,14 @@ class BugDetectionInferenceEngine:
         parse_res = parse_csharp(cleaned)
         truncated = False
 
+        ctx_payload: Optional[Dict[str, Any]] = None
+        if project_path is not None or enclosing_file is not None:
+            ctx_payload = {
+                "project_path": str(project_path) if project_path is not None else None,
+                "enclosing_file": enclosing_file,
+                "target_file_path": target_file_path,
+            }
+
         t0 = time.perf_counter()
         try:
             if isinstance(self.model, TransformerBugClassifier):
@@ -108,6 +119,8 @@ class BugDetectionInferenceEngine:
                 probs = self.model.predict_proba(
                     [cleaned], use_sliding_window=use_windows
                 )
+            elif ctx_payload is not None and isinstance(self.model, ImprovedBugClassifier):
+                probs = self.model.predict_proba([cleaned], contexts=[ctx_payload])
             else:
                 probs = self.model.predict_proba([cleaned])
         except Exception as exc:
@@ -173,7 +186,16 @@ def classify_csharp_code(
     model_dir: Path | str = BEST_MODEL_DIR,
     device: str = "auto",
     threshold_override: Optional[float] = None,
+    project_path: Optional[Path | str] = None,
+    enclosing_file: Optional[str] = None,
+    target_file_path: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Convenience function to classify C# source code using a cached local model."""
     engine = get_inference_engine(model_dir=model_dir, device=device)
-    return engine.predict(source_code, threshold_override=threshold_override)
+    return engine.predict(
+        source_code,
+        threshold_override=threshold_override,
+        project_path=project_path,
+        enclosing_file=enclosing_file,
+        target_file_path=target_file_path,
+    )

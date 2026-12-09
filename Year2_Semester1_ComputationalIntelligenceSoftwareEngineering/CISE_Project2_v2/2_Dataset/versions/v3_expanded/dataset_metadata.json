@@ -1,0 +1,171 @@
+{
+  "dataset_version": "v3_expanded",
+  "derived_from": [
+    "v2_audited",
+    "commitpack"
+  ],
+  "generated_at_utc": "2026-12-08T19:25:03.275464+00:00",
+  "commitpack_collection_stats": {
+    "source": "commitpack",
+    "status": "completed",
+    "lines_scanned": 123632,
+    "pairs_collected": 850,
+    "total_records": 1700,
+    "unique_repositories": 602,
+    "skipped_excluded_test_repos": 37,
+    "skipped_no_diff_evidence": 928,
+    "category_counts": {
+      "NULL_DEREFERENCE": 401,
+      "EXCEPTION_HANDLING": 328,
+      "BOUNDARY_CHECK": 37,
+      "CONCURRENCY_DEFECT": 41,
+      "RESOURCE_LEAK": 41,
+      "SECURITY_FIX": 2
+    },
+    "scanned_shards": [
+      "datasets/bigcode/commitpack/data/c#/c#-0001.jsonl",
+      "datasets/bigcode/commitpack/data/c#/c#-0002.jsonl",
+      "datasets/bigcode/commitpack/data/c#/c#-0003.jsonl",
+      "datasets/bigcode/commitpack/data/c#/c#-0004.jsonl",
+      "datasets/bigcode/commitpack/data/c#/c#-0005.jsonl",
+      "datasets/bigcode/commitpack/data/c#/c#-0006.jsonl",
+      "datasets/bigcode/commitpack/data/c#/c#-0007.jsonl",
+      "datasets/bigcode/commitpack/data/c#/c#-0008.jsonl",
+      "datasets/bigcode/commitpack/data/c#/c#-0009.jsonl",
+      "datasets/bigcode/commitpackft/data/c#/data.jsonl"
+    ]
+  },
+  "commitpack_cleaning_stats": {
+    "input_records": 1700,
+    "rejected_schema_or_empty": 0,
+    "rejected_low_confidence": 0,
+    "rejected_length": 9,
+    "rejected_non_csharp_or_corrupt": 0,
+    "retained_minor_syntax_errors": 11,
+    "dropped_severe_syntax_errors": 0,
+    "syntax_valid_count": 1680,
+    "output_records": 1691
+  },
+  "deduplication_stats": {
+    "input_count": 3085,
+    "exact_label_conflicts_removed": 2,
+    "exact_duplicates_removed": 6,
+    "normalized_label_conflicts_removed": 0,
+    "normalized_duplicates_removed": 2,
+    "near_dup_conflicts_removed": 0,
+    "near_dup_duplicates_removed": 0,
+    "near_dup_clusters_detected": 0,
+    "output_count": 3075
+  },
+  "dataset_statistics": {
+    "total_samples": 3072,
+    "clean_samples": 1536,
+    "bugged_samples": 1536,
+    "bugged_ratio": 0.5,
+    "unique_repositories": 950,
+    "unique_pairs": 1420,
+    "source_distribution": {
+      "commitpack": 1680,
+      "inferredbugs": 1222,
+      "crossvul": 114,
+      "cvefixes": 52,
+      "github": 4
+    },
+    "sample_type_distribution": {
+      "Method": 2594,
+      "Class": 478
+    },
+    "bug_category_distribution": {
+      "NONE": 1536,
+      "NULL_DEREFERENCE": 570,
+      "RESOURCE_LEAK": 446,
+      "EXCEPTION_HANDLING": 323,
+      "CONCURRENCY_DEFECT": 45,
+      "BOUNDARY_CHECK": 36,
+      "UNINITIALIZED_VALUE": 29,
+      "SECURITY_CWE-918": 14,
+      "SECURITY_CWE-502": 11,
+      "SECURITY_CWE-79": 7,
+      "SECURITY_CWE-20": 6,
+      "SECURITY_CWE-706": 6,
+      "SECURITY_CWE-94": 6,
+      "SECURITY_NVD-CWE-NOINFO": 6,
+      "SECURITY_CWE-295": 5,
+      "SECURITY_CWE-22": 3,
+      "SECURITY_CWE-294": 3,
+      "SECURITY_CWE-320": 2,
+      "SECURITY_CWE-352": 2,
+      "SECURITY_CWE-89": 2,
+      "GENERAL_BUG_FIX": 2,
+      "SECURITY_FIX": 2,
+      "SECURITY_CWE-347": 1,
+      "SECURITY_CWE-74": 1,
+      "SECURITY_CWE-787": 1,
+      "SECURITY_CWE-330": 1,
+      "SECURITY_CWE-399": 1,
+      "SECURITY_CWE-755": 1,
+      "SECURITY_CWE-611": 1,
+      "SECURITY_CWE-354": 1,
+      "SECURITY_CWE-307": 1,
+      "SECURITY_CWE-400": 1
+    },
+    "label_confidence_distribution": {
+      "high": 2851,
+      "medium": 221
+    },
+    "syntax_valid_rate": 0.9821,
+    "char_length_stats": {
+      "min": 54,
+      "median": 841.0,
+      "mean": 1070.02,
+      "p90": 2264.8,
+      "max": 3500
+    },
+    "line_count_stats": {
+      "min": 2,
+      "median": 23.0,
+      "mean": 28.36,
+      "p90": 59.0,
+      "max": 118
+    }
+  },
+  "split_metadata": {
+    "split_strategy": "repository_grouped_with_pinned_v2_test_repos",
+    "fallback_reason": "",
+    "seed": 42,
+    "target_ratios": {
+      "train": 0.7,
+      "val": 0.15,
+      "test": 0.15
+    },
+    "pinned_v2_test_repos_count": 65,
+    "actual_counts": {
+      "train": {
+        "total": 2148,
+        "clean": 1074,
+        "bugged": 1074,
+        "repositories": 695
+      },
+      "val": {
+        "total": 460,
+        "clean": 230,
+        "bugged": 230,
+        "repositories": 113
+      },
+      "test": {
+        "total": 464,
+        "clean": 232,
+        "bugged": 232,
+        "repositories": 142
+      }
+    },
+    "leakage_checks_passed": true,
+    "repository_disjoint": true,
+    "cross_split_near_dups": 0,
+    "split_sizes": {
+      "train": 2148,
+      "val": 460,
+      "test": 464
+    }
+  }
+}

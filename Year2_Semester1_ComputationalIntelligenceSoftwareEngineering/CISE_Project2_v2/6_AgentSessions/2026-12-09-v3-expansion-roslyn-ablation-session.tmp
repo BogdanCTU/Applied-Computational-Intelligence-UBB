@@ -1,0 +1,144 @@
+# Session: 2026-12-09
+
+**Project:** CISE Project 2 — C# Machine Learning Code Bug Detection Classifier (`CISE_Project2_v2`)
+**Started:** ~2026-12-08 20:27+02:00 (continuing from `6_AgentSessions/2026-12-08-phase2-gui-finalization-session.tmp`)
+**Last Updated:** 2026-12-09 13:11+02:00
+
+---
+
+## What We Are Building
+
+Supervised binary classifier (`Clean` vs `Bugged`) for C# methods and classes with an 80% `Bugged`-class precision objective on unseen repositories. This phase focused on auditing `v2_audited` quality, expanding verified repository-disjoint training data into `v3_expanded`, engineering enhanced AST + Roslyn semantic features, running controlled validation-first ablation experiments across baseline/improved/transformer models, and verifying tests and documentation while keeping `v1_original`, `v2_audited`, existing models, and held-out test sets intact.
+
+---
+
+## What WORKED (with evidence)
+
+- **Phase 1 — `v2_audited` Deep Quality Audit (`1_Source/dataset/validators/auditor.py`, `5_Documentation/dataset_audit_report.md`):**
+  - Command: `".venv/bin/python" -m application.cli audit-dataset --dataset-version v2_audited --no-audited-version --output-dir 4_Build/reports/dataset_audit_v2 --seed 42` -> exited `0`, writing `4_Build/reports/dataset_audit_v2/dataset_audit.json` and `dataset_audit.md`.
+  - Measured counts: `1,394` samples (`697` Clean, `697` Bugged), `351` unique repos (`train=237`, `val=49`, `test=65`; `single_sample_repos=0`, `repos_with_10_plus_samples=28`). Sources: `inferredbugs=1224` (`87.80%`), `crossvul=114`, `cvefixes=52`, `github=4`. Types: `Method=1078`, `Class=316`. Confidence: `high=1173`, `medium=221`.
+  - Integrity & leakage: `missing_or_empty_code_count=0`, `missing_metadata_counts={}`, `exact_hash_duplicates_within_dataset=0`, `normalized_hash_duplicates_within_dataset=0`, `intra_dataset_cross_pair_near_dups_jaccard_085=5`, `0.90=0`, `same_pair_method_class_overlap_jaccard_085=34`, `syntax_valid_count=1350` (`96.84%`, `44` minor errors `<=0.15`), `leakage_checks_passed=True`, `repository_disjoint=True`, `cross_split_near_dups=0`, `86` pairs `>60%` changed lines.
+
+- **Phase 2 — Verified Dataset Expansion into `v3_expanded` (`1_Source/dataset/collectors/commitpack_collector.py`, `1_Source/dataset/version_builder.py`, `1_Source/application/cli.py`, `1_Source/application/config.py`, `5_Documentation/dataset_expansion_methodology.md`):**
+  - Implemented `CommitPackCSharpCollector(BaseCollector)` with 5 gates (permissive license, production `.cs` path, held-out test repo exclusion across forks, unambiguous bug-fix category mapping, and `verify_commitpack_fix_evidence`) plus `build-expanded-dataset` pinning all `65` `v2_audited/splits/test` repos into `v3_expanded/splits/test`.
+  - Command: `".venv/bin/python" -m application.cli build-expanded-dataset --target-commitpack-pairs 850 --max-lines-per-shard 50000 --seed 42` -> exited `0`: scanned `123,632` lines across `commitpackft/data/c#/data.jsonl` and `commitpack/data/c#/c#-0001..0009.jsonl`, collected `850` pairs (`1,700` records, `602` repos; `37` excluded test-repo commits, `928` skipped lacking diff evidence; `NULL_DEREFERENCE=401, EXCEPTION_HANDLING=328, CONCURRENCY_DEFECT=41, RESOURCE_LEAK=41, BOUNDARY_CHECK=37, SECURITY_FIX=2`).
+  - Final deduplicated `2_Dataset/versions/v3_expanded/dataset_metadata.json`: **`3,072`** paired samples (`1,536` Clean, `1,536` Bugged; `950` repos; `1,420` unique pairs; `Method=2,594`, `Class=478`; `commitpack=1,680`, `inferredbugs=1,222`, `crossvul=114`, `cvefixes=52`, `github=4`; `high=2,851`, `medium=221`; `syntax_valid_rate=98.21%`).
+  - Splits (`70/15/15`, `seed=42`, `65` `v2_audited` test repos pinned): `train=2,148` (`695` repos), `val=460` (`113` repos), `test=464` (`142` repos); `leakage_checks_passed=True`, `repository_disjoint=True`, `cross_split_near_dups=0`.
+
+- **Phase 3 — Enhanced AST + Roslyn Semantic Feature Engineering (`1_Source/dataset/preprocessors/enhanced_ast_features.py`, `1_Source/dataset/preprocessors/roslyn_features.py`, `1_Source/dataset/preprocessors/roslyn_analyzer/{RoslynAnalyzer.csproj, Program.cs}`):**
+  - `enhanced_ast_features.py`: `86` structural/dataflow features (`45` base + `41` variable-scoped resource/null dataflow/control-flow/exception/concurrency/security features) + `ASTNodeSequenceTransformer`.
+  - `RoslynAnalyzer`: `net9.0` + `Microsoft.CodeAnalysis.CSharp 4.14.0`, built via `dotnet build ... -c Release` in `1.82s` (`0` warnings/errors); `22` semantic/diagnostic/`IDisposable`/`AnalyzeDataFlow`/`AnalyzeControlFlow` features + disk cache at `3_Temporal/temporary/roslyn_feature_cache.json` + zero fallback. Smoke test on 5 snippets (`455.8 ms`) detected `CS8602`, `CS0165`, and `IDisposable` leaks.
+  - Updated `1_Source/models/evaluator.py` (`compute_wilson_ci`), `1_Source/models/improved_models.py` (`--feature-profile`: `baseline_ast`, `enhanced_ast`, `roslyn_semantic`, `combined_all`), `1_Source/models/trainer.py`, and `1_Source/application/cli.py`.
+
+- **Phase 4 — Controlled Feature & Model Experiments:**
+  - Group A (`v2_audited`, `val=210`, `test=208`, `4_Build/reports/v2_audited_v3_ablation/evaluation_report.{json,md}`):
+    - Validation winner (`combined_all`): `hybrid_ensemble__v2_audited__v3_combined` (`th=0.5600`, val `Prec=0.8088`, `Rec=0.5238`, `F1=0.6358`, `PR-AUC=0.8167`, `ROC-AUC=0.7675`).
+    - Held-out `v2_audited` test: `hybrid_ensemble__v2_audited__v3_combined` (`Prec=0.6447` `[0.5326, 0.7430]`, `Rec=0.4712`, `F1=0.5444`, `Macro_F1=0.5985`, `ROC-AUC=0.6284`, `PR-AUC=0.6142`, `pred=76`, `CM=[[77,27],[55,49]]`); `hybrid_lr__v2_audited__v3_combined` (`Prec=0.6479` `[0.5318, 0.7488]`, `Rec=0.4423`, `F1=0.5257`, `ROC-AUC=0.6374`, `PR-AUC=0.6332`, `pred=71`); `hybrid_lr__v2_audited__v3_enh_ast` (`th=0.5550`, `Prec=0.6180`, `Rec=0.5288`, `F1=0.5699`, `Macro_F1=0.5989`, `PR-AUC=0.6250`, `pred=89`).
+  - Group B (`v3_expanded`, `val=460`, `test=464` across `142` repos, `4_Build/reports/validation_model_comparison_v3_expanded_all.json`, `4_Build/reports/v3_expanded/evaluation_report.{json,md}`, `4_Build/reports/v3_on_v2_test/evaluation_report.{json,md}`):
+    - Validation winner (max recall among `val Prec >= 0.80`): `ast_hgb__v3_expanded__v3_base` (`th=0.7097`, val `Prec=0.8000`, `Rec=0.2435`, `F1=0.3733`, `PR-AUC=0.6441`, `pred=70`).
+    - Held-out `v3_expanded` test (`test=464`, `232` actual Bugged):
+      - `ast_hgb__v3_expanded__v3_base`: `Prec=0.6757` `[0.5627, 0.7714]`, `Rec=0.2155` `[0.1675, 0.2728]`, `F1=0.3268`, `ROC-AUC=0.6042`, `PR-AUC=0.6091`, `pred=74`, `CM=[[208,24],[182,50]]`.
+      - `hybrid_lr__v3_expanded__v3_combined` (`th=0.7885`): `Prec=0.7302` `[0.6097, 0.8242]`, `Rec=0.1983`, `F1=0.3119`, `ROC-AUC=0.6451`, `PR-AUC=0.6504`, `pred=63`, `CM=[[215,17],[186,46]]`.
+      - `hybrid_ensemble__v3_expanded__v3_combined` (`th=0.7300`): `Prec=0.8095` `[0.6670, 0.9002]`, `Rec=0.1466`, `F1=0.2482`, `ROC-AUC=0.6351`, `PR-AUC=0.6462`, `pred=42`, `CM=[[224,8],[198,34]]`.
+      - `ast_rf__v3_expanded__v3_combined` (`th=0.6150`): `Prec=0.8205` `[0.6733, 0.9102]`, `Rec=0.1379`, `F1=0.2362`, `ROC-AUC=0.6168`, `PR-AUC=0.6325`, `pred=39`, `CM=[[225,7],[200,32]]`.
+      - `unixcoder__v3_expanded__v3_transformers` (`th=0.6648`): `Prec=0.7455`, `Rec=0.1767`, `F1=0.2857`, `ROC-AUC=0.6236`, `PR-AUC=0.6333`, `pred=55`.
+      - `codebert__v3_expanded__v3_transformers` (`th=0.6024`): `Prec=0.6000`, `Rec=0.2328`, `F1=0.3354`, `ROC-AUC=0.5637`, `PR-AUC=0.5671`, `pred=90`.
+    - Locked `v2_audited` held-out test transfer (`test=208`, `65` repos): `ast_hgb__v3_expanded__v3_base` `Prec=0.6098`; `ast_rf__v3_expanded__v3_combined` `Prec=0.7407, Rec=0.1923`; `hybrid_lr__v3_expanded__v3_combined` `Prec=0.6667, Rec=0.2500, F1=0.3636, PR-AUC=0.6156`; `hybrid_ensemble__v3_expanded__v3_base` `Prec=0.6970, Rec=0.2212`; `hybrid_ensemble__v3_expanded__v3_combined` `Prec=0.6923, Rec=0.1731`.
+  - Registry check verified `48` total models (`48` available; default `best_model` preserved as `ast_rf__v2_audited__v2_audited`).
+
+- **Phase 5 — Tests & Documentation:**
+  - Added `1_Source/tests/test_enhanced_features_and_expansion.py` (`4/4` passed) and updated `1_Source/tests/test_integration.py` (verifies `v3_expanded` leakage checks and zero overlap with `v2_audited` test repos).
+  - Updated `5_Documentation/model_documentation.md`, `5_Documentation/evaluation_documentation.md`, `README.md`, and `VERSION_SUMMARY.md`.
+  - Full suite run after final documentation edits: `".venv/bin/pytest" "1_Source/tests" -v` -> **`42 passed, 0 failed`** (`15.71s`, 1 benign seaborn `MatplotlibDeprecationWarning`), plus verified `v1_test=745` (`81` repos), `v2_test=208` (`65` repos), `v3_test=464` (`142` repos) remain intact.
+
+---
+
+## What Did NOT Work (and why)
+
+- **Strict Validation Winner Did Not Reach `>= 80%` Held-Out Test Precision:**
+  - On `v3_expanded`, validation winner `ast_hgb__v3_expanded__v3_base` reached `val Prec=0.8000` (`Rec=0.2435`) but dropped to `Prec=0.6757` (`Rec=0.2155`) on `v3_expanded` test and `Prec=0.6098` on `v2_audited` test due to cross-repository distribution shift.
+  - On `v2_audited`, validation winner `hybrid_ensemble__v2_audited__v3_combined` achieved `val Prec=0.8088` (`Rec=0.5238`) but scored `Prec=0.6447` (`Rec=0.4712`) on `v2_audited` test.
+- **High-Precision Operating Points Have Low Recall:**
+  - `hybrid_ensemble__v3_expanded__v3_combined` (`0.8095` `[0.6670, 0.9002]`) and `ast_rf__v3_expanded__v3_combined` (`0.8205` `[0.6733, 0.9102]`) crossed `80%` on `v3_expanded` test only with `13.8%–14.7%` recall (`39–42` predicted Bugged out of `464`), and fell to `69.23%–74.07%` on `v2_audited` test.
+- **Parser Edge Cases Fixed During Implementation:**
+  - `tree-sitter-c-sharp >= 0.23` flattens `var x = File.OpenRead(p);` into `[identifier, '=', invocation_expression]` (no `equals_value_clause` wrapper node) and parses standalone top-level methods as `local_function_statement` rather than `method_declaration`; both were fixed in `enhanced_ast_features.py` and verified in `test_enhanced_ast_factory_return_field_and_null_dataflow`.
+
+---
+
+## What Has NOT Been Tried Yet
+
+- Evaluating cross-file/repository-level Roslyn semantic analysis (requires `.csproj` / solution compilation context beyond standalone snippet parsing).
+- Evaluating larger code language models or parameter-efficient fine-tuning beyond `codebert-base` and `unixcoder-base` on GPU hardware.
+- Testing Windows `.venv` execution and `dotnet build` of `RoslynAnalyzer` on native Windows (verified only on macOS in this session).
+
+---
+
+## Current State of Files
+
+- **New Modules & Scripts:**
+  - `1_Source/dataset/collectors/commitpack_collector.py`
+  - `1_Source/dataset/version_builder.py`
+  - `1_Source/dataset/preprocessors/enhanced_ast_features.py`
+  - `1_Source/dataset/preprocessors/roslyn_features.py`
+  - `1_Source/dataset/preprocessors/roslyn_analyzer/RoslynAnalyzer.csproj`
+  - `1_Source/dataset/preprocessors/roslyn_analyzer/Program.cs`
+  - `1_Source/tests/test_enhanced_features_and_expansion.py`
+- **Modified Source & Tests:**
+  - `1_Source/application/{config.py, cli.py}`
+  - `1_Source/dataset/validators/auditor.py`
+  - `1_Source/models/{evaluator.py, improved_models.py, trainer.py}`
+  - `1_Source/tests/test_integration.py`
+- **Generated Data, Cache & Reports (existing `v1_original`, `v2_audited`, prior models preserved):**
+  - `2_Dataset/versions/v3_expanded/` (`3,072` samples, `dataset_metadata.json`, `splits/{train,val,test}.jsonl`)
+  - `3_Temporal/temporary/roslyn_feature_cache.json`
+  - `4_Build/reports/dataset_audit_v2/dataset_audit.{json,md}`
+  - `4_Build/reports/v2_audited_v3_ablation/evaluation_report.{json,md}`
+  - `4_Build/reports/validation_model_comparison_v3_expanded_all.json`
+  - `4_Build/reports/v3_expanded/evaluation_report.{json,md}`
+  - `4_Build/reports/v3_on_v2_test/evaluation_report.{json,md}`
+  - `4_Build/models/model_registry.json` (`48` registered models, all available)
+- **Documentation Updated:**
+  - `5_Documentation/dataset_audit_report.md`
+  - `5_Documentation/dataset_expansion_methodology.md`
+  - `5_Documentation/model_documentation.md`
+  - `5_Documentation/evaluation_documentation.md`
+  - `README.md`
+  - `VERSION_SUMMARY.md`
+- **Preserved Prior Artifacts (untouched):**
+  - `6_AgentSessions/2026-12-08-csharp-bug-classifier-session.tmp`
+  - `6_AgentSessions/2026-12-08-phase2-gui-finalization-session.tmp`
+  - `v1_original` (`v1_test=745`, `81` repos) and `v2_audited` (`1,394` samples, `v2_test=208`, `65` repos), plus default `best_model` (`ast_rf__v2_audited__v2_audited`).
+
+---
+
+## Decisions Made
+
+- Pinned all `65` `v2_audited/splits/test` repositories into `v3_expanded/splits/test` and filtered `CommitPackCSharpCollector` against held-out test repositories across forks so `v2_audited` test evaluation stays strictly zero-leakage.
+- Used `RoslynAnalyzer` (`net9.0`, `Microsoft.CodeAnalysis.CSharp 4.14.0`) with standalone syntax/flow/semantic diagnostics plus `None` defaults for `dll_path` and `cache_path` in `RoslynSemanticFeatureTransformer` so pickled `model.joblib` artifacts remain portable without hardcoded macOS paths, falling back cleanly to zero vectors if `.NET` runtime is absent.
+- Preserved `ast_rf__v2_audited__v2_audited` as the default `best_model` in `model_registry.json` rather than mutating test thresholds or overfitting to a single split.
+- No Git operations were performed.
+
+---
+
+## Blockers & Open Questions
+
+- **Strict Validation-Selected Generalization Gap:** Validation-selected winners do not consistently sustain `>= 80%` held-out test precision across unseen repository splits without trading recall down to `~13.8%–14.7%` on `v3_expanded` test (and `69.23%–74.07%` on `v2_audited` test).
+- **Windows Execution Untested Live:** Verified on macOS `.venv` and `.NET 9`; native Windows execution remains unverified directly.
+
+---
+
+## Exact Next Step
+
+Ready to prepare the academic presentation or explore next steps on the next session:
+1. Run final Streamlit smoke launch locally: `./run_app.sh` (macOS) or `.\run_app.ps1` (Windows).
+2. Re-run `".venv/bin/pytest" "1_Source/tests" -v` if any post-session edits are made.
+3. Review `VERSION_SUMMARY.md`, `5_Documentation/dataset_audit_report.md`, `5_Documentation/dataset_expansion_methodology.md`, and `5_Documentation/evaluation_documentation.md` ahead of the professor demo.
+
+---
+
+## Environment & Setup Notes
+
+- **Python Virtual Environment:** `.venv` (Python 3.13); always run via `".venv/bin/python"` and `".venv/bin/pytest"` (Windows: `.venv\Scripts\python.exe`, `.venv\Scripts\pytest.exe`).
+- **Roslyn Dependency:** `.NET 9` (`net9.0`) SDK/runtime with `Microsoft.CodeAnalysis.CSharp 4.14.0` built into `1_Source/dataset/preprocessors/roslyn_analyzer/` (`Release`).
+- **Apple Silicon / Local Constraints:** `codebert` and `unixcoder` ran via MPS fine-tuning (`v3_transformers`), while traditional and hybrid feature models run on CPU.
+- **Safety Constraint:** Never perform Git operations (`commit`, `push`, `pull`, `checkout`, `branch`, `merge`, `reset`).
