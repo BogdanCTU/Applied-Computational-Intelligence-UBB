@@ -2,7 +2,7 @@
 
 - **Best Model (Selected Strictly on Validation Data)**: `codebert`
 - **Primary Objective**: `Bugged` Precision >= `0.80`
-- **Held-Out Test `Bugged` Precision**: `0.6190`
+- **Held-Out Test `Bugged` Precision**: `0.6190` (95% Wilson CI: `[0.4956, 0.7288]`)
 - **Target Achieved on Held-Out Test Set**: **NO**
 - **Held-Out Test Samples**: `745` (Actual Bugged: `375`, Predicted Bugged: `63`)
 

@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-08T14:39:51.475424+00:00",
+  "generated_at_utc": "2026-12-09T12:52:13.515431+00:00",
   "audited_source_dataset": "v1_original",
   "dataset_statistics": {
     "total_samples": 4967,
@@ -318,6 +318,7 @@
       "total": 3476,
       "clean": 1716,
       "bugged": 1760,
+      "unique_repositories": 499,
       "sources": {
         "inferredbugs": 3210,
         "crossvul": 207,
@@ -333,6 +334,7 @@
       "total": 746,
       "clean": 362,
       "bugged": 384,
+      "unique_repositories": 110,
       "sources": {
         "inferredbugs": 708,
         "crossvul": 32,
@@ -347,6 +349,7 @@
       "total": 745,
       "clean": 370,
       "bugged": 375,
+      "unique_repositories": 81,
       "sources": {
         "inferredbugs": 732,
         "cvefixes": 7,
@@ -355,6 +358,29 @@
       "sample_types": {
         "Method": 594,
         "Class": 151
+      }
+    }
+  },
+  "quality_and_leakage_summary": {
+    "missing_or_empty_code_count": 0,
+    "missing_metadata_counts": {},
+    "syntax_valid_count": 4902,
+    "invalid_syntax_count": 65,
+    "syntax_valid_rate": 0.9869,
+    "exact_hash_duplicates_within_dataset": 0,
+    "normalized_hash_duplicates_within_dataset": 0,
+    "intra_dataset_cross_pair_near_dups_jaccard_085": 47,
+    "intra_dataset_cross_pair_near_dups_jaccard_090": 0,
+    "same_pair_method_class_overlap_jaccard_085": 139,
+    "split_leakage_verification": {
+      "splits_checked": true,
+      "leakage_checks_passed": true,
+      "repository_disjoint": true,
+      "cross_split_near_dups": 0,
+      "split_sizes": {
+        "train": 3476,
+        "val": 746,
+        "test": 745
       }
     }
   },

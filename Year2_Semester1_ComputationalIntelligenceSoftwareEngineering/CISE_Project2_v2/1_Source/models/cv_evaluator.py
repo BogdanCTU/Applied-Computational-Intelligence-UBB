@@ -219,7 +219,13 @@ def _build_nested_oof_ensemble(
     oof_rf: np.ndarray,
     n_splits: int = 5,
 ) -> Tuple[Dict[str, Any], np.ndarray, Dict[str, float]]:
-    """Compute strictly out-of-fold ensemble predictions & global OOF weights in <0.1s."""
+    """Compute OOF ensemble predictions & weights (<0.1s), plus zero-coupling equal-weight OOF PR-AUC.
+
+    Note: Base-model 5-fold OOF arrays (oof_hlr, oof_hgb, oof_rf) exhibit minor second-order fold
+    coupling when blend weights are selected across folds, because fold j base models were trained
+    on folds != j (including fold k). The equal-weight blend (1/3, 1/3, 1/3) has zero fold coupling,
+    and held-out val/test sets remain strictly untouched in both cases.
+    """
     eff_splits = max(2, min(int(n_splits), len(set(repos))))
     sgkf = StratifiedGroupKFold(n_splits=eff_splits)
     nested_oof = np.zeros(len(y), dtype=np.float64)
@@ -268,6 +274,10 @@ def _build_nested_oof_ensemble(
         "ast_hgb": float(best_full_w[1]),
         "ast_rf": float(best_full_w[2]),
     }
+    eq_oof = (oof_hlr[seen] + oof_hgb[seen] + oof_rf[seen]) / 3.0
+    oof_equal_weight_pr_auc = (
+        float(average_precision_score(y[seen], eq_oof)) if len(np.unique(y[seen])) >= 2 else 0.0
+    )
     oof_pr_auc = float(average_precision_score(y[seen], nested_oof[seen])) if len(np.unique(y[seen])) >= 2 else 0.0
     oof_roc_auc = float(roc_auc_score(y[seen], nested_oof[seen])) if len(np.unique(y[seen])) >= 2 else 0.0
     oof_ops = select_operating_points_on_validation(y[seen], nested_oof[seen])
@@ -276,10 +286,15 @@ def _build_nested_oof_ensemble(
         "repo_disjoint_verified": True,
         "oof_samples": int(seen.sum()),
         "oof_pr_auc": round(oof_pr_auc, 4),
+        "oof_equal_weight_pr_auc": round(oof_equal_weight_pr_auc, 4),
         "oof_roc_auc": round(oof_roc_auc, 4),
         "fold_pr_auc_mean": round(float(np.mean([f["pr_auc"] for f in fold_records])), 4),
         "fold_pr_auc_std": round(float(np.std([f["pr_auc"] for f in fold_records])), 4),
         "fold_roc_auc_mean": round(float(np.mean([f["roc_auc"] for f in fold_records])), 4),
+        "weight_selection_note": (
+            "3-scalar grid weights selected on base-model 5-fold OOF (minor second-order fold coupling "
+            "in CV estimate; val/test strictly untouched); oof_equal_weight_pr_auc has zero coupling."
+        ),
         "oof_operating_points": {
             "p80": {
                 "threshold": oof_ops["high_precision_080"]["threshold"],

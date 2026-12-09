@@ -9,9 +9,10 @@ from typing import Any, Dict, Optional, Tuple
 
 from application.config import BEST_MODEL_DIR, InferenceConfig
 from dataset.preprocessors.csharp_parser import clean_raw_code, is_likely_csharp, parse_csharp
+from dataset.preprocessors.roslyn_context_features import inspect_csharp_project
 from models.baseline import BaselineBugClassifier
 from models.codebert_classifier import TransformerBugClassifier
-from models.improved_models import ImprovedBugClassifier
+from models.improved_models import CONTEXT_FEATURE_PROFILES, ImprovedBugClassifier
 from utilities.io_utils import read_json
 
 
@@ -101,10 +102,89 @@ class BugDetectionInferenceEngine:
         parse_res = parse_csharp(cleaned)
         truncated = False
 
+        model_uses_context = isinstance(self.model, ImprovedBugClassifier) and (
+            self.model.feature_profile in CONTEXT_FEATURE_PROFILES
+        )
+        project_context_info: Dict[str, Any] = {
+            "requested": bool(project_path is not None or enclosing_file is not None),
+            "used_by_model": False,
+            "model_supports_context": model_uses_context,
+            "status": "snippet_only",
+            "warnings": [],
+        }
+
+        effective_project_path: Optional[str] = None
+        if project_path is not None:
+            proj_p = Path(project_path)
+            if not proj_p.exists():
+                project_context_info["status"] = "missing_project_path"
+                project_context_info["warnings"].append(
+                    f"Project path not found: '{proj_p}'. Falling back to snippet-only inference."
+                )
+            else:
+                effective_project_path = str(proj_p)
+                project_context_info["project_path"] = effective_project_path
+                try:
+                    inspected = inspect_csharp_project(proj_p, target_file=target_file_path)
+                    feats = inspected.get("features") or {}
+                    unresolved_pkgs = list(inspected.get("unresolved_packages") or [])
+                    project_context_info.update(
+                        {
+                            "project_files_loaded": int(
+                                inspected.get("project_files_loaded")
+                                or feats.get("ctx_project_files_count")
+                                or 0
+                            ),
+                            "resolved_refs_count": int(
+                                inspected.get("resolved_refs_count")
+                                or feats.get("ctx_resolved_refs_count")
+                                or 0
+                            ),
+                            "unresolved_packages": unresolved_pkgs,
+                            "symbol_resolution_rate": feats.get("ctx_symbol_resolution_rate"),
+                            "unresolved_symbol_errors": int(feats.get("ctx_unresolved_symbol_errors") or 0),
+                            "target_located": bool((feats.get("ctx_target_located") or 0.0) >= 1.0),
+                        }
+                    )
+                    if unresolved_pkgs:
+                        project_context_info["warnings"].append(
+                            "Unresolved package references (gracefully skipped): "
+                            + ", ".join(str(pkg) for pkg in unresolved_pkgs)
+                        )
+                    if int(feats.get("ctx_unresolved_symbol_errors") or 0) > 0:
+                        project_context_info["warnings"].append(
+                            f"Roslyn reported {int(feats.get('ctx_unresolved_symbol_errors') or 0)} "
+                            "unresolved symbol diagnostics due to external or missing dependencies."
+                        )
+                    if model_uses_context:
+                        project_context_info["status"] = "project_context_loaded"
+                        project_context_info["used_by_model"] = True
+                    else:
+                        project_context_info["status"] = "ignored_by_snippet_model"
+                        project_context_info["warnings"].append(
+                            "Selected model does not use project-level context features; select a "
+                            "context-aware model (e.g., v4_comb_ctx or v4_roslyn_ctx) to apply .csproj/.sln context."
+                        )
+                except Exception as proj_exc:
+                    effective_project_path = None
+                    project_context_info["status"] = "project_inspection_failed"
+                    project_context_info["warnings"].append(
+                        f"Project inspection failed ({proj_exc}). Falling back to snippet-only inference."
+                    )
+        elif enclosing_file is not None:
+            project_context_info["used_by_model"] = bool(model_uses_context)
+            project_context_info["status"] = (
+                "enclosing_file_loaded" if model_uses_context else "ignored_by_snippet_model"
+            )
+            if not model_uses_context:
+                project_context_info["warnings"].append(
+                    "Selected model does not use enclosing-file context features."
+                )
+
         ctx_payload: Optional[Dict[str, Any]] = None
-        if project_path is not None or enclosing_file is not None:
+        if effective_project_path is not None or enclosing_file is not None:
             ctx_payload = {
-                "project_path": str(project_path) if project_path is not None else None,
+                "project_path": effective_project_path,
                 "enclosing_file": enclosing_file,
                 "target_file_path": target_file_path,
             }
@@ -119,7 +199,7 @@ class BugDetectionInferenceEngine:
                 probs = self.model.predict_proba(
                     [cleaned], use_sliding_window=use_windows
                 )
-            elif ctx_payload is not None and isinstance(self.model, ImprovedBugClassifier):
+            elif ctx_payload is not None and model_uses_context:
                 probs = self.model.predict_proba([cleaned], contexts=[ctx_payload])
             else:
                 probs = self.model.predict_proba([cleaned])
@@ -133,8 +213,10 @@ class BugDetectionInferenceEngine:
         classification = "Bugged" if is_bugged else "Clean"
         confidence = bugged_prob if is_bugged else clean_prob
         model_variant = str(self.model_meta.get("model_variant", "")).lower()
+        if not model_variant and isinstance(self.model, ImprovedBugClassifier):
+            model_variant = str(self.model.model_variant).lower()
         probability_calibrated = bool(
-            self.model_type == "improved_ml"
+            (self.model_type == "improved_ml" and model_variant in {"ast_rf", "pair_contrastive_lr"})
             or (self.model_type == "baseline" and model_variant == "linear_svm")
         )
 
@@ -152,6 +234,8 @@ class BugDetectionInferenceEngine:
             "is_likely_csharp": is_likely_csharp(cleaned),
             "probability_calibrated": probability_calibrated,
             "supports_probability": True,
+            "feature_profile": getattr(self.model, "feature_profile", None),
+            "project_context": project_context_info,
             "disclaimer": self.config.disclaimer,
         }
 

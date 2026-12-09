@@ -4,6 +4,7 @@
 - **Class Balance**: Clean = `2448`, Bugged = `2519` (`50.71%` Bugged)
 - **Complete Before/After Pairs Audited**: `2063` (`697` verified, `1366` suspicious)
 - **Unpaired Singletons**: `841`
+- **Duplicate / Integrity Checks**: exact_dups=`0`, norm_dups=`0`, cross_pair_near_dups(0.85)=`47`, syntax_valid=`98.69%`, split_leakage_passed=`True`
 
 ## Confirmed Issues
 

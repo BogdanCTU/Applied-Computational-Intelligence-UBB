@@ -1,0 +1,96 @@
+# Session: 2026-12-09
+
+**Started:** ~12:41 EET (resumed into Phase 5 audit)
+**Last Updated:** 15:01 EET (`2026-12-09T15:01:52+02:00`)
+**Project:** `/Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_ComputationalIntelligenceSoftwareEngineering/CISE_Project2_v2`
+**Topic:** Final Research Validation, Reproducibility Audit, Statistical Evaluation, Surgical Fixes, and Project Delivery
+
+---
+
+## What We Are Building
+
+A locally executable supervised binary classification system (`Clean` = `0`, `Bugged` = `1`) for C# methods and complete classes built for the university course *Computational Intelligence in Software Engineering*, targeting >= 80% precision for the `Bugged` class on unseen C# repositories, paired with a minimalist cross-platform Streamlit demonstration GUI and `.NET 9` Roslyn project/enclosing-file context analysis.
+
+In this final session (Phase 5), we audited the entire research methodology, split/CV isolation, reproducibility, repository-clustered statistical uncertainty, and CLI/GUI demonstration readiness; patched every verified methodological and UI defect cleanly without invalidating frozen test results or altering `4_Build/models/best_model/`; restored pruned regenerable artifacts (`v2_audited` and `4_Build/reports/evaluation_report.json`); added regression tests; and delivered final validation documentation (`5_Documentation/final_research_validation_report.md`, `5_Documentation/final_results.md`, updated `README.md` and `VERSION_SUMMARY.md`).
+
+---
+
+## What WORKED (with evidence)
+
+- **Leakage & Split Isolation Audit** — confirmed by: verification script across `v1_original` (`3,476 / 746 / 745`, `499 / 110 / 81` repos), reconstructed `v2_audited` (`976 / 210 / 208`, `237 / 49 / 65` repos), and `v3_expanded` (`2,148 / 460 / 464`, `694 / 113 / 142` lowercase repos) showing `0` repository, `commit_id`, `pair_id`, `parent_sample_id`, exact-code, or near-duplicate (`Jaccard >= 0.90`) overlaps across splits and across 5-fold `StratifiedGroupKFold` CV; plus `0` repo/commit/exact-code/normalized-code/`Jaccard >= 0.85` overlap between `v3_expanded(train+val)` and `v2_audited(test)` (`208/208` pinned in `v3_expanded/test`).
+- **Context Symmetry & Repo-Tail Sensitivity Audits** — confirmed by: `DatasetContextResolver` audit (`0` within-split class-asymmetric pairs; `41.25%` train, `35.22%` val, `62.93%` test enclosing-file coverage) and excluding all `6` cross-source tail-matching test rows (`n=458`), yielding zero upward precision bias (`0.7532 -> 0.7532` for `hybrid_ensemble__v3_expanded__v4_comb_ctx`, `0.8333 -> 0.8333` for `ast_hgb__v3_expanded__v4_comb_ctx`).
+- **Inner-CV Preprocessing Fix (`ImprovedBugClassifier._fit_best_hybrid_lr`) & Zero-Invalidation Proof** — confirmed by: quantifying strict inner-fold `FeatureUnion` fitting across all 5 `v3_expanded` profiles (`baseline_ast=2.0`, `enhanced_ast=2.0`, `roslyn_semantic=1.0`, `roslyn_project_context=1.0`, `combined_context=0.5`: `SAME_C=True` and `delta=+0.0000` validation PR-AUC on all 5) and passing spy regression test `test_hybrid_lr_inner_cv_no_preprocessing_leakage`.
+- **Reproducibility & Repository-Clustered Statistical Audit** — confirmed by: saved-artifact vs saved-CSV prediction checks (`max_abs_diff = 0.00000000`), in-memory deterministic retrain (`seed=42`, `val_max_diff = 0.00000000` for `ast_hgb`, `ast_rf`, `hybrid_lr`), `50/50` complete `v4_*` experiment JSONs in `4_Build/experiments/`, and `B=2000` repo-clustered bootstrap + paired tests across `142` (`v3_test`) and `65` (`v2_test`) repo clusters (e.g., `roslyn_ctx vs roslyn_iso` `ΔRecall=+0.1287, p<0.001`; `comb_ctx vs enhanced_ast` `ΔPR-AUC=+0.0342, p=0.037`).
+- **Calibration Metadata, Project-Context Inference, CLI `cv-experiments`, and GUI Fixes** — confirmed by:
+  - `.NET 9` Release build (`dotnet build ...RoslynAnalyzer.csproj -c Release`): `0 Warning(s), 0 Error(s)` in `2.83s`.
+  - CLI checks via `.venv/bin/python -m application.cli`: snippet `predict` (`Clean`, `probability_calibrated=True`), project-aware `predict` on `OrderService.cs` + `DemoApp.sln` with `hybrid_ensemble__v3_expanded__v4_comb_ctx` (`project_context.used_by_model=True`, `resolved_refs_count=308`, `symbol_resolution_rate=0.959184`, `ThirdParty.MockOrm (2.1.0)` gracefully reported), missing-project graceful fallback (`status="missing_project_path"`), and `analyze-project --project DemoApp.sln`.
+  - `ModelRegistry().sync_existing_models()`: **`98` models, `0` non-Available**, `best_model` preserved (`ast_rf__v2_audited__v2_audited`).
+  - Deterministic restoration of `2_Dataset/versions/v2_audited/` (`208` test `sample_id`s matching saved `v4_context_v2_audited` predictions 100% in exact order) and `4_Build/reports/evaluation_report.json`.
+  - Streamlit headless smoke test (`./run_app.sh --port 8521 --headless`): `http://127.0.0.1:8521/_stcore/health` returned `ok`.
+  - Complete pytest suite (`".venv/bin/pytest" "1_Source/tests" -v`): **`54 passed, 0 failed in 54.52s`** (`51` offline unit/GUI/audit tests + `3` integration tests).
+
+---
+
+## What Did NOT Work (and why)
+
+- **Initial full `pytest` run (`task-1140`) failed `2/48` integration tests** — failed because `2_Dataset/versions/v2_audited/` and top-level `4_Build/reports/evaluation_report.json` had been pruned prior to Phase 5 (`FileNotFoundError` at `test_integration.py:57` and missing `evaluation_report.json` at `test_integration.py:65`). Resolved cleanly via deterministic regeneration (`audit-dataset --seed 42` and evaluating frozen `v1_original` models without overwriting `best_model`).
+- **Calling `verify_no_leakage(v3_train_val, empty_val, v2_test)` directly across dataset versions** — failed with `LeakageError: Near-duplicate cluster ID overlap between train and test: 88 shared keys` because `v2_audited` and `v3_expanded` assign sequential `nd_<k>` cluster strings independently per build. Verified via direct token-shingle Jaccard pairwise comparison (`0` pairs `>= 0.85`).
+- **Unconditionally passing `project_path=None, target_file_path=None` kwargs from `views/classify.py` to `engine.predict()`** — broke `test_gui_inference_error_and_incompatible_artifacts` (`test_gui.py:376`), whose mock `_BrokenEngine.predict(self, _code: str)` accepts only a positional code argument and therefore raised `TypeError` instead of `RuntimeError`. Fixed cleanly in `views/classify.py` by passing `project_path` / `target_file_path` keyword args only when non-empty.
+- **Earlier `inference.py` calibration flag heuristic (`self.model_type == "improved_ml"`)** — inaccurately reported `probability_calibrated=True` for uncalibrated `ast_hgb`, `hybrid_lr`, and `hybrid_ensemble`. Fixed to check `model_variant in {"ast_rf", "pair_contrastive_lr"}` (and `"linear_svm"` for `baseline`).
+
+---
+
+## What Has NOT Been Tried Yet
+
+- Mining larger (`>= 10k` pairs) compilable C# solutions rather than single-file snippets to close the dataset-vs-IDE compilation gap.
+- Contrastive neural/graph-diff encoders that contrast before/after diffs directly to break the `r = 0.54–0.92` pair probability correlation causing `70%–86%` of false positives on clean twins.
+- Repository-grouped out-of-fold probability calibration (`CalibratedClassifierCV` / isotonic regression) for `ast_hgb` and `hybrid_ensemble`.
+- Live verification of `run_app.ps1` and Windows `ctypes` process management on a native Windows host (developed/verified on macOS).
+
+---
+
+## Current State of Files
+
+| File | Status | Notes |
+| --- | --- | --- |
+| `1_Source/models/improved_models.py` | PASS: Complete | Fixed `_fit_best_hybrid_lr` to fit `FeatureUnion` strictly inside inner `tr_idx` folds (`0.0000` val delta on `v3_expanded`). |
+| `1_Source/models/cv_evaluator.py` | PASS: Complete | Documented second-order OOF weight coupling and added zero-coupling `oof_equal_weight_pr_auc` + note to summary. |
+| `1_Source/application/cli.py` | PASS: Complete | Added reproducible `cv-experiments` subcommand (`--no-save-artifacts` safe default option). |
+| `1_Source/application/inference.py` | PASS: Complete | Fixed `probability_calibrated` accuracy; added `project_context` diagnostics, missing-path fallback, unresolved-package warnings. |
+| `1_Source/application/views/classify.py` | PASS: Complete | Added collapsed `.csproj`/`.sln` context expander, `Load Included DemoApp.sln Fixture` button, context diagnostics, and backward-compatible `engine.predict()` call. |
+| `1_Source/application/views/evaluate.py` | PASS: Complete | Fixed live context passing via `build_context_list_for_dataframe` and `_resolve_saved_report_dir` for `v3`/`v4_*` reports. |
+| `1_Source/tests/test_audit_validation_and_fixes.py` | PASS: Complete | Added 6 regression tests covering inner-CV isolation, OOF equal-weight PR-AUC, calibration flags, project-context CLI/GUI, and CLI parser. |
+| `5_Documentation/final_research_validation_report.md` | PASS: Complete | Complete audit report (leakage matrix, quantified defects, reproducibility check, repo-clustered bootstrap stats, CLI/GUI audit). |
+| `5_Documentation/final_results.md` | PASS: Complete | All 11 required final research result subsections with consistent sample/repo counts and honest 80%-target assessment. |
+| `README.md` | PASS: Complete | Linked final reports, documented `cv-experiments`, GUI project-context input, `98` models, and `54` tests. |
+| `VERSION_SUMMARY.md` | PASS: Complete | Updated to reflect final Phase 5 validation state, fixes, metrics, and honest limitations. |
+| `2_Dataset/versions/v2_audited/` & `4_Build/reports/evaluation_report.json` | PASS: Restored | Deterministically restored for `test_integration.py` without touching `4_Build/models/best_model/`. |
+
+---
+
+## Decisions Made
+
+- **Preserve Frozen Artifacts Rather Than Retraining `v4`**: Because strict inner-CV `FeatureUnion` fitting in `_fit_best_hybrid_lr` yielded identical selected `C` values and `+0.0000` validation PR-AUC delta across all 5 profiles on `v3_expanded`, we preserved all `98` frozen model artifacts, `best_model`, and `v4` test evaluations untouched instead of overwriting them.
+- **Keep Exact Repository String Grouping in `run_repo_grouped_cv`**: Left `train_df["repository"].astype(str)` casing intact for 100% `seed=42` CV reproducibility (`1` case-only pair in `694` vs `695` never crossed folds anyway; checked case-insensitively with `0` overlap).
+- **Backward-Compatible `predict()` Call in GUI**: Avoided changing mock signatures in `test_gui.py` by only forwarding `project_path`/`target_file_path` kwargs when provided by the user.
+
+---
+
+## Blockers & Open Questions
+
+No active blockers.
+
+---
+
+## Exact Next Step
+
+Ready for professor presentation and final course submission: launch the local GUI cleanly with `./run_app.sh` (macOS) or `.\run_app.ps1` (Windows) and reference `5_Documentation/final_research_validation_report.md` and `5_Documentation/final_results.md` alongside `DemoApp.sln` and `2_Dataset/demo_samples.json`.
+
+---
+
+## Environment & Setup Notes
+
+- Python `3.13.16` in project-local `.venv` (`1_Source` editable via `.pth`); `.NET 9.0` SDK + `Microsoft.CodeAnalysis.CSharp 4.14.0` Release binary at `1_Source/dataset/preprocessors/roslyn_analyzer/bin/Release/net9.0/RoslynAnalyzer.dll`.
+- Full test suite: `".venv/bin/pytest" "1_Source/tests" -v` (`54 passed in 54.52s`).
+- Reproduce Phase 4 CV/validation comparison safely: `".venv/bin/python" -m application.cli cv-experiments --dataset-version v3_expanded --seed 42 --no-save-artifacts`.
+- Launch GUI: `./run_app.sh` (macOS/Linux) or `.\run_app.ps1` (Windows PowerShell). Zero Git operations performed.

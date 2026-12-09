@@ -564,23 +564,30 @@ class ImprovedBugClassifier:
         from sklearn.metrics import average_precision_score
 
         if train_repos is not None and len(set(train_repos)) >= 3:
-            proto = self._build_hybrid_lr(len(inputs_list), c_value=1.0)
-            feat_union = proto.named_steps["features"]
-            X_tr_mat = feat_union.fit_transform(inputs_list, y)
             groups = list(train_repos)
             sgkf = StratifiedGroupKFold(n_splits=min(int(inner_cv_splits), len(set(groups))))
+            dummy_x = np.zeros(len(y), dtype=np.float64)
             splits = [
                 (tr, va)
-                for tr, va in sgkf.split(X_tr_mat, y, groups=groups)
+                for tr, va in sgkf.split(dummy_x, y, groups=groups)
                 if len(np.unique(y[tr])) >= 2 and len(np.unique(y[va])) >= 2
             ]
             if len(splits) >= 2:
+                # Fit FeatureUnion strictly inside each inner training fold to avoid
+                # unsupervised TF-IDF / scaler statistics leaking across inner validation folds.
+                fold_matrices: List[Tuple[Any, np.ndarray, Any, np.ndarray]] = []
+                for tr_idx, va_idx in splits:
+                    fold_union = self._build_hybrid_lr(len(tr_idx), c_value=1.0).named_steps["features"]
+                    X_tr_fold = fold_union.fit_transform([inputs_list[i] for i in tr_idx], y[tr_idx])
+                    X_va_fold = fold_union.transform([inputs_list[i] for i in va_idx])
+                    fold_matrices.append((X_tr_fold, y[tr_idx], X_va_fold, va_idx))
+
                 best_ap = -1.0
                 best_c = 1.0
                 for c_val in (0.1, 0.25, 0.5, 1.0, 2.0):
                     oof_p = np.zeros(len(y), dtype=np.float64)
                     seen = np.zeros(len(y), dtype=bool)
-                    for tr_idx, va_idx in splits:
+                    for X_tr_fold, y_tr_fold, X_va_fold, va_idx in fold_matrices:
                         clf_cv = LogisticRegression(
                             C=c_val,
                             max_iter=1200,
@@ -588,23 +595,18 @@ class ImprovedBugClassifier:
                             solver="lbfgs",
                             random_state=self.seed,
                         )
-                        clf_cv.fit(X_tr_mat[tr_idx], y[tr_idx])
-                        oof_p[va_idx] = clf_cv.predict_proba(X_tr_mat[va_idx])[:, 1]
+                        clf_cv.fit(X_tr_fold, y_tr_fold)
+                        oof_p[va_idx] = clf_cv.predict_proba(X_va_fold)[:, 1]
                         seen[va_idx] = True
                     ap = float(average_precision_score(y[seen], oof_p[seen]))
                     if ap > best_ap:
                         best_ap = ap
                         best_c = c_val
-                final_clf = LogisticRegression(
-                    C=best_c,
-                    max_iter=1200,
-                    class_weight="balanced",
-                    solver="lbfgs",
-                    random_state=self.seed,
-                )
-                final_clf.fit(X_tr_mat, y)
+
+                final_pipe = self._build_hybrid_lr(len(inputs_list), c_value=best_c)
+                final_pipe.fit(inputs_list, y)
                 self.selected_c = float(best_c)
-                return Pipeline([("features", feat_union), ("classifier", final_clf)])
+                return final_pipe
 
         if (
             self.feature_profile in {"combined_all", *CONTEXT_FEATURE_PROFILES}

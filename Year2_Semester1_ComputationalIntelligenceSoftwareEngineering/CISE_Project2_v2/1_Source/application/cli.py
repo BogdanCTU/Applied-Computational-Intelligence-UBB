@@ -39,6 +39,7 @@ from dataset.dataset_builder import (
 from dataset.preprocessors.roslyn_context_features import inspect_csharp_project
 from dataset.validators.auditor import run_dataset_audit
 from dataset.version_builder import build_expanded_dataset_version
+from models.cv_evaluator import run_controlled_context_experiments
 from models.error_analyzer import run_advanced_error_analysis, run_error_analysis_all
 from models.experiment_manager import ModelRegistry
 from models.improved_models import SUPPORTED_FEATURE_PROFILES
@@ -198,6 +199,37 @@ def build_parser() -> argparse.ArgumentParser:
     p_proj.add_argument("--project", type=Path, required=True, help="Path to .csproj, .sln, or project directory.")
     p_proj.add_argument("--target-file", type=str, default=None)
     p_proj.add_argument("--target-method", type=str, default=None)
+
+    # cv-experiments
+    p_cv = sub.add_parser(
+        "cv-experiments",
+        help="Run reproducible 5-fold repository-grouped CV and feature-profile ablation.",
+    )
+    p_cv.add_argument("--dataset-version", type=str, default="v3_expanded")
+    p_cv.add_argument(
+        "--profiles",
+        nargs="+",
+        default=[
+            "baseline_ast",
+            "enhanced_ast",
+            "roslyn_semantic",
+            "roslyn_project_context",
+            "combined_context",
+        ],
+    )
+    p_cv.add_argument(
+        "--models",
+        nargs="+",
+        default=["ast_hgb", "ast_rf", "hybrid_lr", "hybrid_ensemble", "pair_contrastive_lr"],
+    )
+    p_cv.add_argument("--n-splits", type=int, default=5)
+    p_cv.add_argument("--seed", type=int, default=42)
+    p_cv.add_argument("--reports-dir", type=Path, default=REPORTS_DIR / "v4_context_cv")
+    p_cv.add_argument(
+        "--no-save-artifacts",
+        action="store_true",
+        help="Reproduce CV/validation metrics without overwriting saved model artifacts.",
+    )
 
     # app
     p_app = sub.add_parser("app", help="Launch the local Streamlit web interface.")
@@ -410,6 +442,30 @@ def main(argv: Optional[List[str]] = None) -> int:
                 target_method=args.target_method,
             )
             print(json.dumps(res, indent=2))
+            return 0
+
+        if args.command == "cv-experiments":
+            res = run_controlled_context_experiments(
+                dataset_version=args.dataset_version,
+                profiles=args.profiles,
+                model_variants=args.models,
+                n_cv_splits=args.n_splits,
+                seed=args.seed,
+                reports_dir=args.reports_dir,
+                save_artifacts=not args.no_save_artifacts,
+            )
+            summary_out = {
+                "dataset_version": res["dataset_version"],
+                "pr_curve_plot": res["pr_curve_plot"],
+                "runs": {
+                    mid: {
+                        "oof_pr_auc": r["cv_metrics"]["oof_pr_auc"],
+                        "val_pr_auc": r["validation_metrics_p80"]["pr_auc"],
+                    }
+                    for mid, r in res["runs"].items()
+                },
+            }
+            print(json.dumps(summary_out, indent=2))
             return 0
 
         if args.command == "app":

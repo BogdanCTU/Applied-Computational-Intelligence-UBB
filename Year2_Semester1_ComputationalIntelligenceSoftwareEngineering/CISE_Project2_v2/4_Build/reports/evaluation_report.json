@@ -1,11 +1,12 @@
 {
-  "generated_at_utc": "2026-12-08T14:13:35.969585+00:00",
+  "generated_at_utc": "2026-12-09T12:54:20.915019+00:00",
   "best_model_selected_on_validation": "codebert",
   "precision_target": 0.8,
   "best_model_test_precision_bugged": 0.619,
   "precision_target_achieved_on_test": false,
   "models": {
     "baseline_lr": {
+      "dataset_version": "v1_original",
       "validation_metrics": {
         "threshold": 0.700916,
         "precision_target": 0.8,
@@ -45,7 +46,15 @@
         "precision_target_achieved": false,
         "accuracy": 0.5034,
         "precision_bugged": 0.5581,
+        "precision_bugged_ci95": [
+          0.4111,
+          0.6957
+        ],
         "recall_bugged": 0.064,
+        "recall_bugged_ci95": [
+          0.0434,
+          0.0935
+        ],
         "f1_bugged": 0.1148,
         "precision_clean": 0.5,
         "recall_clean": 0.9486,
@@ -70,7 +79,8 @@
         "tp": 24,
         "num_samples": 745,
         "num_predicted_bugged": 43,
-        "num_actual_bugged": 375
+        "num_actual_bugged": 375,
+        "inference_duration_seconds": 0.6292
       },
       "breakdown_by_sample_type": {
         "Class": {
@@ -79,7 +89,15 @@
           "precision_target_achieved": false,
           "accuracy": 0.5099,
           "precision_bugged": 0.6667,
+          "precision_bugged_ci95": [
+            0.3,
+            0.9032
+          ],
           "recall_bugged": 0.0526,
+          "recall_bugged_ci95": [
+            0.0207,
+            0.1277
+          ],
           "f1_bugged": 0.0976,
           "precision_clean": 0.5034,
           "recall_clean": 0.9733,
@@ -112,7 +130,15 @@
           "precision_target_achieved": false,
           "accuracy": 0.5017,
           "precision_bugged": 0.5405,
+          "precision_bugged_ci95": [
+            0.3838,
+            0.6896
+          ],
           "recall_bugged": 0.0669,
+          "recall_bugged_ci95": [
+            0.0437,
+            0.1011
+          ],
           "f1_bugged": 0.119,
           "precision_clean": 0.4991,
           "recall_clean": 0.9424,
@@ -147,7 +173,15 @@
           "precision_target_achieved": false,
           "accuracy": 0.5,
           "precision_bugged": 0.0,
+          "precision_bugged_ci95": [
+            0.0,
+            0.0
+          ],
           "recall_bugged": 0.0,
+          "recall_bugged_ci95": [
+            0.0,
+            0.5615
+          ],
           "f1_bugged": 0.0,
           "precision_clean": 0.5,
           "recall_clean": 1.0,
@@ -180,7 +214,15 @@
           "precision_target_achieved": false,
           "accuracy": 0.4286,
           "precision_bugged": 0.0,
+          "precision_bugged_ci95": [
+            0.0,
+            0.0
+          ],
           "recall_bugged": 0.0,
+          "recall_bugged_ci95": [
+            0.0,
+            0.4899
+          ],
           "f1_bugged": 0.0,
           "precision_clean": 0.4286,
           "recall_clean": 1.0,
@@ -213,7 +255,15 @@
           "precision_target_achieved": false,
           "accuracy": 0.5041,
           "precision_bugged": 0.5581,
+          "precision_bugged_ci95": [
+            0.4111,
+            0.6957
+          ],
           "recall_bugged": 0.0652,
+          "recall_bugged_ci95": [
+            0.0442,
+            0.0952
+          ],
           "f1_bugged": 0.1168,
           "precision_clean": 0.5007,
           "recall_clean": 0.9478,
@@ -243,6 +293,7 @@
       }
     },
     "baseline_svm": {
+      "dataset_version": "v1_original",
       "validation_metrics": {
         "threshold": 0.576603,
         "precision_target": 0.8,
@@ -282,7 +333,15 @@
         "precision_target_achieved": false,
         "accuracy": 0.4993,
         "precision_bugged": 0.5278,
+        "precision_bugged_ci95": [
+          0.3701,
+          0.6801
+        ],
         "recall_bugged": 0.0507,
+        "recall_bugged_ci95": [
+          0.0327,
+          0.0778
+        ],
         "f1_bugged": 0.0925,
         "precision_clean": 0.4979,
         "recall_clean": 0.9541,
@@ -307,7 +366,8 @@
         "tp": 19,
         "num_samples": 745,
         "num_predicted_bugged": 36,
-        "num_actual_bugged": 375
+        "num_actual_bugged": 375,
+        "inference_duration_seconds": 0.6255
       },
       "breakdown_by_sample_type": {
         "Class": {
@@ -316,7 +376,15 @@
           "precision_target_achieved": false,
           "accuracy": 0.5033,
           "precision_bugged": 0.6667,
+          "precision_bugged_ci95": [
+            0.2077,
+            0.9385
+          ],
           "recall_bugged": 0.0263,
+          "recall_bugged_ci95": [
+            0.0072,
+            0.091
+          ],
           "f1_bugged": 0.0506,
           "precision_clean": 0.5,
           "recall_clean": 0.9867,
@@ -349,7 +417,15 @@
           "precision_target_achieved": false,
           "accuracy": 0.4983,
           "precision_bugged": 0.5152,
+          "precision_bugged_ci95": [
+            0.3522,
+            0.675
+          ],
           "recall_bugged": 0.0569,
+          "recall_bugged_ci95": [
+            0.0358,
+            0.0892
+          ],
           "f1_bugged": 0.1024,
           "precision_clean": 0.4973,
           "recall_clean": 0.9458,
@@ -384,7 +460,15 @@
           "precision_target_achieved": false,
           "accuracy": 0.5,
           "precision_bugged": 0.0,
+          "precision_bugged_ci95": [
+            0.0,
+            0.0
+          ],
           "recall_bugged": 0.0,
+          "recall_bugged_ci95": [
+            0.0,
+            0.5615
+          ],
           "f1_bugged": 0.0,
           "precision_clean": 0.5,
           "recall_clean": 1.0,
@@ -417,7 +501,15 @@
           "precision_target_achieved": false,
           "accuracy": 0.4286,
           "precision_bugged": 0.0,
+          "precision_bugged_ci95": [
+            0.0,
+            0.0
+          ],
           "recall_bugged": 0.0,
+          "recall_bugged_ci95": [
+            0.0,
+            0.4899
+          ],
           "f1_bugged": 0.0,
           "precision_clean": 0.4286,
           "recall_clean": 1.0,
@@ -450,7 +542,15 @@
           "precision_target_achieved": false,
           "accuracy": 0.5,
           "precision_bugged": 0.5278,
+          "precision_bugged_ci95": [
+            0.3701,
+            0.6801
+          ],
           "recall_bugged": 0.0516,
+          "recall_bugged_ci95": [
+            0.0333,
+            0.0792
+          ],
           "f1_bugged": 0.0941,
           "precision_clean": 0.4986,
           "recall_clean": 0.9533,
@@ -480,6 +580,7 @@
       }
     },
     "codebert": {
+      "dataset_version": "v1_original",
       "validation_metrics": {
         "threshold": 0.485585,
         "precision_target": 0.8,
@@ -519,7 +620,15 @@
         "precision_target_achieved": false,
         "accuracy": 0.5168,
         "precision_bugged": 0.619,
+        "precision_bugged_ci95": [
+          0.4956,
+          0.7288
+        ],
         "recall_bugged": 0.104,
+        "recall_bugged_ci95": [
+          0.077,
+          0.139
+        ],
         "f1_bugged": 0.1781,
         "precision_clean": 0.5073,
         "recall_clean": 0.9351,
@@ -544,7 +653,8 @@
         "tp": 39,
         "num_samples": 745,
         "num_predicted_bugged": 63,
-        "num_actual_bugged": 375
+        "num_actual_bugged": 375,
+        "inference_duration_seconds": 57.8965
       },
       "breakdown_by_sample_type": {
         "Class": {
@@ -553,7 +663,15 @@
           "precision_target_achieved": false,
           "accuracy": 0.5166,
           "precision_bugged": 0.7143,
+          "precision_bugged_ci95": [
+            0.3589,
+            0.9178
+          ],
           "recall_bugged": 0.0658,
+          "recall_bugged_ci95": [
+            0.0284,
+            0.1449
+          ],
           "f1_bugged": 0.1205,
           "precision_clean": 0.5069,
           "recall_clean": 0.9733,
@@ -586,7 +704,15 @@
           "precision_target_achieved": false,
           "accuracy": 0.5168,
           "precision_bugged": 0.6071,
+          "precision_bugged_ci95": [
+            0.4763,
+            0.7242
+          ],
           "recall_bugged": 0.1137,
+          "recall_bugged_ci95": [
+            0.0825,
+            0.1547
+          ],
           "f1_bugged": 0.1915,
           "precision_clean": 0.5074,
           "recall_clean": 0.9254,
@@ -621,7 +747,15 @@
           "precision_target_achieved": false,
           "accuracy": 0.5,
           "precision_bugged": 0.0,
+          "precision_bugged_ci95": [
+            0.0,
+            0.0
+          ],
           "recall_bugged": 0.0,
+          "recall_bugged_ci95": [
+            0.0,
+            0.5615
+          ],
           "f1_bugged": 0.0,
           "precision_clean": 0.5,
           "recall_clean": 1.0,
@@ -654,7 +788,15 @@
           "precision_target_achieved": false,
           "accuracy": 0.4286,
           "precision_bugged": 0.0,
+          "precision_bugged_ci95": [
+            0.0,
+            0.0
+          ],
           "recall_bugged": 0.0,
+          "recall_bugged_ci95": [
+            0.0,
+            0.4899
+          ],
           "f1_bugged": 0.0,
           "precision_clean": 0.4286,
           "recall_clean": 1.0,
@@ -687,7 +829,15 @@
           "precision_target_achieved": false,
           "accuracy": 0.5178,
           "precision_bugged": 0.619,
+          "precision_bugged_ci95": [
+            0.4956,
+            0.7288
+          ],
           "recall_bugged": 0.106,
+          "recall_bugged_ci95": [
+            0.0785,
+            0.1416
+          ],
           "f1_bugged": 0.181,
           "precision_clean": 0.5082,
           "recall_clean": 0.9341,
@@ -717,6 +867,7 @@
       }
     },
     "unixcoder": {
+      "dataset_version": "v1_original",
       "validation_metrics": {
         "threshold": 0.519488,
         "precision_target": 0.8,
@@ -756,7 +907,15 @@
         "precision_target_achieved": false,
         "accuracy": 0.5114,
         "precision_bugged": 0.6038,
+        "precision_bugged_ci95": [
+          0.4694,
+          0.7241
+        ],
         "recall_bugged": 0.0853,
+        "recall_bugged_ci95": [
+          0.0611,
+          0.118
+        ],
         "f1_bugged": 0.1495,
         "precision_clean": 0.5043,
         "recall_clean": 0.9432,
@@ -781,7 +940,8 @@
         "tp": 32,
         "num_samples": 745,
         "num_predicted_bugged": 53,
-        "num_actual_bugged": 375
+        "num_actual_bugged": 375,
+        "inference_duration_seconds": 58.2618
       },
       "breakdown_by_sample_type": {
         "Class": {
@@ -790,7 +950,15 @@
           "precision_target_achieved": false,
           "accuracy": 0.4901,
           "precision_bugged": 0.4,
+          "precision_bugged_ci95": [
+            0.1176,
+            0.7693
+          ],
           "recall_bugged": 0.0263,
+          "recall_bugged_ci95": [
+            0.0072,
+            0.091
+          ],
           "f1_bugged": 0.0494,
           "precision_clean": 0.4932,
           "recall_clean": 0.96,
@@ -823,7 +991,15 @@
           "precision_target_achieved": false,
           "accuracy": 0.5168,
           "precision_bugged": 0.625,
+          "precision_bugged_ci95": [
+            0.4836,
+            0.7478
+          ],
           "recall_bugged": 0.1003,
+          "recall_bugged_ci95": [
+            0.0712,
+            0.1396
+          ],
           "f1_bugged": 0.1729,
           "precision_clean": 0.5073,
           "recall_clean": 0.939,
@@ -858,7 +1034,15 @@
           "precision_target_achieved": false,
           "accuracy": 0.5,
           "precision_bugged": 0.0,
+          "precision_bugged_ci95": [
+            0.0,
+            0.0
+          ],
           "recall_bugged": 0.0,
+          "recall_bugged_ci95": [
+            0.0,
+            0.5615
+          ],
           "f1_bugged": 0.0,
           "precision_clean": 0.5,
           "recall_clean": 1.0,
@@ -891,7 +1075,15 @@
           "precision_target_achieved": false,
           "accuracy": 0.4286,
           "precision_bugged": 0.0,
+          "precision_bugged_ci95": [
+            0.0,
+            0.0
+          ],
           "recall_bugged": 0.0,
+          "recall_bugged_ci95": [
+            0.0,
+            0.4899
+          ],
           "f1_bugged": 0.0,
           "precision_clean": 0.4286,
           "recall_clean": 1.0,
@@ -924,7 +1116,15 @@
           "precision_target_achieved": false,
           "accuracy": 0.5123,
           "precision_bugged": 0.6038,
+          "precision_bugged_ci95": [
+            0.4694,
+            0.7241
+          ],
           "recall_bugged": 0.087,
+          "recall_bugged_ci95": [
+            0.0623,
+            0.1202
+          ],
           "f1_bugged": 0.152,
           "precision_clean": 0.5052,
           "recall_clean": 0.9423,

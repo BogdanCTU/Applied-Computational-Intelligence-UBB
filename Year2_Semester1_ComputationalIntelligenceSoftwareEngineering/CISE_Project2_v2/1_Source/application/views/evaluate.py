@@ -19,12 +19,22 @@ from application.ui_state import (
     load_cached_inference_engine,
     load_split_dataframe_cached,
 )
+from dataset.preprocessors.context_resolver import build_context_list_for_dataframe
 from models.evaluator import compute_classification_metrics
 from models.experiment_manager import ExperimentManager, ModelRegistry, resolve_portable_path
+from models.improved_models import CONTEXT_FEATURE_PROFILES, ImprovedBugClassifier
 
 
 def _resolve_saved_report_dir(model_id: str, dataset_version: str) -> Path:
     """Resolve the report directory containing saved artifacts for a model/dataset."""
+    if "__v3_expanded__v4_" in model_id and dataset_version == "v3_expanded" and (REPORTS_DIR / "v4_context_v3_expanded").exists():
+        return REPORTS_DIR / "v4_context_v3_expanded"
+    if "__v3_expanded__v4_" in model_id and dataset_version == "v2_audited" and (REPORTS_DIR / "v4_context_v2_audited").exists():
+        return REPORTS_DIR / "v4_context_v2_audited"
+    if "__v2_audited__v4_" in model_id and dataset_version == "v2_audited" and (REPORTS_DIR / "v4_v2_audited_context_ablation").exists():
+        return REPORTS_DIR / "v4_v2_audited_context_ablation"
+    if dataset_version == "v3_expanded" and (REPORTS_DIR / "v3_expanded").exists():
+        return REPORTS_DIR / "v3_expanded"
     if dataset_version == "v2_audited" and (REPORTS_DIR / "v2_audited").exists():
         return REPORTS_DIR / "v2_audited"
     if "__v1_original__v2_ast" in model_id and (REPORTS_DIR / "v1_original_v2_ast").exists():
@@ -88,7 +98,7 @@ def render_evaluate_view(models_list: List[Dict[str, Any]] | None = None) -> Non
 
     saved_report_dir = _resolve_saved_report_dir(
         chosen_model_id,
-        str(chosen_meta.get("dataset_version", chosen_dataset)),
+        str(chosen_dataset),
     )
     cm_img = saved_report_dir / f"confusion_matrix_{chosen_model_id}.png"
     pr_img = saved_report_dir / "pr_curve_comparison.png"
@@ -113,7 +123,14 @@ def render_evaluate_view(models_list: List[Dict[str, Any]] | None = None) -> Non
                 test_codes = test_df["code"].astype(str).tolist()
                 y_test = test_df["label"].to_numpy(dtype=int)
 
-                probs = engine.model.predict_proba(test_codes)
+                if (
+                    isinstance(engine.model, ImprovedBugClassifier)
+                    and engine.model.feature_profile in CONTEXT_FEATURE_PROFILES
+                ):
+                    test_contexts, _ = build_context_list_for_dataframe(test_df)
+                    probs = engine.model.predict_proba(test_codes, contexts=test_contexts)
+                else:
+                    probs = engine.model.predict_proba(test_codes)
                 test_metrics = compute_classification_metrics(
                     y_test,
                     probs,

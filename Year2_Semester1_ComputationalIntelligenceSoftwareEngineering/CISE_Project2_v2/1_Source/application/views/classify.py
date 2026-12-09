@@ -6,6 +6,7 @@ from typing import Any, Dict, List
 
 import streamlit as st
 
+from application.config import SOURCE_DIR
 from application.demo_samples import load_demo_samples
 from application.ui_state import get_registered_models_cached, load_cached_inference_engine
 from dataset.preprocessors.csharp_parser import is_likely_csharp
@@ -20,6 +21,8 @@ CLASSIFICATION_DISCLAIMER = (
 
 def _clear_input_callback() -> None:
     st.session_state["code_input"] = ""
+    st.session_state["project_context_path"] = ""
+    st.session_state["project_target_file"] = ""
     st.session_state["last_prediction"] = None
     st.session_state["last_prediction_model_id"] = None
     st.session_state["_last_uploaded_text"] = None
@@ -27,6 +30,18 @@ def _clear_input_callback() -> None:
 
 def _load_demo_callback(code: str) -> None:
     st.session_state["code_input"] = code
+    st.session_state["last_prediction"] = None
+    st.session_state["last_prediction_model_id"] = None
+
+
+def _load_demo_project_callback() -> None:
+    fixture_dir = SOURCE_DIR / "tests" / "fixtures" / "sample_csharp_project"
+    sln_path = fixture_dir / "DemoApp.sln"
+    order_service = fixture_dir / "ServiceApp" / "OrderService.cs"
+    st.session_state["project_context_path"] = str(sln_path)
+    st.session_state["project_target_file"] = "OrderService.cs"
+    if not str(st.session_state.get("code_input", "")).strip() and order_service.exists():
+        st.session_state["code_input"] = order_service.read_text(encoding="utf-8", errors="replace")
     st.session_state["last_prediction"] = None
     st.session_state["last_prediction_model_id"] = None
 
@@ -126,6 +141,25 @@ def render_classify_view(models_list: List[Dict[str, Any]] | None = None) -> Non
             st.session_state["last_prediction"] = None
             st.session_state["last_prediction_model_id"] = None
 
+    with st.expander("Optional Project / Solution Context (.csproj, .sln, or folder)", expanded=False):
+        project_path_str = st.text_input(
+            "Local .csproj, .sln, or C# Project Directory",
+            value=str(st.session_state.get("project_context_path", "")),
+            key="project_context_path",
+            placeholder="e.g., 1_Source/tests/fixtures/sample_csharp_project/DemoApp.sln",
+        )
+        target_file_str = st.text_input(
+            "Optional Target .cs File Name (inside project)",
+            value=str(st.session_state.get("project_target_file", "")),
+            key="project_target_file",
+            placeholder="e.g., OrderService.cs",
+        )
+        st.button(
+            "Load Included DemoApp.sln Fixture",
+            key="load_demo_project_btn",
+            on_click=_load_demo_project_callback,
+        )
+
     col_editor, col_result = st.columns([3, 2])
 
     with col_editor:
@@ -164,7 +198,16 @@ def render_classify_view(models_list: List[Dict[str, Any]] | None = None) -> Non
             else:
                 try:
                     with st.spinner("Running local inference..."):
-                        pred = engine.predict(code_text)
+                        proj_arg = project_path_str.strip() or None
+                        tf_arg = target_file_str.strip() or None
+                        if proj_arg is not None or tf_arg is not None:
+                            pred = engine.predict(
+                                code_text,
+                                project_path=proj_arg,
+                                target_file_path=tf_arg,
+                            )
+                        else:
+                            pred = engine.predict(code_text)
                     st.session_state["last_prediction"] = pred
                     st.session_state["last_prediction_model_id"] = chosen_model_id
                 except Exception as exc:
@@ -199,12 +242,32 @@ def render_classify_view(models_list: List[Dict[str, Any]] | None = None) -> Non
                 if pred.get("probability_calibrated")
                 else "Uncalibrated model score (not a guaranteed confidence score)"
             )
+            profile_line = (
+                f"Feature Profile: {pred.get('feature_profile')}\n"
+                if pred.get("feature_profile")
+                else ""
+            )
             st.text(
                 f"Model: {chosen_model_id}\n"
+                f"{profile_line}"
                 f"Detected Construct: {pred.get('sample_type_detected', 'Unknown')}\n"
                 f"Syntax Valid: {pred.get('syntax_valid', True)}\n"
                 f"Probability Calibration: {calibration_note}"
             )
+            proj_ctx = pred.get("project_context") or {}
+            if proj_ctx.get("requested"):
+                sym_rate = proj_ctx.get("symbol_resolution_rate")
+                sym_str = f"{float(sym_rate):.2%}" if sym_rate is not None else "n/a"
+                st.text(
+                    f"Project Context Status: {proj_ctx.get('status', 'unknown')} "
+                    f"(used_by_model={proj_ctx.get('used_by_model', False)})\n"
+                    f"Files Loaded: {proj_ctx.get('project_files_loaded', 0)} | "
+                    f"Resolved Refs: {proj_ctx.get('resolved_refs_count', 0)} | "
+                    f"Symbol Resolution: {sym_str} | "
+                    f"Target Located: {proj_ctx.get('target_located', False)}"
+                )
+                for ctx_warn in proj_ctx.get("warnings") or []:
+                    st.warning(str(ctx_warn))
             if not pred.get("syntax_valid", True):
                 st.warning(
                     "Tree-Sitter detected C# syntax issues in this snippet. "
