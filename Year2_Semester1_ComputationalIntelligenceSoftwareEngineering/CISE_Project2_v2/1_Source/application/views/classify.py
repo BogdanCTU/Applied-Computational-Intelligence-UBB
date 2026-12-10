@@ -69,10 +69,9 @@ def render_classify_view(models_list: List[Dict[str, Any]] | None = None) -> Non
 
     def _format_model_label(mid: str) -> str:
         item = next(m for m in available if m["model_id"] == mid)
-        best_tag = " [Default Best]" if item.get("is_best") else ""
+        best_tag = " [Default]" if item.get("is_best") else ""
         return (
-            f"{mid} ({item.get('architecture', '')} | {item.get('dataset_version', '')}"
-            f" | th={item.get('selected_threshold', 0.5):.3f}){best_tag}"
+            f"{mid} ({item.get('architecture', '')} | th={item.get('selected_threshold', 0.5):.3f}){best_tag}"
         )
 
     chosen_model_id = st.selectbox(

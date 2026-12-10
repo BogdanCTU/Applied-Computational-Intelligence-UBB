@@ -105,8 +105,12 @@ class BaselineBugClassifier:
             raise ValueError("Training data must include both Clean (0) and Bugged (1) labels.")
 
         min_class_count = int(counts.min())
-        self.pipeline = self._build_pipeline(len(codes), min_class_count=min_class_count)
-        self.pipeline.fit(list(codes), y)
+        rng = np.random.default_rng(self.config.seed)
+        perm = rng.permutation(len(y))
+        codes_shuffled = [list(codes)[i] for i in perm]
+        y_shuffled = y[perm]
+        self.pipeline = self._build_pipeline(len(codes_shuffled), min_class_count=min_class_count)
+        self.pipeline.fit(codes_shuffled, y_shuffled)
         return self
 
     def predict_proba(self, codes: Sequence[str]) -> np.ndarray:

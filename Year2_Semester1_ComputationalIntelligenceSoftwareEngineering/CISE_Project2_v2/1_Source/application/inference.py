@@ -216,7 +216,10 @@ class BugDetectionInferenceEngine:
         if not model_variant and isinstance(self.model, ImprovedBugClassifier):
             model_variant = str(self.model.model_variant).lower()
         probability_calibrated = bool(
-            (self.model_type == "improved_ml" and model_variant in {"ast_rf", "pair_contrastive_lr"})
+            (
+                self.model_type == "improved_ml"
+                and model_variant in {"ast_rf", "ast_et", "pair_contrastive_lr"}
+            )
             or (self.model_type == "baseline" and model_variant == "linear_svm")
         )
 

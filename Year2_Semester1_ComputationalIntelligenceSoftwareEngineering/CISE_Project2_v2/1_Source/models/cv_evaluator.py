@@ -116,12 +116,14 @@ def run_repo_grouped_cv(
 
         fold_pr = float(average_precision_score(y_va, probs)) if len(np.unique(y_va)) >= 2 else 0.0
         fold_roc = float(roc_auc_score(y_va, probs)) if len(np.unique(y_va)) >= 2 else 0.0
+        fold_acc = float(np.mean((probs >= 0.5).astype(int) == y_va))
         fold_records.append(
             {
                 "fold": fold_idx,
                 "train_samples": int(len(tr_idx)),
                 "val_samples": int(len(va_idx)),
                 "val_repos": len(set(va_repos)),
+                "accuracy": round(fold_acc, 4),
                 "pr_auc": round(fold_pr, 4),
                 "roc_auc": round(fold_roc, 4),
                 "fit_seconds": round(fit_sec, 3),
@@ -133,17 +135,30 @@ def run_repo_grouped_cv(
     p_oof = oof_probs[oof_seen]
     oof_pr_auc = float(average_precision_score(y_oof, p_oof)) if len(np.unique(y_oof)) >= 2 else 0.0
     oof_roc_auc = float(roc_auc_score(y_oof, p_oof)) if len(np.unique(y_oof)) >= 2 else 0.0
+    oof_acc_05 = float(np.mean((p_oof >= 0.5).astype(int) == y_oof))
     oof_ops = select_operating_points_on_validation(y_oof, p_oof)
+    oof_acc_sel = select_threshold_on_validation(y_oof, p_oof)
+
+    fold_accs = []
+    for f in fold_records:
+        # Backfill accuracy if recorded
+        if "accuracy" in f:
+            fold_accs.append(f["accuracy"])
 
     summary = {
         "n_splits": eff_splits,
         "repo_disjoint_verified": True,
         "oof_samples": int(oof_seen.sum()),
+        "oof_accuracy_at_05": round(oof_acc_05, 4),
+        "oof_accuracy_opt": oof_acc_sel["validation_metrics"]["accuracy"],
+        "oof_balanced_accuracy_opt": oof_acc_sel["validation_metrics"]["balanced_accuracy"],
         "oof_pr_auc": round(oof_pr_auc, 4),
         "oof_roc_auc": round(oof_roc_auc, 4),
         "fold_pr_auc_mean": round(float(np.mean([f["pr_auc"] for f in fold_records])), 4),
         "fold_pr_auc_std": round(float(np.std([f["pr_auc"] for f in fold_records])), 4),
         "fold_roc_auc_mean": round(float(np.mean([f["roc_auc"] for f in fold_records])), 4),
+        "fold_accuracy_mean": round(float(np.mean(fold_accs)), 4) if fold_accs else round(oof_acc_05, 4),
+        "fold_accuracy_std": round(float(np.std(fold_accs)), 4) if fold_accs else 0.0,
         "oof_operating_points": {
             "p80": {
                 "threshold": oof_ops["high_precision_080"]["threshold"],

@@ -4,7 +4,11 @@ from __future__ import annotations
 
 import numpy as np
 
-from models.evaluator import compute_classification_metrics, select_threshold_on_validation
+from models.evaluator import (
+    compute_classification_metrics,
+    compute_repo_cluster_bootstrap_ci,
+    select_threshold_on_validation,
+)
 
 
 def test_compute_metrics_and_zero_division_guard():
@@ -57,3 +61,36 @@ def test_threshold_selection_reports_when_target_unattainable():
     )
     assert res["target_met_on_validation"] is False
     assert res["validation_metrics"]["precision_bugged"] < 0.80
+
+
+def test_threshold_selection_accuracy_mode_and_anti_trivial_guard():
+    y_val = np.array([0] * 10 + [1] * 10)
+    y_probs = np.array(
+        [0.05, 0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.72]
+        + [0.48, 0.55, 0.60, 0.65, 0.70, 0.75, 0.80, 0.85, 0.90, 0.95]
+    )
+    res = select_threshold_on_validation(
+        y_val,
+        y_probs,
+        target_accuracy=0.80,
+        min_class_recall=0.70,
+    )
+    assert res["target_met_on_validation"] is True
+    assert res["class_recall_safeguard_met"] is True
+    vm = res["validation_metrics"]
+    assert vm["accuracy"] >= 0.80
+    assert vm["min_class_recall"] >= 0.70
+    assert vm["num_predicted_clean"] > 0
+    assert vm["num_predicted_bugged"] > 0
+
+
+def test_repo_cluster_bootstrap_ci_bounds():
+    y_true = np.array([0, 1, 0, 1, 0, 1, 0, 1, 0, 1])
+    y_probs = np.array([0.2, 0.8, 0.3, 0.7, 0.6, 0.4, 0.1, 0.9, 0.2, 0.8])
+    repos = np.array(["r1", "r1", "r2", "r2", "r3", "r3", "r4", "r4", "r5", "r5"])
+    cis = compute_repo_cluster_bootstrap_ci(
+        y_true, y_probs, repos, threshold=0.5, n_bootstrap=100, seed=42
+    )
+    for key in ("accuracy", "balanced_accuracy", "macro_f1"):
+        low, high = cis[key]
+        assert 0.0 <= low <= high <= 1.0

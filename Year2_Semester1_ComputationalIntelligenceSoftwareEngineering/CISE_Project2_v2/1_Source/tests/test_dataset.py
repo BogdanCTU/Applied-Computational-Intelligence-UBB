@@ -135,3 +135,14 @@ def test_verify_no_leakage_catches_leaked_pair_and_exact_duplicate(sample_csharp
 
     with pytest.raises(LeakageError):
         verify_no_leakage(train_df, val_df, test_leaked, require_repo_disjoint=True)
+
+
+def test_verify_no_leakage_catches_repo_tail_overlap(sample_csharp_df):
+    train_df = sample_csharp_df.iloc[:6].copy()
+    val_df = sample_csharp_df.iloc[6:10].copy()
+    test_df = sample_csharp_df.iloc[10:].copy()
+    train_df.loc[train_df.index[0], "repository"] = "orgA/sharedproj"
+    test_df.loc[test_df.index[0], "repository"] = "orgB/sharedproj"
+
+    with pytest.raises(LeakageError, match="Repository tail overlap"):
+        verify_no_leakage(train_df, val_df, test_df, require_repo_disjoint=True)

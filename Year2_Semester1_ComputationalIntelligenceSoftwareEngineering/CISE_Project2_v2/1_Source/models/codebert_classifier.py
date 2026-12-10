@@ -11,7 +11,7 @@ from typing import Any, Dict, Iterator, List, Optional, Sequence, Tuple
 
 import numpy as np
 import torch
-from sklearn.metrics import average_precision_score, roc_auc_score
+from sklearn.metrics import accuracy_score, average_precision_score, roc_auc_score
 from torch import nn
 from torch.utils.data import DataLoader, Dataset, Sampler
 from transformers import (
@@ -311,7 +311,7 @@ class TransformerBugClassifier:
             label_smoothing=self.config.label_smoothing,
         )
 
-        best_val_score = float("-inf")
+        best_val_score = (-1.0, -1.0)
         best_state_dict: Optional[Dict[str, torch.Tensor]] = None
         best_epoch = 0
         self.training_history = []
@@ -365,6 +365,7 @@ class TransformerBugClassifier:
                     use_sliding_window=False,
                 )
                 y_val = np.asarray(list(val_labels), dtype=int)
+                val_acc = float(accuracy_score(y_val, (val_probs >= 0.5).astype(int)))
                 if len(np.unique(y_val)) >= 2:
                     val_pr_auc = float(average_precision_score(y_val, val_probs))
                     val_roc_auc = float(roc_auc_score(y_val, val_probs))
@@ -372,11 +373,12 @@ class TransformerBugClassifier:
                     val_pr_auc = 0.0
                     val_roc_auc = 0.0
 
+                epoch_record["val_accuracy"] = round(val_acc, 5)
                 epoch_record["val_pr_auc"] = round(val_pr_auc, 5)
                 epoch_record["val_roc_auc"] = round(val_roc_auc, 5)
 
-                if val_pr_auc > best_val_score:
-                    best_val_score = val_pr_auc
+                if (val_acc, val_roc_auc) > best_val_score:
+                    best_val_score = (val_acc, val_roc_auc)
                     best_epoch = epoch
                     best_state_dict = {
                         k: copy.deepcopy(v.detach().cpu())
@@ -398,12 +400,13 @@ class TransformerBugClassifier:
             )
             self.logger.info(
                 f"[{self.model_name}] Restored best validation weights from epoch {best_epoch} "
-                f"(val_pr_auc={best_val_score:.4f})."
+                f"(val_accuracy={best_val_score[0]:.4f}, val_roc_auc={best_val_score[1]:.4f})."
             )
 
         return {
             "best_epoch": best_epoch,
-            "best_val_pr_auc": None if best_val_score == float("-inf") else round(best_val_score, 5),
+            "best_val_accuracy": None if best_val_score[0] < 0 else round(best_val_score[0], 5),
+            "best_val_roc_auc": None if best_val_score[1] < 0 else round(best_val_score[1], 5),
             "history": self.training_history,
             "device": str(self.device),
         }

@@ -15,6 +15,8 @@ import pandas as pd
 import streamlit as st
 
 from application.config import (
+    DEFAULT_DATASET_VERSION,
+    DEFAULT_FEATURE_PROFILE,
     LOGS_DIR,
     MODELS_DIR,
     REPORTS_DIR,
@@ -66,13 +68,13 @@ def get_registered_models_cached() -> List[Dict[str, Any]]:
 
 @st.cache_data(ttl=15)
 def get_available_dataset_versions() -> List[str]:
-    """Return available dataset version names."""
+    """Return available canonical dataset identifier."""
     return list_available_datasets()
 
 
 @st.cache_data(ttl=30)
-def load_dataset_metadata_cached(dataset_version: str) -> Dict[str, Any]:
-    """Load dataset_metadata.json for a dataset version."""
+def load_dataset_metadata_cached(dataset_version: str = DEFAULT_DATASET_VERSION) -> Dict[str, Any]:
+    """Load dataset_metadata.json for the canonical dataset."""
     paths = get_dataset_paths(dataset_version)
     meta_path = paths["metadata_path"]
     if not meta_path.exists():
@@ -81,7 +83,10 @@ def load_dataset_metadata_cached(dataset_version: str) -> Dict[str, Any]:
 
 
 @st.cache_data(ttl=30)
-def load_split_dataframe_cached(dataset_version: str, split_name: str) -> pd.DataFrame:
+def load_split_dataframe_cached(
+    dataset_version: str = DEFAULT_DATASET_VERSION,
+    split_name: str = "train",
+) -> pd.DataFrame:
     """Load a specific split DataFrame (train/val/test/all) for inspection."""
     paths = get_dataset_paths(dataset_version)
     if split_name == "all":
@@ -105,20 +110,22 @@ def load_split_dataframe_cached(dataset_version: str, split_name: str) -> pd.Dat
 
 def validate_training_params(
     model_key: str,
-    dataset_version: str,
     epochs: int,
     batch_size: int,
     learning_rate: float,
     max_length: int,
     seed: int,
-    available_datasets: List[str],
+    available_datasets: Optional[List[str]] = None,
+    dataset_version: str = DEFAULT_DATASET_VERSION,
 ) -> List[str]:
     """Validate GUI training form parameters before launching subprocess."""
     errors: List[str] = []
     if not model_key:
         errors.append("Select a model to train.")
-    if dataset_version not in available_datasets:
-        errors.append(f"Dataset version '{dataset_version}' is not available.")
+    if available_datasets is not None and not available_datasets:
+        errors.append("Canonical dataset splits not found under 2_Dataset/splits/.")
+    elif available_datasets and dataset_version not in available_datasets and "canonical" not in available_datasets:
+        errors.append(f"Dataset '{dataset_version}' is not available.")
     if not (1 <= int(epochs) <= 20):
         errors.append("Epochs must be between 1 and 20.")
     if not (1 <= int(batch_size) <= 128):
@@ -201,18 +208,17 @@ class TrainingJobManager:
     def start_training(
         self,
         model_key: str,
-        dataset_version: str,
-        version_tag: str,
         epochs: int,
         batch_size: int,
         learning_rate: float,
         max_length: int,
         seed: int,
         device: str,
-        target_precision: float = 0.80,
-        min_recall: float = 0.10,
+        feature_profile: str = DEFAULT_FEATURE_PROFILE,
+        target_accuracy: float = 0.80,
+        min_class_recall: float = 0.70,
     ) -> Dict[str, Any]:
-        """Launch a local training subprocess if no training job is currently running."""
+        """Launch a local training subprocess on the canonical dataset."""
         if self.is_running():
             raise RuntimeError(
                 "A training job is already running. Wait for it to finish before starting another."
@@ -230,10 +236,8 @@ class TrainingJobManager:
             "train",
             "--models",
             model_key,
-            "--dataset-version",
-            dataset_version,
-            "--version-tag",
-            version_tag,
+            "--feature-profile",
+            feature_profile,
             "--epochs",
             str(int(epochs)),
             "--batch-size",
@@ -246,10 +250,10 @@ class TrainingJobManager:
             str(int(seed)),
             "--device",
             device,
-            "--target-precision",
-            str(float(target_precision)),
-            "--min-recall",
-            str(float(min_recall)),
+            "--target-accuracy",
+            str(float(target_accuracy)),
+            "--min-class-recall",
+            str(float(min_class_recall)),
             "--no-update-best",
         ]
 
@@ -282,9 +286,8 @@ class TrainingJobManager:
             "pid": proc.pid,
             "status": "running",
             "model_key": model_key,
-            "dataset_version": dataset_version,
-            "version_tag": version_tag,
-            "model_id": f"{model_key}__{dataset_version}__{version_tag}",
+            "model_id": model_key,
+            "feature_profile": feature_profile,
             "epochs": int(epochs),
             "batch_size": int(batch_size),
             "learning_rate": float(learning_rate),

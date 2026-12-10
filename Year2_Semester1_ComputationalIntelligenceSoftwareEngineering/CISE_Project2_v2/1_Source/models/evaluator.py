@@ -48,6 +48,8 @@ def compute_classification_metrics(
     y_probs: Sequence[float] | np.ndarray,
     threshold: float = 0.50,
     target_precision: float = 0.80,
+    target_accuracy: float = 0.80,
+    min_class_recall: float = 0.70,
 ) -> Dict[str, Any]:
     """Compute binary classification metrics with explicit zero-denominator protection."""
     yt = np.asarray(list(y_true), dtype=int)
@@ -70,6 +72,8 @@ def compute_classification_metrics(
     macro_f1 = float(f1_score(yt, preds, labels=[0, 1], average="macro", zero_division=0))
     weighted_f1 = float(f1_score(yt, preds, labels=[0, 1], average="weighted", zero_division=0))
     acc = float(accuracy_score(yt, preds))
+    bal_acc = 0.5 * (recall_clean + recall_bugged)
+    min_cls_rec = min(recall_clean, recall_bugged)
 
     has_both_classes = len(np.unique(yt)) >= 2
     roc_auc = float(roc_auc_score(yt, yp)) if has_both_classes else None
@@ -77,16 +81,27 @@ def compute_classification_metrics(
 
     return {
         "threshold": round(float(threshold), 6),
+        "accuracy_target": float(target_accuracy),
+        "accuracy_target_achieved": bool(acc >= target_accuracy),
+        "accuracy": round(acc, 4),
+        "accuracy_ci95": list(compute_wilson_ci(tp + tn, len(yt))),
+        "balanced_accuracy": round(bal_acc, 4),
+        "min_class_recall": round(min_cls_rec, 4),
+        "class_recall_safeguard_target": float(min_class_recall),
+        "class_recall_safeguard_achieved": bool(
+            recall_clean >= min_class_recall and recall_bugged >= min_class_recall
+        ),
         "precision_target": float(target_precision),
         "precision_target_achieved": bool(precision_bugged >= target_precision),
-        "accuracy": round(acc, 4),
         "precision_bugged": round(precision_bugged, 4),
         "precision_bugged_ci95": list(compute_wilson_ci(tp, tp + fp)),
         "recall_bugged": round(recall_bugged, 4),
         "recall_bugged_ci95": list(compute_wilson_ci(tp, tp + fn)),
         "f1_bugged": round(f1_bugged, 4),
         "precision_clean": round(precision_clean, 4),
+        "precision_clean_ci95": list(compute_wilson_ci(tn, tn + fn)),
         "recall_clean": round(recall_clean, 4),
+        "recall_clean_ci95": list(compute_wilson_ci(tn, tn + fp)),
         "f1_clean": round(f1_clean, 4),
         "macro_f1": round(macro_f1, 4),
         "weighted_f1": round(weighted_f1, 4),
@@ -100,118 +115,184 @@ def compute_classification_metrics(
         "num_samples": int(len(yt)),
         "num_predicted_bugged": int(tp + fp),
         "num_actual_bugged": int(tp + fn),
+        "num_predicted_clean": int(tn + fn),
+        "num_actual_clean": int(tn + fp),
     }
+
+
+def compute_repo_cluster_bootstrap_ci(
+    y_true: Sequence[int] | np.ndarray,
+    y_probs: Sequence[float] | np.ndarray,
+    repositories: Sequence[str],
+    threshold: float,
+    n_bootstrap: int = 2000,
+    seed: int = 42,
+) -> Dict[str, List[float]]:
+    """Compute repository-clustered 95% bootstrap CIs by resampling whole repositories."""
+    yt = np.asarray(list(y_true), dtype=int)
+    yp = np.asarray(list(y_probs), dtype=np.float64)
+    repos = np.asarray([str(r).strip().lower() for r in repositories])
+    if len(yt) == 0 or len(yt) != len(yp) or len(yt) != len(repos):
+        return {}
+
+    unique_repos = np.unique(repos)
+    if len(unique_repos) < 2:
+        return {}
+
+    repo_to_idx = {r: np.where(repos == r)[0] for r in unique_repos}
+    rng = np.random.default_rng(seed)
+    keys = (
+        "accuracy",
+        "balanced_accuracy",
+        "precision_clean",
+        "recall_clean",
+        "precision_bugged",
+        "recall_bugged",
+        "macro_f1",
+        "roc_auc",
+        "pr_auc",
+    )
+    samples: Dict[str, List[float]] = {k: [] for k in keys}
+    preds_all = (yp >= float(threshold)).astype(int)
+
+    for _ in range(int(n_bootstrap)):
+        sampled_repos = rng.choice(unique_repos, size=len(unique_repos), replace=True)
+        idx = np.concatenate([repo_to_idx[r] for r in sampled_repos])
+        yb = yt[idx]
+        pb = yp[idx]
+        predb = preds_all[idx]
+        if len(np.unique(yb)) < 2:
+            continue
+        tn = int(np.sum((yb == 0) & (predb == 0)))
+        fp = int(np.sum((yb == 0) & (predb == 1)))
+        fn = int(np.sum((yb == 1) & (predb == 0)))
+        tp = int(np.sum((yb == 1) & (predb == 1)))
+        rc = _safe_div(tn, tn + fp)
+        rb = _safe_div(tp, tp + fn)
+        samples["accuracy"].append(float((tp + tn) / len(yb)))
+        samples["balanced_accuracy"].append(0.5 * (rc + rb))
+        samples["precision_clean"].append(_safe_div(tn, tn + fn))
+        samples["recall_clean"].append(rc)
+        samples["precision_bugged"].append(_safe_div(tp, tp + fp))
+        samples["recall_bugged"].append(rb)
+        samples["macro_f1"].append(float(f1_score(yb, predb, labels=[0, 1], average="macro", zero_division=0)))
+        samples["roc_auc"].append(float(roc_auc_score(yb, pb)))
+        samples["pr_auc"].append(float(average_precision_score(yb, pb)))
+
+    out: Dict[str, List[float]] = {}
+    for k, vals in samples.items():
+        if vals:
+            lo, hi = np.percentile(vals, [2.5, 97.5])
+            out[k] = [round(float(lo), 4), round(float(hi), 4)]
+    return out
 
 
 def select_threshold_on_validation(
     y_val: Sequence[int] | np.ndarray,
     y_val_probs: Sequence[float] | np.ndarray,
+    target_accuracy: float = 0.80,
+    min_class_recall: float = 0.70,
     target_precision: float = 0.80,
     min_bugged_predictions: Optional[int] = None,
     min_recall: Optional[float] = None,
     config: EvaluationConfig | None = None,
 ) -> Dict[str, Any]:
-    """Select probability threshold strictly on validation data with precision & recall guards."""
-    cfg = config or EvaluationConfig(target_precision=target_precision)
+    """Select probability threshold strictly on validation data maximizing validation accuracy."""
+    cfg = config or EvaluationConfig(
+        target_accuracy=target_accuracy,
+        min_class_recall=min_class_recall,
+        target_precision=target_precision,
+    )
     yt = np.asarray(list(y_val), dtype=int)
     yp = np.asarray(list(y_val_probs), dtype=np.float64)
     actual_bugged = int((yt == 1).sum())
-    eff_min_recall = float(min_recall if min_recall is not None else cfg.min_recall)
+    actual_clean = int((yt == 0).sum())
+    min_actual = max(1, min(actual_clean, actual_bugged))
 
     if min_bugged_predictions is None:
         raw_min = max(
-            cfg.min_bugged_predictions_floor,
-            int(np.ceil(cfg.min_bugged_predictions_ratio * actual_bugged)),
+            cfg.min_class_predictions_floor,
+            int(np.ceil(cfg.min_class_predictions_ratio * min_actual)),
         )
-        # Cap for small synthetic/unit-test sets so constraint remains feasible
-        min_preds = min(raw_min, max(1, actual_bugged))
+        min_preds = min(raw_min, min_actual)
     else:
         min_preds = max(1, int(min_bugged_predictions))
 
-    grid = np.linspace(0.05, 0.98, 187)
+    eff_target_acc = float(target_accuracy if target_accuracy is not None else cfg.target_accuracy)
+    eff_min_cls_rec = float(min_class_recall if min_class_recall is not None else cfg.min_class_recall)
+
+    grid = np.linspace(0.05, 0.95, 181)
     unique_probs = np.unique(np.clip(yp, 0.01, 0.99))
     candidates = np.unique(np.concatenate([grid, unique_probs]))
 
     valid_candidates: List[Dict[str, Any]] = []
     for th in candidates:
         metrics = compute_classification_metrics(
-            yt, yp, threshold=float(th), target_precision=target_precision
+            yt,
+            yp,
+            threshold=float(th),
+            target_precision=target_precision,
+            target_accuracy=eff_target_acc,
+            min_class_recall=eff_min_cls_rec,
         )
-        if metrics["num_predicted_bugged"] >= min_preds:
+        if (
+            metrics["num_predicted_bugged"] >= min_preds
+            and metrics["num_predicted_clean"] >= min_preds
+        ):
             valid_candidates.append(metrics)
 
     if not valid_candidates:
         fallback_metrics = compute_classification_metrics(
-            yt, yp, threshold=0.50, target_precision=target_precision
+            yt,
+            yp,
+            threshold=0.50,
+            target_precision=target_precision,
+            target_accuracy=eff_target_acc,
+            min_class_recall=eff_min_cls_rec,
         )
         return {
             "selected_threshold": 0.50,
-            "target_met_on_validation": False,
+            "target_met_on_validation": bool(fallback_metrics["accuracy"] >= eff_target_acc),
+            "class_recall_safeguard_met": bool(fallback_metrics["class_recall_safeguard_achieved"]),
             "min_bugged_predictions_enforced": min_preds,
-            "min_recall_enforced": eff_min_recall,
-            "min_recall_satisfied": bool(fallback_metrics["recall_bugged"] >= eff_min_recall),
+            "min_recall_enforced": eff_min_cls_rec,
+            "min_recall_satisfied": bool(fallback_metrics["class_recall_safeguard_achieved"]),
             "note": (
-                "No threshold satisfied min_bugged_predictions constraint; "
+                "No threshold satisfied anti-triviality class prediction guards; "
                 "defaulted to 0.50."
             ),
             "validation_metrics": fallback_metrics,
         }
 
-    recall_candidates = [
-        m for m in valid_candidates if m["recall_bugged"] >= eff_min_recall
+    safeguard_and_target = [
+        m
+        for m in valid_candidates
+        if m["accuracy"] >= eff_target_acc and m["min_class_recall"] >= eff_min_cls_rec
     ]
-    min_recall_satisfied = len(recall_candidates) > 0
-    pool = recall_candidates if min_recall_satisfied else valid_candidates
-
-    meeting_target = [
-        m for m in pool if m["precision_bugged"] >= target_precision
-    ]
-
-    if meeting_target:
-        chosen = max(
-            meeting_target,
-            key=lambda m: (
-                m["recall_bugged"],
-                m["f1_bugged"],
-                m["precision_bugged"],
-                -abs(m["threshold"] - 0.50),
-            ),
-        )
-        return {
-            "selected_threshold": float(chosen["threshold"]),
-            "target_met_on_validation": True,
-            "min_bugged_predictions_enforced": min_preds,
-            "min_recall_enforced": eff_min_recall,
-            "min_recall_satisfied": min_recall_satisfied,
-            "note": (
-                f"Selected threshold {chosen['threshold']:.4f} achieving "
-                f"validation Bugged precision={chosen['precision_bugged']:.4f} "
-                f"(>= {target_precision:.2f}) with recall={chosen['recall_bugged']:.4f}."
-            ),
-            "validation_metrics": chosen,
-        }
-
+    pool = safeguard_and_target if safeguard_and_target else valid_candidates
     chosen = max(
         pool,
         key=lambda m: (
-            m["precision_bugged"],
-            m["f1_bugged"],
-            m["recall_bugged"],
+            m["accuracy"],
+            m["balanced_accuracy"],
+            m["min_class_recall"],
+            m["macro_f1"],
             -abs(m["threshold"] - 0.50),
         ),
     )
-    recall_note = "" if min_recall_satisfied else f" (fell back below min_recall={eff_min_recall:.2f})"
+    met_acc = bool(chosen["accuracy"] >= eff_target_acc)
+    met_safeguard = bool(chosen["min_class_recall"] >= eff_min_cls_rec)
     return {
         "selected_threshold": float(chosen["threshold"]),
-        "target_met_on_validation": False,
+        "target_met_on_validation": met_acc,
+        "class_recall_safeguard_met": met_safeguard,
         "min_bugged_predictions_enforced": min_preds,
-        "min_recall_enforced": eff_min_recall,
-        "min_recall_satisfied": min_recall_satisfied,
+        "min_recall_enforced": eff_min_cls_rec,
+        "min_recall_satisfied": met_safeguard,
         "note": (
-            f"No validation threshold met Bugged precision >= {target_precision:.2f} "
-            f"with >= {min_preds} Bugged predictions and recall >= {eff_min_recall:.2f}{recall_note}. "
-            f"Selected highest-precision valid threshold {chosen['threshold']:.4f} "
-            f"(val precision={chosen['precision_bugged']:.4f}, val recall={chosen['recall_bugged']:.4f})."
+            f"Selected threshold {chosen['threshold']:.4f} maximizing validation accuracy="
+            f"{chosen['accuracy']:.4f} (balanced_acc={chosen['balanced_accuracy']:.4f}, "
+            f"Clean_Rec={chosen['recall_clean']:.4f}, Bugged_Rec={chosen['recall_bugged']:.4f})."
         ),
         "validation_metrics": chosen,
     }
@@ -357,8 +438,8 @@ def plot_confusion_matrix(
     )
     ax.set_title(
         f"Confusion Matrix — {model_name}\n"
-        f"(th={metrics['threshold']:.3f}, Prec_Bug={metrics['precision_bugged']:.3f}, "
-        f"Rec_Bug={metrics['recall_bugged']:.3f})"
+        f"(th={metrics['threshold']:.3f}, Acc={metrics['accuracy']:.3f}, "
+        f"BalAcc={metrics.get('balanced_accuracy', 0.0):.3f})"
     )
     plt.tight_layout()
     fig.savefig(output_path, dpi=150)
@@ -430,28 +511,32 @@ def plot_roc_curve(
 def plot_model_comparison(
     model_results: Dict[str, Dict[str, Any]],
     output_path: Path,
+    target_accuracy: float = 0.80,
     target_precision: float = 0.80,
 ) -> Path:
-    """Create bar chart comparing Precision, Recall, F1 (Bugged) and Macro F1 across models."""
+    """Create bar chart comparing Accuracy, Balanced Accuracy, Macro F1, and ROC-AUC across models."""
     output_path.parent.mkdir(parents=True, exist_ok=True)
     rows = []
     for name, res in model_results.items():
         m = res["test_metrics"]
         for metric_key, label in (
-            ("precision_bugged", "Bugged Precision"),
-            ("recall_bugged", "Bugged Recall"),
-            ("f1_bugged", "Bugged F1"),
+            ("accuracy", "Accuracy"),
+            ("balanced_accuracy", "Balanced Acc"),
             ("macro_f1", "Macro F1"),
+            ("recall_clean", "Clean Recall"),
+            ("recall_bugged", "Bugged Recall"),
         ):
-            rows.append({"Model": name, "Metric": label, "Score": m[metric_key]})
+            rows.append({"Model": name, "Metric": label, "Score": m.get(metric_key, 0.0)})
 
     comp_df = pd.DataFrame(rows)
-    fig, ax = plt.subplots(figsize=(9.0, 5.0))
+    fig, ax = plt.subplots(figsize=(9.5, 5.2))
     sns.barplot(data=comp_df, x="Model", y="Score", hue="Metric", ax=ax)
-    ax.axhline(target_precision, color="#c62828", linestyle="--", linewidth=1.2, label="0.80 Target")
+    eff_target = target_accuracy if target_accuracy is not None else target_precision
+    ax.axhline(eff_target, color="#c62828", linestyle="--", linewidth=1.2, label=f"{eff_target:.2f} Target")
     ax.set_ylim(0.0, 1.05)
-    ax.set_title("Held-Out Test Model Comparison")
+    ax.set_title("Held-Out Test Model Comparison (Accuracy & Balanced Performance)")
     ax.legend(loc="upper right", ncol=2)
+    plt.xticks(rotation=15, ha="right")
     plt.tight_layout()
     fig.savefig(output_path, dpi=150)
     plt.close(fig)
@@ -489,34 +574,30 @@ def save_predictions_csv(
 
 
 def _build_recommendations(best_name: str, test_metrics: Dict[str, Any]) -> List[str]:
-    if test_metrics["precision_target_achieved"]:
+    if test_metrics.get("accuracy_target_achieved"):
         return [
-            f"Selected model '{best_name}' achieved {test_metrics['precision_bugged']:.2%} "
-            f"Bugged precision on the held-out test set (>= 80.00% target).",
-            f"Recall on Bugged samples at threshold {test_metrics['threshold']:.4f} is "
-            f"{test_metrics['recall_bugged']:.2%} ({test_metrics['num_predicted_bugged']} predicted Bugged "
-            f"vs {test_metrics['num_actual_bugged']} actual Bugged).",
-            "For production deployment, calibrate threshold periodically on fresh domain repositories "
-            "and pair statistical classification with deterministic static analyzers (e.g. Roslyn/Infer#).",
+            f"Selected model '{best_name}' achieved {test_metrics['accuracy']:.2%} accuracy "
+            f"(balanced accuracy {test_metrics.get('balanced_accuracy', 0.0):.2%}) on the held-out test set (>= 80.00% target).",
+            f"At frozen validation threshold {test_metrics['threshold']:.4f}, Clean recall is "
+            f"{test_metrics['recall_clean']:.2%} and Bugged recall is {test_metrics['recall_bugged']:.2%}.",
+            "Pair probabilistic classification with static analysis (e.g., Roslyn/Infer#) when reviewing critical production changes.",
         ]
 
-    recs = [
-        f"Best model '{best_name}' reached {test_metrics['precision_bugged']:.2%} Bugged precision "
-        f"on the held-out test set, short of the 80.00% target.",
-        "Collect additional high-confidence C# method/class bug-fix pairs from more diverse repositories "
-        "to reduce domain shift across unseen repositories.",
-        "Apply stricter commit-diff localization (line/statement-level context) so Clean and Bugged versions "
-        "in long classes do not share overwhelming identical boilerplate.",
-        "Consider larger C#-pretrained encoder checkpoints or focal/hard-negative training on near-miss clean diffs.",
+    return [
+        f"Best model '{best_name}' reached {test_metrics['accuracy']:.2%} accuracy "
+        f"(balanced accuracy {test_metrics.get('balanced_accuracy', 0.0):.2%}) on the held-out test set, below the 80.00% target.",
+        "Collect larger compilable multi-file C# bug/fix solutions so Roslyn semantic and inter-procedural features resolve across full project graphs.",
+        "Explore structural graph/AST-diff models that contrast before/after code edits directly without twin-boilerplate dilution.",
     ]
-    return recs
 
 
 def write_evaluation_reports(
     model_results: Dict[str, Dict[str, Any]],
     best_model_name: str,
     reports_dir: Path = REPORTS_DIR,
+    target_accuracy: float = 0.80,
     target_precision: float = 0.80,
+    dataset_summary: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Path]:
     """Generate JSON and readable Markdown evaluation reports."""
     reports_dir.mkdir(parents=True, exist_ok=True)
@@ -526,9 +607,13 @@ def write_evaluation_reports(
     report_payload: Dict[str, Any] = {
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "best_model_selected_on_validation": best_model_name,
+        "accuracy_target": target_accuracy,
+        "best_model_test_accuracy": best_test["accuracy"],
+        "accuracy_target_achieved_on_test": best_test.get("accuracy_target_achieved", False),
         "precision_target": target_precision,
         "best_model_test_precision_bugged": best_test["precision_bugged"],
         "precision_target_achieved_on_test": best_test["precision_target_achieved"],
+        "dataset_summary": dataset_summary or {},
         "models": model_results,
         "recommendations": recommendations,
     }
@@ -536,20 +621,32 @@ def write_evaluation_reports(
     json_path = reports_dir / "evaluation_report.json"
     write_json(json_path, report_payload)
 
+    cluster_acc_ci = (best_test.get("cluster_bootstrap_ci95") or {}).get("accuracy")
+    cluster_str = f", Repo-Cluster 95% CI: `{cluster_acc_ci}`" if cluster_acc_ci else ""
     lines: List[str] = [
         "# Held-Out Test Evaluation Report",
         "",
         f"- **Best Model (Selected Strictly on Validation Data)**: `{best_model_name}`",
-        f"- **Primary Objective**: `Bugged` Precision >= `{target_precision:.2f}`",
-        f"- **Held-Out Test `Bugged` Precision**: `{best_test['precision_bugged']:.4f}` "
-        f"(95% Wilson CI: `{best_test.get('precision_bugged_ci95', [0.0, 0.0])}`)",
-        f"- **Target Achieved on Held-Out Test Set**: **{'YES' if best_test['precision_target_achieved'] else 'NO'}**",
+        f"- **Primary Objective**: Classification Accuracy >= `{target_accuracy:.2f}` (secondary safeguard: >= 70% recall per class)",
+        f"- **Held-Out Test Accuracy**: `{best_test['accuracy']:.4f}` "
+        f"(95% Wilson CI: `{best_test.get('accuracy_ci95', [0.0, 0.0])}`{cluster_str})",
+        f"- **Balanced Accuracy**: `{best_test.get('balanced_accuracy', 0.0):.4f}`",
+        f"- **Accuracy Target Achieved on Held-Out Test Set**: **{'YES' if best_test.get('accuracy_target_achieved') else 'NO'}**",
+        f"- **Class Recall Safeguard (>= 0.70 Clean & Bugged)**: **{'YES' if best_test.get('class_recall_safeguard_achieved') else 'NO'}** "
+        f"(Clean Rec: `{best_test['recall_clean']:.4f}`, Bugged Rec: `{best_test['recall_bugged']:.4f}`)",
+        f"- **Selected Decision Threshold**: `{best_test['threshold']:.4f}`",
         f"- **Held-Out Test Samples**: `{best_test['num_samples']}` "
-        f"(Actual Bugged: `{best_test['num_actual_bugged']}`, Predicted Bugged: `{best_test['num_predicted_bugged']}`)",
+        f"(Actual Clean: `{best_test.get('num_actual_clean', 0)}`, Actual Bugged: `{best_test['num_actual_bugged']}`"
+        + (
+            f", Test Repositories: `{best_test['test_repositories']}`"
+            if "test_repositories" in best_test
+            else ""
+        )
+        + ")",
         "",
         "## Model Comparison (Held-Out Test Set)",
         "",
-        "| Model | Threshold | Accuracy | Prec (Bugged) | Rec (Bugged) | F1 (Bugged) | Prec (Clean) | Rec (Clean) | Macro F1 | Weighted F1 | ROC-AUC | PR-AUC | Pred Bugged |",
+        "| Model | Threshold | Accuracy | Bal Acc | Prec (Clean) | Rec (Clean) | F1 (Clean) | Prec (Bugged) | Rec (Bugged) | F1 (Bugged) | Macro F1 | ROC-AUC | PR-AUC |",
         "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
 
@@ -558,10 +655,10 @@ def write_evaluation_reports(
         roc_s = f"{m['roc_auc']:.4f}" if m["roc_auc"] is not None else "N/A"
         pr_s = f"{m['pr_auc']:.4f}" if m["pr_auc"] is not None else "N/A"
         lines.append(
-            f"| `{name}` | {m['threshold']:.4f} | {m['accuracy']:.4f} | {m['precision_bugged']:.4f} | "
-            f"{m['recall_bugged']:.4f} | {m['f1_bugged']:.4f} | {m['precision_clean']:.4f} | "
-            f"{m['recall_clean']:.4f} | {m['macro_f1']:.4f} | {m['weighted_f1']:.4f} | "
-            f"{roc_s} | {pr_s} | {m['num_predicted_bugged']} |"
+            f"| `{name}` | {m['threshold']:.4f} | {m['accuracy']:.4f} | {m.get('balanced_accuracy', 0.0):.4f} | "
+            f"{m['precision_clean']:.4f} | {m['recall_clean']:.4f} | {m['f1_clean']:.4f} | "
+            f"{m['precision_bugged']:.4f} | {m['recall_bugged']:.4f} | {m['f1_bugged']:.4f} | "
+            f"{m['macro_f1']:.4f} | {roc_s} | {pr_s} |"
         )
 
     lines.extend(

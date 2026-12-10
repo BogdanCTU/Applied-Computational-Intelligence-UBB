@@ -1,32 +1,30 @@
-"""View B — Training: Safe, non-blocking local model training interface."""
+"""View B — Training: Safe, non-blocking local model training on the canonical dataset."""
 
 from __future__ import annotations
 
-from datetime import datetime
-from typing import Any, Dict, List
-
 import streamlit as st
 
+from application.config import DEFAULT_FEATURE_PROFILE
 from application.ui_state import (
     TrainingJobManager,
     get_available_dataset_versions,
     get_registered_models_cached,
     validate_training_params,
 )
+from models.improved_models import IMPROVED_MODEL_VARIANTS, SUPPORTED_FEATURE_PROFILES
 from models.trainer import SUPPORTED_TRAIN_MODELS
 
 
 def render_train_view() -> None:
     st.header("Train Model")
     st.caption(
-        "Local training may take significant time (seconds for TF-IDF/AST models; "
-        "15-20+ minutes per transformer model depending on hardware). "
+        "Trains on the canonical C# dataset using validation accuracy for threshold and model selection. "
         "Existing trained model artifacts are preserved."
     )
 
     available_datasets = get_available_dataset_versions()
     if not available_datasets:
-        st.error("No dataset splits found under 2_Dataset/. Build or audit a dataset first.")
+        st.error("Canonical dataset splits not found under 2_Dataset/splits/. Run 'build-dataset' first.")
         return
 
     job_mgr = TrainingJobManager()
@@ -35,22 +33,28 @@ def render_train_view() -> None:
 
     c1, c2 = st.columns(2)
     with c1:
+        default_idx = (
+            list(SUPPORTED_TRAIN_MODELS).index("hybrid_ensemble")
+            if "hybrid_ensemble" in SUPPORTED_TRAIN_MODELS
+            else 0
+        )
         model_key = st.selectbox(
             "Model Architecture",
             options=list(SUPPORTED_TRAIN_MODELS),
-            index=list(SUPPORTED_TRAIN_MODELS).index("hybrid_ensemble"),
+            index=default_idx,
             key="train_model_select",
         )
-        dataset_version = st.selectbox(
-            "Dataset Version",
-            options=available_datasets,
-            index=available_datasets.index("v2_audited") if "v2_audited" in available_datasets else 0,
-            key="train_dataset_select",
+        prof_idx = (
+            list(SUPPORTED_FEATURE_PROFILES).index(DEFAULT_FEATURE_PROFILE)
+            if DEFAULT_FEATURE_PROFILE in SUPPORTED_FEATURE_PROFILES
+            else 0
         )
-        version_tag = st.text_input(
-            "Version Tag",
-            value=f"gui_{datetime.now().strftime('%Y%m%d_%H%M')}",
-            key="train_version_tag",
+        feature_profile = st.selectbox(
+            "Feature Profile (AST / Roslyn / Context)",
+            options=list(SUPPORTED_FEATURE_PROFILES),
+            index=prof_idx,
+            disabled=(model_key not in IMPROVED_MODEL_VARIANTS),
+            key="train_profile_select",
         )
         device = st.selectbox(
             "Device",
@@ -58,6 +62,7 @@ def render_train_view() -> None:
             index=0,
             key="train_device_select",
         )
+        seed = st.number_input("Random Seed", min_value=0, max_value=99999, value=42, step=1, key="train_seed")
 
     with c2:
         epochs = st.number_input("Epochs (Transformers)", min_value=1, max_value=20, value=3, step=1, key="train_epochs")
@@ -78,11 +83,9 @@ def render_train_view() -> None:
             step=32,
             key="train_max_len",
         )
-        seed = st.number_input("Random Seed", min_value=0, max_value=99999, value=42, step=1, key="train_seed")
 
     validation_errors = validate_training_params(
         model_key=model_key,
-        dataset_version=dataset_version,
         epochs=int(epochs),
         batch_size=int(batch_size),
         learning_rate=float(learning_rate),
@@ -90,8 +93,6 @@ def render_train_view() -> None:
         seed=int(seed),
         available_datasets=available_datasets,
     )
-    if not version_tag.strip():
-        validation_errors.append("Version Tag cannot be empty.")
 
     if validation_errors:
         for err in validation_errors:
@@ -102,14 +103,13 @@ def render_train_view() -> None:
         try:
             job_state = job_mgr.start_training(
                 model_key=model_key,
-                dataset_version=dataset_version,
-                version_tag=version_tag.strip(),
                 epochs=int(epochs),
                 batch_size=int(batch_size),
                 learning_rate=float(learning_rate),
                 max_length=int(max_length),
                 seed=int(seed),
                 device=device,
+                feature_profile=feature_profile,
             )
             running = True
             st.info(f"Started local training job '{job_state['job_id']}' (PID {job_state['pid']}).")
@@ -124,8 +124,7 @@ def render_train_view() -> None:
 
     status = job_state.get("status", "unknown")
     st.text(
-        f"Job ID: {job_state.get('job_id')} | Model ID: {job_state.get('model_id')} | "
-        f"Dataset: {job_state.get('dataset_version')} | Status: {status.upper()}"
+        f"Job ID: {job_state.get('job_id')} | Model: {job_state.get('model_id')} | Status: {status.upper()}"
     )
 
     if status == "running":
@@ -140,11 +139,11 @@ def render_train_view() -> None:
         matched = next((m for m in models if m["model_id"] == job_state.get("model_id")), None)
         if matched and matched.get("validation_metrics"):
             vm = matched["validation_metrics"]
-            st.markdown("**Validation Metrics (Selected Threshold)**")
+            st.markdown("**Validation Metrics (Accuracy-Selected Threshold)**")
             m1, m2, m3, m4 = st.columns(4)
-            m1.metric("Val Bugged Precision", f"{vm.get('precision_bugged', 0.0):.2%}")
-            m2.metric("Val Bugged Recall", f"{vm.get('recall_bugged', 0.0):.2%}")
-            m3.metric("Val Bugged F1", f"{vm.get('f1_bugged', 0.0):.2%}")
+            m1.metric("Val Accuracy", f"{vm.get('accuracy', 0.0):.2%}")
+            m2.metric("Val Clean Recall", f"{vm.get('recall_clean', 0.0):.2%}")
+            m3.metric("Val Bugged Recall", f"{vm.get('recall_bugged', 0.0):.2%}")
             m4.metric("Selected Threshold", f"{matched.get('selected_threshold', 0.5):.4f}")
     else:
         st.error(

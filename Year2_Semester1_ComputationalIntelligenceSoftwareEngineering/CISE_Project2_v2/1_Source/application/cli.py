@@ -16,6 +16,8 @@ if str(_SOURCE_ROOT) not in sys.path:
 from application.config import (
     AUDIT_REPORTS_DIR,
     BEST_MODEL_DIR,
+    DEFAULT_DATASET_VERSION,
+    DEFAULT_FEATURE_PROFILE,
     ERROR_ANALYSIS_DIR,
     METADATA_PATH,
     MODELS_DIR,
@@ -30,6 +32,7 @@ from application.config import (
     TransformerConfig,
 )
 from application.inference import classify_csharp_code
+from dataset.canonical_builder import CANONICAL_SOURCES, build_canonical_dataset
 from dataset.dataset_builder import (
     AVAILABLE_SOURCES,
     run_collection,
@@ -78,15 +81,17 @@ def build_parser() -> argparse.ArgumentParser:
     p_prep.add_argument("--raw-dir", type=Path, default=RAW_DATA_DIR)
     p_prep.add_argument("--output-dir", type=Path, default=PROCESSED_DATA_DIR)
 
-    # build-dataset
-    p_build = sub.add_parser("build-dataset", help="Build unified dataset and generate leakage-free splits.")
-    p_build.add_argument("--sources", nargs="+", default=list(AVAILABLE_SOURCES), help="Sources to include.")
+    # build-dataset (canonical audited dataset + leakage-free splits)
+    p_build = sub.add_parser("build-dataset", help="Build the canonical audited dataset and leakage-free splits.")
+    p_build.add_argument("--sources", nargs="+", default=list(CANONICAL_SOURCES), help="Sources to include.")
     p_build.add_argument("--min-confidence", choices=["low", "medium", "high"], default="low")
     p_build.add_argument("--seed", type=int, default=42)
+    p_build.add_argument("--sib-frac", type=float, default=0.50, help="Fraction of InferredBugs clean twins replaced with matched hard clean siblings.")
     p_build.add_argument("--raw-dir", type=Path, default=RAW_DATA_DIR)
     p_build.add_argument("--processed-dir", type=Path, default=PROCESSED_DATA_DIR)
     p_build.add_argument("--splits-dir", type=Path, default=SPLITS_DATA_DIR)
-    p_build.add_argument("--skip-split", action="store_true", help="Only build unified dataset without splitting.")
+    p_build.add_argument("--metadata-path", type=Path, default=METADATA_PATH)
+    p_build.add_argument("--reports-dir", type=Path, default=REPORTS_DIR)
 
     # split
     p_split = sub.add_parser("split", help="Create deterministic leakage-free train/val/test splits.")
@@ -117,7 +122,6 @@ def build_parser() -> argparse.ArgumentParser:
         "advanced-error-analysis",
         help="Run multi-dimensional AST/Roslyn/pair error analysis on val or frozen test splits.",
     )
-    p_aerr.add_argument("--dataset-version", type=str, default="v3_expanded")
     p_aerr.add_argument("--split", choices=["val", "test"], default="val")
     p_aerr.add_argument("--predictions-dir", type=Path, default=None)
     p_aerr.add_argument("--models", nargs="+", default=None)
@@ -125,31 +129,22 @@ def build_parser() -> argparse.ArgumentParser:
     p_aerr.add_argument("--device", choices=["auto", "cpu", "cuda", "mps"], default="auto")
     p_aerr.add_argument("--output-dir", type=Path, default=ERROR_ANALYSIS_DIR)
 
-    # build-expanded-dataset
-    p_exp = sub.add_parser("build-expanded-dataset", help="Collect verified CommitPack C# pairs and build v3_expanded.")
-    p_exp.add_argument("--target-commitpack-pairs", type=int, default=1050)
-    p_exp.add_argument("--max-lines-per-shard", type=int, default=45000)
-    p_exp.add_argument("--force-collect", action="store_true")
-    p_exp.add_argument("--seed", type=int, default=42)
-
     # list-models
     p_list = sub.add_parser("list-models", help="Sync and list models in the model registry.")
     p_list.add_argument("--models-dir", type=Path, default=MODELS_DIR)
 
     # train
-    p_train = sub.add_parser("train", help="Train models and select the best model on validation split.")
+    p_train = sub.add_parser("train", help="Train models on the canonical dataset and select the best model on validation accuracy.")
     p_train.add_argument(
         "--models",
         nargs="+",
-        default=list(SUPPORTED_TRAIN_MODELS),
+        default=["baseline_lr", "baseline_svm", "ast_rf", "ast_et", "ast_hgb", "hybrid_lr", "hybrid_ensemble"],
         help=f"Models to train ({', '.join(SUPPORTED_TRAIN_MODELS)}).",
     )
-    p_train.add_argument("--dataset-version", type=str, default="v1_original")
-    p_train.add_argument("--version-tag", type=str, default="")
     p_train.add_argument(
         "--feature-profile",
         choices=list(SUPPORTED_FEATURE_PROFILES),
-        default="baseline_ast",
+        default=DEFAULT_FEATURE_PROFILE,
         help="Feature profile for improved ML models.",
     )
     p_train.add_argument("--pretrained-model", type=str, default=None, help="Override HF pretrained model ID.")
@@ -161,8 +156,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_train.add_argument("--no-class-weights", action="store_true")
     p_train.add_argument("--seed", type=int, default=42)
     p_train.add_argument("--device", choices=["auto", "cpu", "cuda", "mps"], default="auto")
-    p_train.add_argument("--target-precision", type=float, default=0.80)
-    p_train.add_argument("--min-recall", type=float, default=0.10)
+    p_train.add_argument("--target-accuracy", type=float, default=0.80)
+    p_train.add_argument("--min-class-recall", type=float, default=0.70)
     p_train.add_argument("--threshold", type=float, default=None, help="Optional fixed threshold.")
     p_train.add_argument("--no-update-best", action="store_true", help="Do not overwrite 4_Build/models/best_model.")
     p_train.add_argument("--splits-dir", type=Path, default=None)
@@ -170,11 +165,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_train.add_argument("--reports-dir", type=Path, default=REPORTS_DIR)
 
     # evaluate
-    p_eval = sub.add_parser("evaluate", help="Evaluate trained models on the held-out test split.")
+    p_eval = sub.add_parser("evaluate", help="Evaluate trained models on the canonical held-out test split.")
     p_eval.add_argument("--models", nargs="+", default=None, help="Specific trained model folder names.")
-    p_eval.add_argument("--dataset-version", type=str, default="v1_original")
     p_eval.add_argument("--device", choices=["auto", "cpu", "cuda", "mps"], default="auto")
-    p_eval.add_argument("--target-precision", type=float, default=0.80)
+    p_eval.add_argument("--target-accuracy", type=float, default=0.80)
+    p_eval.add_argument("--min-class-recall", type=float, default=0.70)
     p_eval.add_argument("--threshold", type=float, default=None, help="Optional override threshold.")
     p_eval.add_argument("--sliding-window", action="store_true", help="Enable sliding-window inference for long files.")
     p_eval.add_argument("--splits-dir", type=Path, default=None)
@@ -205,7 +200,7 @@ def build_parser() -> argparse.ArgumentParser:
         "cv-experiments",
         help="Run reproducible 5-fold repository-grouped CV and feature-profile ablation.",
     )
-    p_cv.add_argument("--dataset-version", type=str, default="v3_expanded")
+    p_cv.add_argument("--dataset-version", type=str, default=DEFAULT_DATASET_VERSION)
     p_cv.add_argument(
         "--profiles",
         nargs="+",
@@ -220,11 +215,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_cv.add_argument(
         "--models",
         nargs="+",
-        default=["ast_hgb", "ast_rf", "hybrid_lr", "hybrid_ensemble", "pair_contrastive_lr"],
+        default=["ast_hgb", "ast_rf", "ast_et", "hybrid_lr", "hybrid_ensemble"],
     )
     p_cv.add_argument("--n-splits", type=int, default=5)
     p_cv.add_argument("--seed", type=int, default=42)
-    p_cv.add_argument("--reports-dir", type=Path, default=REPORTS_DIR / "v4_context_cv")
+    p_cv.add_argument("--reports-dir", type=Path, default=REPORTS_DIR / "cv_experiments")
     p_cv.add_argument(
         "--no-save-artifacts",
         action="store_true",
@@ -271,20 +266,17 @@ def main(argv: Optional[List[str]] = None) -> int:
             return 0
 
         if args.command == "build-dataset":
-            _, meta = run_preprocess_and_build(
+            meta = build_canonical_dataset(
                 sources=args.sources,
                 min_confidence=args.min_confidence,
                 raw_dir=args.raw_dir,
                 processed_dir=args.processed_dir,
+                splits_dir=args.splits_dir,
+                metadata_path=args.metadata_path,
+                reports_dir=args.reports_dir,
+                seed=args.seed,
+                sib_frac=args.sib_frac,
             )
-            if not args.skip_split:
-                split_meta = run_split(
-                    processed_dir=args.processed_dir,
-                    splits_dir=args.splits_dir,
-                    metadata_path=METADATA_PATH,
-                    split_config=SplitConfig(seed=args.seed),
-                )
-                meta["split_metadata"] = split_meta
             print(json.dumps(meta, indent=2, default=str))
             return 0
 
@@ -327,7 +319,7 @@ def main(argv: Optional[List[str]] = None) -> int:
 
         if args.command == "advanced-error-analysis":
             res = run_advanced_error_analysis(
-                dataset_version=args.dataset_version,
+                dataset_version=DEFAULT_DATASET_VERSION,
                 split_name=args.split,
                 output_dir=args.output_dir,
                 predictions_dir=args.predictions_dir,
@@ -336,21 +328,6 @@ def main(argv: Optional[List[str]] = None) -> int:
                 device=args.device,
             )
             print(json.dumps({"dataset_version": res["dataset_version"], "split": res["split_name"], "models": list(res["models"].keys())}, indent=2))
-            return 0
-
-        if args.command == "build-expanded-dataset":
-            res = build_expanded_dataset_version(
-                target_commitpack_pairs=args.target_commitpack_pairs,
-                max_lines_per_shard=args.max_lines_per_shard,
-                force_collect=args.force_collect,
-                seed=args.seed,
-            )
-            print(json.dumps({
-                "dataset_version": res["dataset_version"],
-                "dataset_statistics": res["dataset_statistics"],
-                "split_metadata": res["split_metadata"],
-                "commitpack_collection_stats": res["commitpack_collection_stats"],
-            }, indent=2, default=str))
             return 0
 
         if args.command == "list-models":
@@ -372,8 +349,8 @@ def main(argv: Optional[List[str]] = None) -> int:
                 device=args.device,
             )
             e_cfg = EvaluationConfig(
-                target_precision=args.target_precision,
-                min_recall=args.min_recall,
+                target_accuracy=args.target_accuracy,
+                min_class_recall=args.min_class_recall,
             )
             res = train_and_select_models(
                 model_keys=args.models,
@@ -386,8 +363,8 @@ def main(argv: Optional[List[str]] = None) -> int:
                 eval_config=e_cfg,
                 custom_pretrained_model=args.pretrained_model,
                 explicit_threshold=args.threshold,
-                dataset_version=args.dataset_version,
-                version_tag=args.version_tag,
+                dataset_version=DEFAULT_DATASET_VERSION,
+                version_tag="",
                 feature_profile=args.feature_profile,
                 update_best_model=not args.no_update_best,
             )
@@ -402,10 +379,11 @@ def main(argv: Optional[List[str]] = None) -> int:
                 predictions_dir=args.predictions_dir,
                 model_names=args.models,
                 device=args.device,
-                target_precision=args.target_precision,
+                target_accuracy=args.target_accuracy,
+                min_class_recall=args.min_class_recall,
                 threshold_override=args.threshold,
                 use_sliding_window=args.sliding_window,
-                dataset_version=args.dataset_version,
+                dataset_version=DEFAULT_DATASET_VERSION,
                 validation_comparison_path=args.val_comparison,
             )
             print(json.dumps(res, indent=2, default=str))

@@ -10,7 +10,7 @@ import joblib
 import numpy as np
 from sklearn.base import BaseEstimator, TransformerMixin
 from sklearn.calibration import CalibratedClassifierCV
-from sklearn.ensemble import ExtraTreesClassifier, HistGradientBoostingClassifier
+from sklearn.ensemble import ExtraTreesClassifier, HistGradientBoostingClassifier, RandomForestClassifier
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import StratifiedGroupKFold
@@ -38,6 +38,7 @@ _CODE_TOKEN_PATTERN = (
 IMPROVED_MODEL_VARIANTS = (
     "ast_hgb",
     "ast_rf",
+    "ast_et",
     "hybrid_lr",
     "hybrid_ensemble",
     "pair_contrastive_lr",
@@ -161,8 +162,15 @@ class ImprovedBugClassifier:
             return np.hstack([a, r])
         return self.tabular_extractor.transform(codes_only)
 
-    def _build_ast_hgb(self) -> Pipeline:
-        if self.feature_profile == "baseline_ast":
+    def _build_ast_hgb(
+        self,
+        max_depth: int = 5,
+        learning_rate: float = 0.04,
+        max_iter: int = 320,
+        min_samples_leaf: int = 12,
+        l2_regularization: float = 2.5,
+    ) -> Pipeline:
+        if self.feature_profile == "baseline_ast" and max_depth == 5 and max_iter == 320:
             hgb = HistGradientBoostingClassifier(
                 max_depth=6,
                 learning_rate=0.05,
@@ -174,15 +182,63 @@ class ImprovedBugClassifier:
             )
         else:
             hgb = HistGradientBoostingClassifier(
-                max_depth=5,
-                learning_rate=0.04,
-                max_iter=260,
-                min_samples_leaf=15,
-                l2_regularization=2.5,
+                max_depth=int(max_depth),
+                learning_rate=float(learning_rate),
+                max_iter=int(max_iter),
+                min_samples_leaf=int(min_samples_leaf),
+                l2_regularization=float(l2_regularization),
                 class_weight="balanced",
                 random_state=self.seed,
             )
         return Pipeline([("all_nan_guard", AllNanColumnGuard()), ("hgb", hgb)])
+
+    def _fit_best_ast_hgb(
+        self,
+        X_tab: np.ndarray,
+        y: np.ndarray,
+        train_repos: Optional[Sequence[str]] = None,
+        inner_cv_splits: int = 3,
+    ) -> Pipeline:
+        """Fit HistGradientBoosting with repo-grouped inner CV tuning for accuracy/log-loss."""
+        from sklearn.metrics import accuracy_score, log_loss
+
+        candidates = [
+            {"max_depth": 4, "learning_rate": 0.04, "max_iter": 300, "min_samples_leaf": 16, "l2_regularization": 3.0},
+            {"max_depth": 5, "learning_rate": 0.03, "max_iter": 350, "min_samples_leaf": 12, "l2_regularization": 2.5},
+            {"max_depth": 6, "learning_rate": 0.04, "max_iter": 300, "min_samples_leaf": 10, "l2_regularization": 1.5},
+        ]
+        if train_repos is not None and len(set(train_repos)) >= 3 and len(y) >= 30:
+            groups = list(train_repos)
+            sgkf = StratifiedGroupKFold(n_splits=min(int(inner_cv_splits), len(set(groups))))
+            splits = [
+                (tr, va)
+                for tr, va in sgkf.split(X_tab, y, groups=groups)
+                if len(np.unique(y[tr])) >= 2 and len(np.unique(y[va])) >= 2
+            ]
+            if len(splits) >= 2:
+                best_score = (-1.0, float("-inf"))
+                best_params = candidates[1]
+                for params in candidates:
+                    oof_p = np.zeros(len(y), dtype=np.float64)
+                    seen = np.zeros(len(y), dtype=bool)
+                    for tr_idx, va_idx in splits:
+                        fold_m = self._build_ast_hgb(**params)
+                        fold_m.fit(X_tab[tr_idx], y[tr_idx])
+                        oof_p[va_idx] = fold_m.predict_proba(X_tab[va_idx])[:, 1]
+                        seen[va_idx] = True
+                    p_s = np.clip(oof_p[seen], 1e-6, 1.0 - 1e-6)
+                    acc = float(accuracy_score(y[seen], (p_s >= 0.5).astype(int)))
+                    nll = -float(log_loss(y[seen], p_s, labels=[0, 1]))
+                    if (acc, nll) > best_score:
+                        best_score = (acc, nll)
+                        best_params = params
+                final_m = self._build_ast_hgb(**best_params)
+                final_m.fit(X_tab, y)
+                return final_m
+
+        final_m = self._build_ast_hgb()
+        final_m.fit(X_tab, y)
+        return final_m
 
     def _build_ast_rf(
         self,
@@ -208,8 +264,8 @@ class ImprovedBugClassifier:
                 cv_spec = splits
 
         if self.feature_profile == "baseline_ast":
-            base_rf = ExtraTreesClassifier(
-                n_estimators=250,
+            base_rf = RandomForestClassifier(
+                n_estimators=300,
                 max_depth=18,
                 min_samples_leaf=2,
                 class_weight="balanced",
@@ -217,10 +273,10 @@ class ImprovedBugClassifier:
                 n_jobs=-1,
             )
         else:
-            base_rf = ExtraTreesClassifier(
-                n_estimators=320,
-                max_depth=14,
-                min_samples_leaf=4,
+            base_rf = RandomForestClassifier(
+                n_estimators=400,
+                max_depth=16,
+                min_samples_leaf=3,
                 max_features="sqrt",
                 class_weight="balanced",
                 random_state=self.seed,
@@ -228,6 +284,41 @@ class ImprovedBugClassifier:
             )
         pipe_rf = Pipeline([("imputer", ContextAwareImputerScaler()), ("rf", base_rf)])
         return CalibratedClassifierCV(estimator=pipe_rf, cv=cv_spec, method="sigmoid")
+
+    def _build_ast_et(
+        self,
+        min_class_count: int,
+        X_tab: Optional[np.ndarray] = None,
+        y: Optional[np.ndarray] = None,
+        train_repos: Optional[Sequence[str]] = None,
+    ) -> CalibratedClassifierCV:
+        cv_spec: Any = min(3, max(2, min_class_count))
+        if (
+            train_repos is not None
+            and X_tab is not None
+            and y is not None
+            and len(set(train_repos)) >= 3
+        ):
+            sgkf = StratifiedGroupKFold(n_splits=min(3, len(set(train_repos))))
+            splits = [
+                (tr, va)
+                for tr, va in sgkf.split(X_tab, y, groups=list(train_repos))
+                if len(np.unique(y[tr])) >= 2 and len(np.unique(y[va])) >= 2
+            ]
+            if len(splits) >= 2:
+                cv_spec = splits
+
+        base_et = ExtraTreesClassifier(
+            n_estimators=400,
+            max_depth=16,
+            min_samples_leaf=3,
+            max_features="sqrt",
+            class_weight="balanced",
+            random_state=self.seed,
+            n_jobs=-1,
+        )
+        pipe_et = Pipeline([("imputer", ContextAwareImputerScaler()), ("et", base_et)])
+        return CalibratedClassifierCV(estimator=pipe_et, cv=cv_spec, method="sigmoid")
 
     def _build_hybrid_lr(self, num_samples: int, c_value: float = 1.5) -> Pipeline:
         word_min_df = 1 if num_samples < 30 else 2
@@ -560,8 +651,8 @@ class ImprovedBugClassifier:
         train_repos: Optional[Sequence[str]] = None,
         inner_cv_splits: int = 3,
     ) -> Pipeline:
-        """Fit hybrid LR, tuning C via repo-grouped train OOF CV when train_repos supplied."""
-        from sklearn.metrics import average_precision_score
+        """Fit hybrid LR, tuning C via repo-grouped train OOF CV optimizing accuracy/log-loss."""
+        from sklearn.metrics import accuracy_score, log_loss
 
         if train_repos is not None and len(set(train_repos)) >= 3:
             groups = list(train_repos)
@@ -582,7 +673,7 @@ class ImprovedBugClassifier:
                     X_va_fold = fold_union.transform([inputs_list[i] for i in va_idx])
                     fold_matrices.append((X_tr_fold, y[tr_idx], X_va_fold, va_idx))
 
-                best_ap = -1.0
+                best_score = (-1.0, float("-inf"))
                 best_c = 1.0
                 for c_val in (0.1, 0.25, 0.5, 1.0, 2.0):
                     oof_p = np.zeros(len(y), dtype=np.float64)
@@ -598,9 +689,11 @@ class ImprovedBugClassifier:
                         clf_cv.fit(X_tr_fold, y_tr_fold)
                         oof_p[va_idx] = clf_cv.predict_proba(X_va_fold)[:, 1]
                         seen[va_idx] = True
-                    ap = float(average_precision_score(y[seen], oof_p[seen]))
-                    if ap > best_ap:
-                        best_ap = ap
+                    p_s = np.clip(oof_p[seen], 1e-6, 1.0 - 1e-6)
+                    acc = float(accuracy_score(y[seen], (p_s >= 0.5).astype(int)))
+                    nll = -float(log_loss(y[seen], p_s, labels=[0, 1]))
+                    if (acc, nll) > best_score:
+                        best_score = (acc, nll)
                         best_c = c_val
 
                 final_pipe = self._build_hybrid_lr(len(inputs_list), c_value=best_c)
@@ -621,7 +714,7 @@ class ImprovedBugClassifier:
             X_va_mat = feat_union.transform(list(val_inputs))
             y_val = np.asarray(list(val_labels), dtype=int)
 
-            best_ap = -1.0
+            best_score = (-1.0, float("-inf"))
             best_c = 1.0
             best_clf = None
             for c_val in (0.25, 0.5, 1.0, 2.0):
@@ -633,9 +726,11 @@ class ImprovedBugClassifier:
                     random_state=self.seed,
                 )
                 clf.fit(X_tr_mat, y)
-                ap = float(average_precision_score(y_val, clf.predict_proba(X_va_mat)[:, 1]))
-                if ap > best_ap:
-                    best_ap = ap
+                p_v = np.clip(clf.predict_proba(X_va_mat)[:, 1], 1e-6, 1.0 - 1e-6)
+                acc = float(accuracy_score(y_val, (p_v >= 0.5).astype(int)))
+                nll = -float(log_loss(y_val, p_v, labels=[0, 1]))
+                if (acc, nll) > best_score:
+                    best_score = (acc, nll)
                     best_c = c_val
                     best_clf = clf
             self.selected_c = float(best_c)
@@ -743,14 +838,18 @@ class ImprovedBugClassifier:
 
         if self.model_variant == "ast_hgb":
             X_tab = self._transform_tabular(inputs_list)
-            hgb = self._build_ast_hgb()
-            hgb.fit(X_tab, y)
+            hgb = self._fit_best_ast_hgb(X_tab, y, train_repos=train_repos, inner_cv_splits=inner_cv_splits)
             self.models = {"ast_hgb": hgb}
         elif self.model_variant == "ast_rf":
             X_tab = self._transform_tabular(inputs_list)
             rf = self._build_ast_rf(min_class_count, X_tab=X_tab, y=y, train_repos=train_repos)
             rf.fit(X_tab, y)
             self.models = {"ast_rf": rf}
+        elif self.model_variant == "ast_et":
+            X_tab = self._transform_tabular(inputs_list)
+            et = self._build_ast_et(min_class_count, X_tab=X_tab, y=y, train_repos=train_repos)
+            et.fit(X_tab, y)
+            self.models = {"ast_et": et}
         elif self.model_variant == "hybrid_lr":
             hlr = self._fit_best_hybrid_lr(
                 inputs_list, y, val_inputs, val_labels, train_repos=train_repos, inner_cv_splits=inner_cv_splits
@@ -764,35 +863,34 @@ class ImprovedBugClassifier:
                 )
             }
         else:
-            from sklearn.metrics import average_precision_score
+            from sklearn.metrics import accuracy_score, log_loss
 
             X_tab = self._transform_tabular(inputs_list)
-            hgb = self._build_ast_hgb().fit(X_tab, y)
+            hgb = self._fit_best_ast_hgb(X_tab, y, train_repos=train_repos, inner_cv_splits=inner_cv_splits)
             rf = self._build_ast_rf(min_class_count, X_tab=X_tab, y=y, train_repos=train_repos).fit(X_tab, y)
+            et = self._build_ast_et(min_class_count, X_tab=X_tab, y=y, train_repos=train_repos).fit(X_tab, y)
             hlr = self._fit_best_hybrid_lr(
                 inputs_list, y, val_inputs, val_labels, train_repos=train_repos, inner_cv_splits=inner_cv_splits
             )
-            self.models = {"hybrid_lr": hlr, "ast_hgb": hgb, "ast_rf": rf}
-            self.ensemble_weights = {"hybrid_lr": 0.45, "ast_hgb": 0.35, "ast_rf": 0.20}
+            self.models = {"hybrid_lr": hlr, "ast_hgb": hgb, "ast_rf": rf, "ast_et": et}
+            self.ensemble_weights = {"hybrid_lr": 0.20, "ast_hgb": 0.40, "ast_rf": 0.25, "ast_et": 0.15}
 
             if precomputed_oof_weights is not None:
                 self.ensemble_weights = {k: float(v) for k, v in precomputed_oof_weights.items()}
                 return self
 
-            weight_grid: List[Tuple[float, float, float]] = [
-                (0.50, 0.35, 0.15),
-                (0.40, 0.40, 0.20),
-                (0.30, 0.50, 0.20),
-                (0.60, 0.25, 0.15),
-                (0.25, 0.45, 0.30),
-                (0.34, 0.33, 0.33),
-                (0.70, 0.10, 0.20),
-                (0.50, 0.00, 0.50),
-                (0.20, 0.20, 0.60),
-                (1.00, 0.00, 0.00),
-                (0.00, 0.00, 1.00),
+            weight_grid: List[Tuple[float, float, float, float]] = [
+                (0.25, 0.35, 0.25, 0.15),
+                (0.30, 0.30, 0.25, 0.15),
+                (0.20, 0.40, 0.25, 0.15),
+                (0.15, 0.45, 0.25, 0.15),
+                (0.35, 0.30, 0.20, 0.15),
+                (0.40, 0.25, 0.20, 0.15),
+                (0.25, 0.25, 0.25, 0.25),
+                (0.10, 0.45, 0.30, 0.15),
+                (0.30, 0.20, 0.25, 0.25),
             ]
-            # Prefer repo-grouped train OOF CV for ensemble weight tuning when train_repos provided
+            # Prefer repo-grouped train OOF CV for ensemble weight tuning optimizing accuracy/log-loss
             tuned_via_oof = False
             if train_repos is not None and len(set(train_repos)) >= 3:
                 sgkf = StratifiedGroupKFold(n_splits=min(int(inner_cv_splits), len(set(train_repos))))
@@ -805,6 +903,7 @@ class ImprovedBugClassifier:
                     oof_hlr = np.zeros(len(y), dtype=np.float64)
                     oof_hgb = np.zeros(len(y), dtype=np.float64)
                     oof_rf = np.zeros(len(y), dtype=np.float64)
+                    oof_et = np.zeros(len(y), dtype=np.float64)
                     seen = np.zeros(len(y), dtype=bool)
                     for tr_idx, va_idx in splits:
                         tr_in = [inputs_list[i] for i in tr_idx]
@@ -814,23 +913,33 @@ class ImprovedBugClassifier:
                         f_rf = self._build_ast_rf(
                             min_class_count, X_tab=X_tab[tr_idx], y=y[tr_idx], train_repos=tr_repos_sub
                         ).fit(X_tab[tr_idx], y[tr_idx])
+                        f_et = self._build_ast_et(
+                            min_class_count, X_tab=X_tab[tr_idx], y=y[tr_idx], train_repos=tr_repos_sub
+                        ).fit(X_tab[tr_idx], y[tr_idx])
                         f_hlr = self._build_hybrid_lr(len(tr_in), c_value=self.selected_c).fit(tr_in, y[tr_idx])
                         oof_hlr[va_idx] = f_hlr.predict_proba(va_in)[:, 1]
                         oof_hgb[va_idx] = f_hgb.predict_proba(X_tab[va_idx])[:, 1]
                         oof_rf[va_idx] = f_rf.predict_proba(X_tab[va_idx])[:, 1]
+                        oof_et[va_idx] = f_et.predict_proba(X_tab[va_idx])[:, 1]
                         seen[va_idx] = True
-                    best_ap = -1.0
+                    best_score = (-1.0, float("-inf"))
                     best_w = weight_grid[0]
-                    for w1, w2, w3 in weight_grid:
-                        p_blend = w1 * oof_hlr[seen] + w2 * oof_hgb[seen] + w3 * oof_rf[seen]
-                        ap = float(average_precision_score(y[seen], p_blend))
-                        if ap > best_ap:
-                            best_ap = ap
-                            best_w = (w1, w2, w3)
+                    for w1, w2, w3, w4 in weight_grid:
+                        p_blend = np.clip(
+                            w1 * oof_hlr[seen] + w2 * oof_hgb[seen] + w3 * oof_rf[seen] + w4 * oof_et[seen],
+                            1e-6,
+                            1.0 - 1e-6,
+                        )
+                        acc = float(accuracy_score(y[seen], (p_blend >= 0.5).astype(int)))
+                        nll = -float(log_loss(y[seen], p_blend, labels=[0, 1]))
+                        if (acc, nll) > best_score:
+                            best_score = (acc, nll)
+                            best_w = (w1, w2, w3, w4)
                     self.ensemble_weights = {
                         "hybrid_lr": best_w[0],
                         "ast_hgb": best_w[1],
                         "ast_rf": best_w[2],
+                        "ast_et": best_w[3],
                     }
                     tuned_via_oof = True
 
@@ -846,18 +955,25 @@ class ImprovedBugClassifier:
                     p_hlr = hlr.predict_proba(list(val_inputs))[:, 1]
                     p_hgb = hgb.predict_proba(X_val_tab)[:, 1]
                     p_rf = rf.predict_proba(X_val_tab)[:, 1]
-                    best_ap = -1.0
+                    p_et = et.predict_proba(X_val_tab)[:, 1]
+                    best_score = (-1.0, float("-inf"))
                     best_w = weight_grid[0]
-                    for w1, w2, w3 in weight_grid:
-                        p_blend = w1 * p_hlr + w2 * p_hgb + w3 * p_rf
-                        ap = float(average_precision_score(y_val, p_blend))
-                        if ap > best_ap:
-                            best_ap = ap
-                            best_w = (w1, w2, w3)
+                    for w1, w2, w3, w4 in weight_grid:
+                        p_blend = np.clip(
+                            w1 * p_hlr + w2 * p_hgb + w3 * p_rf + w4 * p_et,
+                            1e-6,
+                            1.0 - 1e-6,
+                        )
+                        acc = float(accuracy_score(y_val, (p_blend >= 0.5).astype(int)))
+                        nll = -float(log_loss(y_val, p_blend, labels=[0, 1]))
+                        if (acc, nll) > best_score:
+                            best_score = (acc, nll)
+                            best_w = (w1, w2, w3, w4)
                     self.ensemble_weights = {
                         "hybrid_lr": best_w[0],
                         "ast_hgb": best_w[1],
                         "ast_rf": best_w[2],
+                        "ast_et": best_w[3],
                     }
 
         return self
@@ -880,6 +996,9 @@ class ImprovedBugClassifier:
         if self.model_variant == "ast_rf":
             X_tab = self._transform_tabular(inputs_list)
             return np.asarray(self.models["ast_rf"].predict_proba(X_tab)[:, 1], dtype=np.float64)
+        if self.model_variant == "ast_et":
+            X_tab = self._transform_tabular(inputs_list)
+            return np.asarray(self.models["ast_et"].predict_proba(X_tab)[:, 1], dtype=np.float64)
         if self.model_variant == "hybrid_lr":
             return np.asarray(
                 self.models["hybrid_lr"].predict_proba(inputs_list)[:, 1], dtype=np.float64
@@ -893,11 +1012,14 @@ class ImprovedBugClassifier:
             return np.clip(np.asarray(probs, dtype=np.float64), 0.0, 1.0)
 
         X_tab = self._transform_tabular(inputs_list)
-        w = self.ensemble_weights or {"hybrid_lr": 0.45, "ast_hgb": 0.35, "ast_rf": 0.20}
+        w = self.ensemble_weights or {"hybrid_lr": 0.20, "ast_hgb": 0.40, "ast_rf": 0.25, "ast_et": 0.15}
         p_hlr = self.models["hybrid_lr"].predict_proba(inputs_list)[:, 1]
         p_hgb = self.models["ast_hgb"].predict_proba(X_tab)[:, 1]
         p_rf = self.models["ast_rf"].predict_proba(X_tab)[:, 1]
-        probs = w["hybrid_lr"] * p_hlr + w["ast_hgb"] * p_hgb + w["ast_rf"] * p_rf
+        probs = w.get("hybrid_lr", 0.0) * p_hlr + w.get("ast_hgb", 0.0) * p_hgb + w.get("ast_rf", 0.0) * p_rf
+        if "ast_et" in self.models and w.get("ast_et", 0.0) > 0.0:
+            p_et = self.models["ast_et"].predict_proba(X_tab)[:, 1]
+            probs = probs + w["ast_et"] * p_et
         return np.clip(np.asarray(probs, dtype=np.float64), 0.0, 1.0)
 
     def save(

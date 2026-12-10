@@ -18,6 +18,7 @@ from application.config import (
     SplitConfig,
     ensure_project_directories,
 )
+from dataset.collectors.commitpack_collector import CommitPackCSharpCollector
 from dataset.collectors.cvefixes_collector import CVEfixesCollector
 from dataset.collectors.existing_datasets_collector import (
     CANDIDATE_DATASET_ASSESSMENT,
@@ -37,7 +38,7 @@ from utilities.io_utils import load_dataframe, read_jsonl, save_dataframe, write
 from utilities.logging_utils import setup_logger
 
 
-AVAILABLE_SOURCES = ("inferredbugs", "crossvul", "cvefixes", "github")
+AVAILABLE_SOURCES = ("inferredbugs", "commitpack", "crossvul", "cvefixes", "github")
 
 
 def run_collection(
@@ -75,6 +76,9 @@ def run_collection(
                 max_scan_rows=cvefixes_max_scan_rows,
                 timeout_seconds=cvefixes_timeout_seconds,
             )
+        elif name == "commitpack":
+            collector = CommitPackCSharpCollector(raw_dir=raw_dir / "commitpack", config=cfg)
+            summaries[name] = collector.collect(limit=limit_per_source, force=force)
         elif name == "github":
             collector = GitHubBugFixCollector(raw_dir=raw_dir / "github", config=cfg)
             summaries[name] = collector.collect(

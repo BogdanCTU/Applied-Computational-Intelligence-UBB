@@ -11,6 +11,8 @@ import numpy as np
 
 from application.config import (
     BEST_MODEL_DIR,
+    DEFAULT_DATASET_VERSION,
+    DEFAULT_FEATURE_PROFILE,
     EXPERIMENTS_DIR,
     MODEL_REGISTRY_PATH,
     MODELS_DIR,
@@ -28,6 +30,7 @@ from models.baseline import BaselineBugClassifier
 from models.codebert_classifier import TransformerBugClassifier
 from models.evaluator import (
     compute_classification_metrics,
+    compute_repo_cluster_bootstrap_ci,
     compute_subgroup_metrics,
     plot_confusion_matrix,
     plot_model_comparison,
@@ -55,6 +58,7 @@ SUPPORTED_TRAIN_MODELS = (
     "unixcoder",
     "ast_hgb",
     "ast_rf",
+    "ast_et",
     "hybrid_lr",
     "hybrid_ensemble",
     "pair_contrastive_lr",
@@ -63,63 +67,35 @@ SUPPORTED_TRAIN_MODELS = (
 
 def _select_best_model_on_validation(
     validation_summaries: Dict[str, Dict[str, Any]],
-    target_precision: float,
+    target_accuracy: float = 0.80,
+    min_class_recall: float = 0.70,
+    target_precision: float = 0.80,
     min_recall: float = 0.10,
 ) -> str:
-    """Select best model strictly using validation metrics (never test data)."""
+    """Select best model strictly using validation accuracy (never test data)."""
     candidates = list(validation_summaries.items())
     meeting_both = [
         (name, info)
         for name, info in candidates
-        if info["validation_metrics"]["precision_bugged"] >= target_precision
-        and info["validation_metrics"]["recall_bugged"] >= min_recall
+        if info["validation_metrics"].get("accuracy", 0.0) >= target_accuracy
+        and info["validation_metrics"].get("min_class_recall", 0.0) >= min_class_recall
     ]
-    if meeting_both:
-        best_name, _ = max(
-            meeting_both,
-            key=lambda kv: (
-                kv[1]["validation_metrics"]["recall_bugged"],
-                kv[1]["validation_metrics"]["f1_bugged"],
-                kv[1]["validation_metrics"].get("pr_auc") or 0.0,
-            ),
-        )
-        return best_name
-
-    meeting_prec = [
-        (name, info)
-        for name, info in candidates
-        if info["validation_metrics"]["precision_bugged"] >= target_precision
-    ]
-    if meeting_prec:
-        best_name, _ = max(
-            meeting_prec,
-            key=lambda kv: (
-                kv[1]["validation_metrics"]["recall_bugged"],
-                kv[1]["validation_metrics"]["f1_bugged"],
-                kv[1]["validation_metrics"].get("pr_auc") or 0.0,
-            ),
-        )
-        return best_name
-
-    meeting_recall = [
-        (name, info)
-        for name, info in candidates
-        if info["validation_metrics"]["recall_bugged"] >= min_recall
-    ]
-    pool = meeting_recall if meeting_recall else candidates
+    pool = meeting_both if meeting_both else candidates
     best_name, _ = max(
         pool,
         key=lambda kv: (
-            kv[1]["validation_metrics"]["precision_bugged"],
-            kv[1]["validation_metrics"].get("pr_auc") or 0.0,
-            kv[1]["validation_metrics"]["f1_bugged"],
+            kv[1]["validation_metrics"].get("accuracy", 0.0),
+            kv[1]["validation_metrics"].get("balanced_accuracy", 0.0),
+            kv[1]["validation_metrics"].get("min_class_recall", 0.0),
+            kv[1]["validation_metrics"].get("macro_f1", 0.0),
+            kv[1]["validation_metrics"].get("roc_auc") or 0.0,
         ),
     )
     return best_name
 
 
 def train_and_select_models(
-    model_keys: Sequence[str] = ("baseline_lr", "baseline_svm", "codebert", "unixcoder"),
+    model_keys: Sequence[str] = ("baseline_lr", "baseline_svm", "ast_rf", "ast_et", "ast_hgb", "hybrid_lr", "hybrid_ensemble"),
     splits_dir: Path | None = None,
     models_dir: Path = MODELS_DIR,
     best_model_dir: Path = BEST_MODEL_DIR,
@@ -129,9 +105,9 @@ def train_and_select_models(
     eval_config: EvaluationConfig | None = None,
     custom_pretrained_model: Optional[str] = None,
     explicit_threshold: Optional[float] = None,
-    dataset_version: str = "v1_original",
+    dataset_version: str = DEFAULT_DATASET_VERSION,
     version_tag: str = "",
-    feature_profile: str = "baseline_ast",
+    feature_profile: str = DEFAULT_FEATURE_PROFILE,
     update_best_model: bool = True,
     experiments_dir: Path = EXPERIMENTS_DIR,
     registry_path: Path = MODEL_REGISTRY_PATH,
@@ -284,12 +260,14 @@ def train_and_select_models(
                 val_probs,
                 threshold=th,
                 target_precision=e_cfg.target_precision,
+                target_accuracy=e_cfg.target_accuracy,
+                min_class_recall=e_cfg.min_class_recall,
             )
             th_info = {
                 "selected_threshold": th,
-                "target_met_on_validation": val_metrics["precision_target_achieved"],
-                "min_recall_enforced": e_cfg.min_recall,
-                "min_recall_satisfied": bool(val_metrics["recall_bugged"] >= e_cfg.min_recall),
+                "target_met_on_validation": val_metrics["accuracy_target_achieved"],
+                "min_recall_enforced": e_cfg.min_class_recall,
+                "min_recall_satisfied": bool(val_metrics["class_recall_safeguard_achieved"]),
                 "note": f"User-specified explicit threshold {th:.4f}",
                 "validation_metrics": val_metrics,
             }
@@ -297,6 +275,8 @@ def train_and_select_models(
             th_info = select_threshold_on_validation(
                 y_val_arr,
                 val_probs,
+                target_accuracy=e_cfg.target_accuracy,
+                min_class_recall=e_cfg.min_class_recall,
                 target_precision=e_cfg.target_precision,
                 min_recall=e_cfg.min_recall,
                 config=e_cfg,
@@ -363,10 +343,9 @@ def train_and_select_models(
         }
         logger.info(
             f"[{model_id}] Validation complete | th={th:.4f} | "
-            f"Prec_Bug={val_metrics['precision_bugged']:.4f} | "
-            f"Rec_Bug={val_metrics['recall_bugged']:.4f} | "
-            f"F1_Bug={val_metrics['f1_bugged']:.4f} | "
-            f"PR-AUC={val_metrics['pr_auc']} | time={elapsed_sec:.1f}s"
+            f"Acc={val_metrics['accuracy']:.4f} | BalAcc={val_metrics.get('balanced_accuracy', 0.0):.4f} | "
+            f"Clean_Rec={val_metrics['recall_clean']:.4f} | Bug_Rec={val_metrics['recall_bugged']:.4f} | "
+            f"ROC={val_metrics['roc_auc']} | time={elapsed_sec:.1f}s"
         )
 
         del clf
@@ -374,6 +353,8 @@ def train_and_select_models(
 
     best_id = _select_best_model_on_validation(
         validation_summaries,
+        target_accuracy=e_cfg.target_accuracy,
+        min_class_recall=e_cfg.min_class_recall,
         target_precision=e_cfg.target_precision,
         min_recall=e_cfg.min_recall,
     )
@@ -409,9 +390,12 @@ def train_and_select_models(
     comp_payload = {
         "best_model": best_id,
         "dataset_version": dataset_version,
-        "version_tag": version_tag or "v1",
+        "version_tag": version_tag or "canonical",
         "feature_profile": feature_profile,
         "selection_split": "val",
+        "selection_metric": "accuracy",
+        "target_accuracy": e_cfg.target_accuracy,
+        "min_class_recall": e_cfg.min_class_recall,
         "target_precision": e_cfg.target_precision,
         "min_recall": e_cfg.min_recall,
         "models": validation_summaries,
@@ -444,10 +428,12 @@ def evaluate_models_on_test(
     predictions_dir: Path = PREDICTIONS_DIR,
     model_names: Optional[Sequence[str]] = None,
     device: str = "auto",
+    target_accuracy: float = 0.80,
+    min_class_recall: float = 0.70,
     target_precision: float = 0.80,
     threshold_override: Optional[float] = None,
     use_sliding_window: bool = False,
-    dataset_version: str = "v1_original",
+    dataset_version: str = DEFAULT_DATASET_VERSION,
     validation_comparison_path: Optional[Path] = None,
     experiments_dir: Path = EXPERIMENTS_DIR,
     registry_path: Path = MODEL_REGISTRY_PATH,
@@ -526,8 +512,20 @@ def evaluate_models_on_test(
             probs,
             threshold=threshold,
             target_precision=target_precision,
+            target_accuracy=target_accuracy,
+            min_class_recall=min_class_recall,
         )
         metrics["inference_duration_seconds"] = round(float(inf_sec), 4)
+        if "repository" in test_df.columns:
+            metrics["test_repositories"] = int(test_df["repository"].astype(str).str.lower().nunique())
+            metrics["cluster_bootstrap_ci95"] = compute_repo_cluster_bootstrap_ci(
+                y_test,
+                probs,
+                test_df["repository"].astype(str).tolist(),
+                threshold=threshold,
+                n_bootstrap=2000,
+                seed=42,
+            )
         by_type = compute_subgroup_metrics(
             test_df, probs, threshold=threshold, target_precision=target_precision, group_col="sample_type"
         )
@@ -566,9 +564,9 @@ def evaluate_models_on_test(
 
         logger.info(
             f"[TEST:{name}@{dataset_version}] th={threshold:.4f} | "
-            f"Prec_Bug={metrics['precision_bugged']:.4f} | "
-            f"Rec_Bug={metrics['recall_bugged']:.4f} | F1_Bug={metrics['f1_bugged']:.4f} | "
-            f"Macro_F1={metrics['macro_f1']:.4f} | Target>=0.80: {metrics['precision_target_achieved']}"
+            f"Acc={metrics['accuracy']:.4f} | BalAcc={metrics.get('balanced_accuracy', 0.0):.4f} | "
+            f"Clean_Rec={metrics['recall_clean']:.4f} | Bug_Rec={metrics['recall_bugged']:.4f} | "
+            f"Macro_F1={metrics['macro_f1']:.4f} | Target>=0.80: {metrics['accuracy_target_achieved']}"
         )
         del model
         clear_device_cache()
@@ -578,19 +576,42 @@ def evaluate_models_on_test(
         best_name = max(
             test_results.keys(),
             key=lambda k: (
-                (test_results[k].get("validation_metrics") or {}).get("precision_bugged", 0.0),
-                (test_results[k].get("validation_metrics") or {}).get("recall_bugged", 0.0),
+                (test_results[k].get("validation_metrics") or {}).get("accuracy", 0.0),
+                (test_results[k].get("validation_metrics") or {}).get("balanced_accuracy", 0.0),
+                (test_results[k].get("validation_metrics") or {}).get("macro_f1", 0.0),
             ),
         )
 
     plot_pr_curve(y_test, pr_curves, reports_dir / "pr_curve_comparison.png", target_precision=target_precision)
     plot_roc_curve(y_test, pr_curves, reports_dir / "roc_curve_comparison.png")
-    plot_model_comparison(test_results, reports_dir / "model_comparison.png", target_precision=target_precision)
+    plot_model_comparison(
+        test_results,
+        reports_dir / "model_comparison.png",
+        target_accuracy=target_accuracy,
+        target_precision=target_precision,
+    )
+    ds_summary = {
+        "test_samples": int(len(test_df)),
+        "test_repositories": int(test_df["repository"].astype(str).str.lower().nunique())
+        if "repository" in test_df.columns
+        else 0,
+        "test_class_distribution": {
+            "clean_0": int((y_test == 0).sum()),
+            "bugged_1": int((y_test == 1).sum()),
+        },
+        "test_sample_types": (
+            {str(k): int(v) for k, v in test_df["sample_type"].value_counts().to_dict().items()}
+            if "sample_type" in test_df.columns
+            else {}
+        ),
+    }
     report_paths = write_evaluation_reports(
         model_results=test_results,
         best_model_name=best_name,
         reports_dir=reports_dir,
+        target_accuracy=target_accuracy,
         target_precision=target_precision,
+        dataset_summary=ds_summary,
     )
 
     return {

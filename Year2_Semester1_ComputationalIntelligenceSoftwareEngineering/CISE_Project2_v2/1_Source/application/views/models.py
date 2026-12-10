@@ -22,7 +22,7 @@ def render_models_view(models_list: List[Dict[str, Any]] | None = None) -> None:
     if best_entry:
         st.info(
             f"Default validation-selected model: {best_entry.get('model_id')} "
-            f"({best_entry.get('architecture', '')}, dataset={best_entry.get('dataset_version', '')})"
+            f"({best_entry.get('architecture', '')})"
         )
 
     unavailable = [
@@ -43,21 +43,18 @@ def render_models_view(models_list: List[Dict[str, Any]] | None = None) -> None:
         rows.append(
             {
                 "Model ID": m.get("model_id", ""),
-                "Model Name": m.get("model_name", ""),
-                "Model Type": m.get("model_type", ""),
                 "Architecture": m.get("architecture", ""),
-                "Version": m.get("model_version", ""),
-                "Dataset": m.get("dataset_version", ""),
                 "Training Date": str(m.get("training_date", ""))[:19].replace("T", " "),
-                "Val Precision": round(float(vm.get("precision_bugged", 0.0)), 4) if vm else None,
-                "Val Recall": round(float(vm.get("recall_bugged", 0.0)), 4) if vm else None,
-                "Val F1": round(float(vm.get("f1_bugged", 0.0)), 4) if vm else None,
-                "Test Precision": round(float(tm.get("precision_bugged", 0.0)), 4) if tm else None,
-                "Test F1": round(float(tm.get("f1_bugged", 0.0)), 4) if tm else None,
-                "Test PR-AUC": round(float(tm.get("pr_auc", 0.0)), 4) if tm and tm.get("pr_auc") is not None else None,
+                "Val Accuracy": round(float(vm.get("accuracy", 0.0)), 4) if vm else None,
+                "Test Accuracy": round(float(tm.get("accuracy", 0.0)), 4) if tm else None,
+                "Test Balanced Acc": round(float(tm.get("balanced_accuracy", 0.0)), 4) if tm else None,
+                "Test Clean Recall": round(float(tm.get("recall_clean", 0.0)), 4) if tm else None,
+                "Test Bugged Recall": round(float(tm.get("recall_bugged", 0.0)), 4) if tm else None,
+                "Test Macro F1": round(float(tm.get("macro_f1", 0.0)), 4) if tm else None,
+                "Test ROC-AUC": round(float(tm.get("roc_auc", 0.0)), 4) if tm and tm.get("roc_auc") is not None else None,
                 "Threshold": round(float(m.get("selected_threshold", 0.5)), 4),
                 "Artifact Status": m.get("artifact_status", "Unknown"),
-                "Default Best": "Yes" if m.get("is_best") else "No",
+                "Default": "Yes" if m.get("is_best") else "No",
             }
         )
 

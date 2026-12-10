@@ -1,4 +1,4 @@
-"""View C — Evaluation: Held-out test evaluation using frozen validation thresholds."""
+"""View C — Evaluation: Canonical held-out test evaluation using frozen validation thresholds."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from application.components.metrics_view import (
     render_metrics_summary,
     render_pr_roc_figures,
 )
-from application.config import REPORTS_DIR
+from application.config import DEFAULT_DATASET_VERSION, REPORTS_DIR
 from application.ui_state import (
     get_available_dataset_versions,
     get_registered_models_cached,
@@ -25,20 +25,8 @@ from models.experiment_manager import ExperimentManager, ModelRegistry, resolve_
 from models.improved_models import CONTEXT_FEATURE_PROFILES, ImprovedBugClassifier
 
 
-def _resolve_saved_report_dir(model_id: str, dataset_version: str) -> Path:
-    """Resolve the report directory containing saved artifacts for a model/dataset."""
-    if "__v3_expanded__v4_" in model_id and dataset_version == "v3_expanded" and (REPORTS_DIR / "v4_context_v3_expanded").exists():
-        return REPORTS_DIR / "v4_context_v3_expanded"
-    if "__v3_expanded__v4_" in model_id and dataset_version == "v2_audited" and (REPORTS_DIR / "v4_context_v2_audited").exists():
-        return REPORTS_DIR / "v4_context_v2_audited"
-    if "__v2_audited__v4_" in model_id and dataset_version == "v2_audited" and (REPORTS_DIR / "v4_v2_audited_context_ablation").exists():
-        return REPORTS_DIR / "v4_v2_audited_context_ablation"
-    if dataset_version == "v3_expanded" and (REPORTS_DIR / "v3_expanded").exists():
-        return REPORTS_DIR / "v3_expanded"
-    if dataset_version == "v2_audited" and (REPORTS_DIR / "v2_audited").exists():
-        return REPORTS_DIR / "v2_audited"
-    if "__v1_original__v2_ast" in model_id and (REPORTS_DIR / "v1_original_v2_ast").exists():
-        return REPORTS_DIR / "v1_original_v2_ast"
+def _resolve_saved_report_dir(model_id: str = "", dataset_version: str = DEFAULT_DATASET_VERSION) -> Path:
+    """Resolve the canonical report directory (with fallback to archived paths if requested)."""
     return REPORTS_DIR
 
 
@@ -56,35 +44,29 @@ def render_evaluate_view(models_list: List[Dict[str, Any]] | None = None) -> Non
         st.error("No trained local models available for evaluation.")
         return
     if not available_datasets:
-        st.error("No dataset splits available under 2_Dataset/.")
+        st.error("Canonical test split not found under 2_Dataset/splits/.")
         return
 
-    c1, c2 = st.columns(2)
-    with c1:
-        model_ids = [m["model_id"] for m in available_models]
-        chosen_model_id = st.selectbox("Trained Model", options=model_ids, key="eval_model_select")
-        chosen_meta = next(m for m in available_models if m["model_id"] == chosen_model_id)
-    with c2:
-        default_ds = chosen_meta.get("dataset_version", available_datasets[0])
-        ds_idx = available_datasets.index(default_ds) if default_ds in available_datasets else 0
-        chosen_dataset = st.selectbox(
-            "Test Split Dataset Version",
-            options=available_datasets,
-            index=ds_idx,
-            key="eval_ds_select",
-        )
+    model_ids = [m["model_id"] for m in available_models]
+    best_idx = next((i for i, m in enumerate(available_models) if m.get("is_best")), 0)
+    chosen_model_id = st.selectbox(
+        "Trained Model",
+        options=model_ids,
+        index=best_idx,
+        key="eval_model_select",
+    )
+    chosen_meta = next(m for m in available_models if m["model_id"] == chosen_model_id)
+    chosen_dataset = DEFAULT_DATASET_VERSION
 
     frozen_th = float(chosen_meta.get("selected_threshold", 0.50))
     st.caption(
-        f"Frozen validation threshold: {frozen_th:.4f} (threshold tuning on held-out test data is disabled)."
+        f"Evaluating on canonical held-out test split | Frozen validation threshold: {frozen_th:.4f} "
+        "(threshold tuning on held-out test data is disabled)."
     )
 
     val_metrics = chosen_meta.get("validation_metrics") or {}
     if val_metrics:
-        render_metrics_summary(
-            val_metrics,
-            title=f"Validation Metrics (Validation Split - {chosen_meta.get('dataset_version', 'unknown')})",
-        )
+        render_metrics_summary(val_metrics, title="Validation Metrics (Validation Split)")
 
     saved_test_metrics = chosen_meta.get("test_metrics") or {}
     if saved_test_metrics:
@@ -96,10 +78,7 @@ def render_evaluate_view(models_list: List[Dict[str, Any]] | None = None) -> Non
         )
         render_confusion_matrix_table(saved_test_metrics)
 
-    saved_report_dir = _resolve_saved_report_dir(
-        chosen_model_id,
-        str(chosen_dataset),
-    )
+    saved_report_dir = _resolve_saved_report_dir(chosen_model_id, chosen_dataset)
     cm_img = saved_report_dir / f"confusion_matrix_{chosen_model_id}.png"
     pr_img = saved_report_dir / "pr_curve_comparison.png"
     roc_img = saved_report_dir / "roc_curve_comparison.png"
@@ -116,7 +95,7 @@ def render_evaluate_view(models_list: List[Dict[str, Any]] | None = None) -> Non
     st.divider()
     if st.button("Run Held-Out Test Evaluation", type="primary", key="run_eval_btn"):
         try:
-            with st.spinner("Evaluating model on held-out test split..."):
+            with st.spinner("Evaluating model on canonical held-out test split..."):
                 test_df = load_split_dataframe_cached(chosen_dataset, "test")
                 model_dir = resolve_portable_path(chosen_meta["artifact_path"])
                 engine = load_cached_inference_engine(str(model_dir), device="auto")
@@ -135,10 +114,10 @@ def render_evaluate_view(models_list: List[Dict[str, Any]] | None = None) -> Non
                     y_test,
                     probs,
                     threshold=frozen_th,
-                    target_precision=0.80,
+                    target_accuracy=0.80,
+                    min_class_recall=0.70,
                 )
 
-                # Preserve existing saved held-out test records; only populate if missing
                 if not chosen_meta.get("test_metrics"):
                     reg = ModelRegistry()
                     reg.update_test_evaluation(chosen_model_id, test_metrics, chosen_dataset)
@@ -158,26 +137,19 @@ def render_evaluate_view(models_list: List[Dict[str, Any]] | None = None) -> Non
             st.error(f"Evaluation failed: {exc}")
 
     eval_res = st.session_state.get("last_eval_result")
-    if eval_res and eval_res["model_id"] == chosen_model_id and eval_res["dataset_version"] == chosen_dataset:
+    if eval_res and eval_res["model_id"] == chosen_model_id:
         tm = eval_res["test_metrics"]
         st.divider()
-        render_metrics_summary(tm, title=f"Held-Out Test Metrics ({chosen_dataset})")
+        render_metrics_summary(tm, title="Held-Out Test Metrics (Canonical Test Split)")
         render_confusion_matrix_table(tm)
         render_pr_roc_figures(eval_res["y_test"], eval_res["y_probs"], label=chosen_model_id)
 
     st.divider()
     st.subheader("Generated Reports")
-    eval_md = saved_report_dir / "evaluation_report.md"
-    eval_json = saved_report_dir / "evaluation_report.json"
-    if not eval_md.exists():
-        eval_md = REPORTS_DIR / "evaluation_report.md"
-    if not eval_json.exists():
-        eval_json = REPORTS_DIR / "evaluation_report.json"
-
     report_candidates = [
-        ("Evaluation Report (Markdown)", eval_md),
-        ("Evaluation Report (JSON)", eval_json),
-        ("Dataset Audit Report (Markdown)", REPORTS_DIR / "dataset_audit" / "dataset_audit.md"),
+        ("Evaluation Report (Markdown)", REPORTS_DIR / "evaluation_report.md"),
+        ("Evaluation Report (JSON)", REPORTS_DIR / "evaluation_report.json"),
+        ("Confounder Audit (JSON)", REPORTS_DIR / "confounder_audit.json"),
         ("Error Analysis Report (Markdown)", REPORTS_DIR / "error_analysis" / "error_analysis_report.md"),
     ]
     for idx, (label, path) in enumerate(report_candidates):

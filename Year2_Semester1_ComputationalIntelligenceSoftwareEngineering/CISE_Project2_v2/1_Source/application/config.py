@@ -14,9 +14,10 @@ RAW_DATA_DIR: Path = DATASET_DIR / "raw"
 PROCESSED_DATA_DIR: Path = DATASET_DIR / "processed"
 SPLITS_DATA_DIR: Path = DATASET_DIR / "splits"
 METADATA_PATH: Path = DATASET_DIR / "dataset_metadata.json"
+DATASET_ARCHIVE_DIR: Path = DATASET_DIR / "archive"
 DATASET_VERSIONS_DIR: Path = DATASET_DIR / "versions"
-AUDITED_DATASET_DIR: Path = DATASET_VERSIONS_DIR / "v2_audited"
-EXPANDED_DATASET_DIR: Path = DATASET_VERSIONS_DIR / "v3_expanded"
+AUDITED_DATASET_DIR: Path = DATASET_ARCHIVE_DIR / "v2_audited"
+EXPANDED_DATASET_DIR: Path = DATASET_ARCHIVE_DIR / "v3_expanded"
 DEMO_SAMPLES_PATH: Path = DATASET_DIR / "demo_samples.json"
 
 TEMPORAL_DIR: Path = PROJECT_ROOT / "3_Temporal"
@@ -24,6 +25,7 @@ LOGS_DIR: Path = TEMPORAL_DIR / "logs"
 TEMP_DIR: Path = TEMPORAL_DIR / "temporary"
 
 BUILD_DIR: Path = PROJECT_ROOT / "4_Build"
+BUILD_ARCHIVE_DIR: Path = BUILD_DIR / "archive"
 MODELS_DIR: Path = BUILD_DIR / "models"
 BEST_MODEL_DIR: Path = MODELS_DIR / "best_model"
 MODEL_REGISTRY_PATH: Path = MODELS_DIR / "model_registry.json"
@@ -66,15 +68,28 @@ def ensure_project_directories() -> None:
         directory.mkdir(parents=True, exist_ok=True)
 
 
-def get_dataset_paths(dataset_version: str = "v1_original") -> Dict[str, Path]:
-    """Resolve processed, splits, and metadata paths for a dataset version."""
-    ver = (dataset_version or "v1_original").strip()
-    if ver in {"v1", "v1_original", "original", "default"}:
+DEFAULT_DATASET_VERSION: str = "canonical"
+DEFAULT_MODEL_NAME: str = "hybrid_ensemble"
+DEFAULT_FEATURE_PROFILE: str = "combined_context"
+
+
+def get_dataset_paths(dataset_version: str | None = DEFAULT_DATASET_VERSION) -> Dict[str, Path]:
+    """Resolve processed, splits, and metadata paths for the canonical dataset or an archive."""
+    ver = (dataset_version or DEFAULT_DATASET_VERSION).strip()
+    if ver in {"canonical", "default", "v1", "v1_original", "original", ""}:
         return {
-            "version": Path("v1_original"),
+            "version": Path("canonical"),
             "processed_dir": PROCESSED_DATA_DIR,
             "splits_dir": SPLITS_DATA_DIR,
             "metadata_path": METADATA_PATH,
+        }
+    archive_dir = DATASET_ARCHIVE_DIR / ver
+    if archive_dir.exists():
+        return {
+            "version": Path(ver),
+            "processed_dir": archive_dir / "processed",
+            "splits_dir": archive_dir / "splits",
+            "metadata_path": archive_dir / "dataset_metadata.json",
         }
     ver_dir = DATASET_VERSIONS_DIR / ver
     return {
@@ -86,18 +101,10 @@ def get_dataset_paths(dataset_version: str = "v1_original") -> Dict[str, Path]:
 
 
 def list_available_datasets() -> List[str]:
-    """Return available dataset version identifiers containing splits."""
-    versions: List[str] = []
+    """Return available dataset identifiers (canonical workflow by default)."""
     if (SPLITS_DATA_DIR / "train.parquet").exists() or (SPLITS_DATA_DIR / "train.csv").exists():
-        versions.append("v1_original")
-    if DATASET_VERSIONS_DIR.exists():
-        for child in sorted(DATASET_VERSIONS_DIR.iterdir()):
-            if child.is_dir() and (
-                (child / "splits" / "train.parquet").exists()
-                or (child / "splits" / "train.csv").exists()
-            ):
-                versions.append(child.name)
-    return versions
+        return ["canonical"]
+    return []
 
 
 @dataclass
@@ -181,8 +188,12 @@ class TransformerConfig:
 
 @dataclass
 class EvaluationConfig:
-    """Configuration for threshold selection and held-out test evaluation."""
+    """Configuration for accuracy-first validation threshold selection and held-out evaluation."""
 
+    target_accuracy: float = 0.80
+    min_class_recall: float = 0.70
+    min_class_predictions_ratio: float = 0.10
+    min_class_predictions_floor: int = 10
     target_precision: float = 0.80
     min_recall: float = 0.10
     min_bugged_predictions_ratio: float = 0.10

@@ -14,31 +14,33 @@ from sklearn.metrics import average_precision_score, precision_recall_curve, roc
 
 
 def render_metrics_summary(metrics: Dict[str, Any], title: str) -> None:
-    """Render standard classification metrics in clean Streamlit columns."""
+    """Render accuracy-first classification metrics in clean Streamlit columns."""
     st.subheader(title)
     c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Bugged Precision", f"{metrics.get('precision_bugged', 0.0):.2%}")
-    c2.metric("Bugged Recall", f"{metrics.get('recall_bugged', 0.0):.2%}")
-    c3.metric("Bugged F1", f"{metrics.get('f1_bugged', 0.0):.2%}")
-    c4.metric("Macro F1", f"{metrics.get('macro_f1', 0.0):.2%}")
+    c1.metric("Accuracy", f"{metrics.get('accuracy', 0.0):.2%}")
+    c2.metric("Balanced Accuracy", f"{metrics.get('balanced_accuracy', 0.0):.2%}")
+    c3.metric("Clean Recall", f"{metrics.get('recall_clean', 0.0):.2%}")
+    c4.metric("Bugged Recall", f"{metrics.get('recall_bugged', 0.0):.2%}")
 
     c5, c6, c7, c8 = st.columns(4)
-    c5.metric("Accuracy", f"{metrics.get('accuracy', 0.0):.2%}")
+    c5.metric("Clean Precision / F1", f"{metrics.get('precision_clean', 0.0):.1%} / {metrics.get('f1_clean', 0.0):.1%}")
+    c6.metric("Bugged Precision / F1", f"{metrics.get('precision_bugged', 0.0):.1%} / {metrics.get('f1_bugged', 0.0):.1%}")
     roc_val = metrics.get("roc_auc")
     pr_val = metrics.get("pr_auc")
-    c6.metric("ROC-AUC", f"{roc_val:.4f}" if roc_val is not None else "N/A")
-    c7.metric("PR-AUC", f"{pr_val:.4f}" if pr_val is not None else "N/A")
+    c7.metric("Macro F1", f"{metrics.get('macro_f1', 0.0):.2%}")
     c8.metric(
-        "Predicted / Actual Bugged",
-        f"{metrics.get('num_predicted_bugged', 0)} / {metrics.get('num_actual_bugged', 0)}",
+        "ROC-AUC / PR-AUC",
+        f"{roc_val:.3f} / {pr_val:.3f}" if (roc_val is not None and pr_val is not None) else "N/A",
     )
 
-    target = metrics.get("precision_target", 0.80)
-    achieved = bool(metrics.get("precision_target_achieved", False))
+    target_acc = metrics.get("accuracy_target", 0.80)
+    achieved = bool(metrics.get("accuracy_target_achieved", metrics.get("accuracy", 0.0) >= target_acc))
+    safeguard = bool(metrics.get("class_recall_safeguard_achieved", False))
     st.caption(
         f"Threshold: {metrics.get('threshold', 0.5):.4f} | "
         f"Samples: {metrics.get('num_samples', 0)} | "
-        f"Precision target (>= {target:.0%}): {'Achieved' if achieved else 'Not achieved'}"
+        f"Accuracy target (>= {target_acc:.0%}): {'Achieved' if achieved else 'Not achieved'} | "
+        f"Per-class recall >= 70%: {'Achieved' if safeguard else 'Not achieved'}"
     )
 
 

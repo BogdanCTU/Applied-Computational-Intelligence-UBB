@@ -75,7 +75,14 @@ def _build_component_groups(
             union(idx, sample_id_to_idx[psid])
 
     if group_by_repository:
-        union_by_key(df["repository"].astype(str).tolist())
+        raw_repos = df["repository"].astype(str).tolist()
+        norm_repos = [r.strip().lower() for r in raw_repos]
+        union_by_key(norm_repos)
+        repo_tails = [
+            (r.split("/")[-1] if len(r.split("/")[-1]) >= 4 else r)
+            for r in norm_repos
+        ]
+        union_by_key(repo_tails)
 
     groups: Dict[int, List[int]] = {}
     for i in range(n):
@@ -244,7 +251,17 @@ def verify_no_leakage(
                 )
 
     if require_repo_disjoint:
-        _check_disjoint("repository", "Repository")
+        _check_disjoint(
+            lambda d: [r.strip().lower() for r in d["repository"].astype(str).tolist()],
+            "Repository (case-normalized)",
+        )
+        _check_disjoint(
+            lambda d: [
+                (r.strip().lower().split("/")[-1] if len(r.strip().lower().split("/")[-1]) >= 4 else r.strip().lower())
+                for r in d["repository"].astype(str).tolist()
+            ],
+            "Repository tail",
+        )
 
     # Cross-split near-duplicate LSH scan
     all_rows: List[Tuple[str, Set[str], int]] = []

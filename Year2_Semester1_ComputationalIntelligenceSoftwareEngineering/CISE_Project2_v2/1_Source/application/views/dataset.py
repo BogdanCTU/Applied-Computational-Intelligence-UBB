@@ -7,6 +7,7 @@ from typing import Any, Dict
 import pandas as pd
 import streamlit as st
 
+from application.config import DEFAULT_DATASET_VERSION
 from application.ui_state import (
     get_available_dataset_versions,
     load_dataset_metadata_cached,
@@ -22,16 +23,11 @@ def render_dataset_view() -> None:
 
     available_datasets = get_available_dataset_versions()
     if not available_datasets:
-        st.error("No built dataset found under 2_Dataset/.")
+        st.error("No canonical dataset found under 2_Dataset/.")
         return
 
-    chosen_ds = st.selectbox(
-        "Dataset Version",
-        options=available_datasets,
-        index=0,
-        key="ds_inspect_version",
-    )
-    st.caption(f"Dataset version: {chosen_ds} | Bounded display ({PAGE_SIZE} rows per page)")
+    chosen_ds = DEFAULT_DATASET_VERSION
+    st.caption(f"Canonical C# dataset | Bounded display ({PAGE_SIZE} rows per page)")
     meta = load_dataset_metadata_cached(chosen_ds)
     stats = meta.get("dataset_statistics", {})
     split_meta = meta.get("split_metadata", {})

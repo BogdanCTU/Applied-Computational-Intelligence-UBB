@@ -27,10 +27,11 @@ from dataset.preprocessors.csharp_parser import (
 
 
 _FACTORY_DISPOSABLE_RE = re.compile(
-    r"\b(?:File\.(?:Open|OpenRead|OpenWrite|Create|CreateText|AppendText)|"
+    r"\b(?:File\.(?:Open|OpenRead|OpenWrite|OpenText|Create|CreateText|AppendText)|"
     r"ExecuteReader(?:Async)?|CreateCommand|GetResponse(?:Async)?|GetResponseStream|"
-    r"GetStream|ReadAsStream(?:Async)?|OpenRead|OpenWrite|CreateEncryptor|"
-    r"CreateDecryptor|BeginTransaction|OpenSession)\s*\("
+    r"GetStream(?:Async)?|ReadAsStream(?:Async)?|OpenRead(?:Async)?|OpenWrite|"
+    r"CreateEncryptor|CreateDecryptor|BeginTransaction|OpenSession|CreateClient|"
+    r"GetConnection|CreateScope|BeginScope)\s*\("
 )
 
 _BOUNDS_CHECK_RE = re.compile(
@@ -165,6 +166,7 @@ def _extract_enhanced_csharp_features_cached(code: str) -> Dict[str, float]:
 
     # Resource ownership tracking
     factory_disposable_creations = 0
+    managed_factory_disposables = 0
     disposable_returned_count = 0
     disposable_assigned_to_field_count = 0
     disposable_disposed_in_finally_count = 0
@@ -240,7 +242,7 @@ def _extract_enhanced_csharp_features_cached(code: str) -> Dict[str, float]:
 
         elif ntype == "local_declaration_statement":
             txt_l = _node_text(node, raw_bytes).lstrip()
-            is_using_decl = txt_l.startswith("using ")
+            is_using_decl = txt_l.startswith(("using ", "await using "))
             for c in node.children:
                 if c.type == "variable_declaration":
                     decl_type = _extract_type_name(c.child_by_field_name("type"), raw_bytes)
@@ -276,6 +278,8 @@ def _extract_enhanced_csharp_features_cached(code: str) -> Dict[str, float]:
                         )
                         if _FACTORY_DISPOSABLE_RE.search(rhs):
                             factory_disposable_creations += 1
+                            if is_using_decl or _has_ancestor_type(node, {"using_statement"}):
+                                managed_factory_disposables += 1
                         if is_disp and vname and not is_using_decl and not _has_ancestor_type(node, {"using_statement"}):
                             disposable_vars_first_byte.setdefault(vname, node.start_byte)
 
@@ -361,11 +365,16 @@ def _extract_enhanced_csharp_features_cached(code: str) -> Dict[str, float]:
 
     # Add un-assigned new disposable creations counted by base extractor when not managed
     total_disp = max(base["disposable_creations"] + factory_disposable_creations, float(len(disposable_vars_first_byte)))
+    total_managed = base["managed_disposable_creations"] + float(managed_factory_disposables)
     strict_unmanaged = max(
         float(strict_unmanaged_disposable_count),
-        max(0.0, total_disp - base["managed_disposable_creations"] - float(disposable_returned_count) - float(disposable_assigned_to_field_count)),
+        max(0.0, total_disp - total_managed - float(disposable_returned_count) - float(disposable_assigned_to_field_count)),
     )
     strict_unmanaged_ratio = strict_unmanaged / (1.0 + total_disp)
+    managed_disposable_ratio = total_managed / (1.0 + total_disp)
+    using_coverage_ratio = (
+        base["using_statements"] + base["using_local_decls"] + base["dispose_or_close_calls"]
+    ) / (1.0 + total_disp)
 
     # Scoped nullability dataflow metrics
     nullable_vars_guarded = 0
@@ -408,6 +417,17 @@ def _extract_enhanced_csharp_features_cached(code: str) -> Dict[str, float]:
     unbalanced_monitor_count = abs(monitor_enter_count - monitor_exit_count)
     regex_calls = len(_NEW_REGEX_RE.findall(cleaned))
     regex_without_timeout_count = max(0, regex_calls - len(_REGEX_TIMEOUT_RE.findall(cleaned)))
+    unguarded_deref_per_nullable = nullable_vars_unguarded_deref / (1.0 + float(len(nullable_vars_decl_byte)))
+    catch_without_handling_ratio = swallowed_exception_count / (1.0 + base["catch_clauses"])
+    weak_crypto_signals = float(len(_WEAK_CRYPTO_RE.findall(cleaned)))
+    process_start_signals = float(len(_PROCESS_START_RE.findall(cleaned)))
+    xml_unsafe_signals = float(len(_XML_UNSAFE_RE.findall(cleaned)))
+    risky_api_without_guard_ratio = (
+        base["sql_dynamic_concat_signals"] + base["file_io_signals"] + process_start_signals + xml_unsafe_signals
+    ) / (1.0 + base["try_statements"] + base["null_checks"] + float(bounds_check_count))
+    null_guards_per_branch = (
+        base["null_checks"] + base["conditional_access_count"] + base["coalesce_count"]
+    ) / (1.0 + base["branch_count"])
 
     enhanced: Dict[str, float] = {
         **base,
@@ -419,12 +439,16 @@ def _extract_enhanced_csharp_features_cached(code: str) -> Dict[str, float]:
         "early_return_before_dispose_count": float(early_return_before_dispose_count),
         "strict_unmanaged_disposable_count": float(strict_unmanaged),
         "strict_unmanaged_disposable_ratio": float(round(strict_unmanaged_ratio, 6)),
+        "managed_disposable_ratio": float(round(managed_disposable_ratio, 6)),
+        "using_coverage_ratio": float(round(using_coverage_ratio, 6)),
         "nullable_vars_declared": float(len(nullable_vars_decl_byte)),
         "nullable_vars_guarded": float(nullable_vars_guarded),
         "nullable_vars_unguarded_deref": float(nullable_vars_unguarded_deref),
         "nullable_unguarded_deref_ratio": float(round(nullable_unguarded_ratio, 6)),
+        "unguarded_deref_per_nullable": float(round(unguarded_deref_per_nullable, 6)),
         "param_vars_unguarded_deref": float(param_unguarded_deref),
         "param_null_guard_ratio": float(round(param_guard_ratio, 6)),
+        "null_guards_per_branch": float(round(null_guards_per_branch, 6)),
         "max_nesting_depth": float(max_nesting_depth),
         "early_return_count": float(early_return_count),
         "loop_count": float(loop_count),
@@ -440,6 +464,7 @@ def _extract_enhanced_csharp_features_cached(code: str) -> Dict[str, float]:
         "catch_generic_exception_count": float(catch_generic_exception_count),
         "catch_with_rethrow_or_log_count": float(catch_with_rethrow_or_log_count),
         "swallowed_exception_count": float(swallowed_exception_count),
+        "catch_without_handling_ratio": float(round(catch_without_handling_ratio, 6)),
         "throw_ex_stacktrace_loss_count": float(throw_ex_stacktrace_loss_count),
         "async_void_count": float(async_void_count),
         "blocking_async_call_count": float(blocking_async_call_count),
@@ -449,9 +474,10 @@ def _extract_enhanced_csharp_features_cached(code: str) -> Dict[str, float]:
         "unbalanced_monitor_count": float(unbalanced_monitor_count),
         "unsafe_or_fixed_block_count": float(unsafe_or_fixed_block_count),
         "regex_without_timeout_count": float(regex_without_timeout_count),
-        "weak_crypto_signals": float(len(_WEAK_CRYPTO_RE.findall(cleaned))),
-        "process_start_signals": float(len(_PROCESS_START_RE.findall(cleaned))),
-        "xml_unsafe_signals": float(len(_XML_UNSAFE_RE.findall(cleaned))),
+        "weak_crypto_signals": weak_crypto_signals,
+        "process_start_signals": process_start_signals,
+        "xml_unsafe_signals": xml_unsafe_signals,
+        "risky_api_without_guard_ratio": float(round(risky_api_without_guard_ratio, 6)),
     }
     return enhanced
 
@@ -465,12 +491,16 @@ NEW_ENHANCED_FEATURE_NAMES: List[str] = [
     "early_return_before_dispose_count",
     "strict_unmanaged_disposable_count",
     "strict_unmanaged_disposable_ratio",
+    "managed_disposable_ratio",
+    "using_coverage_ratio",
     "nullable_vars_declared",
     "nullable_vars_guarded",
     "nullable_vars_unguarded_deref",
     "nullable_unguarded_deref_ratio",
+    "unguarded_deref_per_nullable",
     "param_vars_unguarded_deref",
     "param_null_guard_ratio",
+    "null_guards_per_branch",
     "max_nesting_depth",
     "early_return_count",
     "loop_count",
@@ -486,6 +516,7 @@ NEW_ENHANCED_FEATURE_NAMES: List[str] = [
     "catch_generic_exception_count",
     "catch_with_rethrow_or_log_count",
     "swallowed_exception_count",
+    "catch_without_handling_ratio",
     "throw_ex_stacktrace_loss_count",
     "async_void_count",
     "blocking_async_call_count",
@@ -498,6 +529,7 @@ NEW_ENHANCED_FEATURE_NAMES: List[str] = [
     "weak_crypto_signals",
     "process_start_signals",
     "xml_unsafe_signals",
+    "risky_api_without_guard_ratio",
 ]
 
 ENHANCED_AST_FEATURE_NAMES: List[str] = AST_FEATURE_NAMES + NEW_ENHANCED_FEATURE_NAMES

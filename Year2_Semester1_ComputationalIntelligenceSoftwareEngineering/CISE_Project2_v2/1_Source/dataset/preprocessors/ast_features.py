@@ -19,11 +19,15 @@ from dataset.preprocessors.csharp_parser import (
 
 _DISPOSABLE_TYPE_RE = re.compile(
     r"(Stream|Reader|Writer|Connection|Command|Client|Table|DataSet|Adapter|"
-    r"Bitmap|Graphics|Pen|Brush|Font|Socket|Timer|Mutex|Semaphore|WaitHandle|"
-    r"Process|HashAlgorithm|SymmetricAlgorithm|Crypto|ZipArchive|Archive|Package|"
-    r"DbContext|Transaction|Session|Channel|Enumerator|Response|Request|Handler|"
-    r"MemoryStream|FileStream|StringReader|StringWriter|SqlCommand|SqlConnection|"
-    r"HttpClient|HttpResponseMessage|CancellationTokenSource|Disposable)$"
+    r"Bitmap|Graphics|Pen|Brush|Font|Socket|Timer|Mutex|Semaphore|SemaphoreSlim|"
+    r"ManualResetEventSlim|AutoResetEvent|WaitHandle|Process|HashAlgorithm|"
+    r"SymmetricAlgorithm|Crypto|ZipArchive|Archive|Package|DbContext|Transaction|"
+    r"Session|Channel|Enumerator|Response|Request|Handler|MemoryStream|"
+    r"FileStream|StringReader|StringWriter|SqlCommand|SqlConnection|SqlDataReader|"
+    r"DbConnection|DbCommand|DbDataReader|GZipStream|DeflateStream|CryptoStream|"
+    r"BinaryReader|BinaryWriter|NetworkStream|TcpClient|UdpClient|WebClient|"
+    r"HttpClient|HttpResponseMessage|HttpMessageHandler|CancellationTokenSource|"
+    r"JsonDocument|RegistryKey|X509Certificate2|MemoryCache|Aes|SHA256|Image|Disposable)$"
 )
 
 _NULLABLE_METHOD_RE = re.compile(
@@ -174,7 +178,7 @@ def _extract_csharp_ast_features_cached(code: str) -> Dict[str, float]:
         elif ntype == "local_declaration_statement":
             local_decl_count += 1
             text_head = _node_text(node, raw_bytes).lstrip()
-            if text_head.startswith("using "):
+            if text_head.startswith(("using ", "await using ")):
                 using_local_decls += 1
         elif ntype == "try_statement":
             try_statements += 1
@@ -251,7 +255,7 @@ def _extract_csharp_ast_features_cached(code: str) -> Dict[str, float]:
                     cur = node.parent
                     while cur is not None and cur.type != "local_declaration_statement":
                         cur = cur.parent
-                    if cur is not None and _node_text(cur, raw_bytes).lstrip().startswith("using "):
+                    if cur is not None and _node_text(cur, raw_bytes).lstrip().startswith(("using ", "await using ")):
                         is_managed = True
                 # Check if assigned variable is disposed in method body
                 parent = node.parent
