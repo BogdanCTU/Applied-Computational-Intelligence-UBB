@@ -44,7 +44,6 @@ def test_run_dataset_audit_and_audited_version(sample_csharp_records, tmp_path: 
     splits_dir = tmp_path / "splits"
     reports_dir = tmp_path / "reports"
     meta_path = tmp_path / "dataset_metadata.json"
-    versions_dir = tmp_path / "versions"
 
     write_jsonl(raw_dir / "inferredbugs" / "records.jsonl", sample_csharp_records)
     run_preprocess_and_build(
@@ -58,11 +57,10 @@ def test_run_dataset_audit_and_audited_version(sample_csharp_records, tmp_path: 
 
     import dataset.validators.auditor as auditor_mod
 
-    monkeypatch.setattr(auditor_mod, "DATASET_VERSIONS_DIR", versions_dir)
     monkeypatch.setattr(
         auditor_mod,
         "get_dataset_paths",
-        lambda ver="v1_original": {
+        lambda ver="canonical": {
             "processed_dir": proc_dir,
             "splits_dir": splits_dir,
             "metadata_path": meta_path,
@@ -71,17 +69,14 @@ def test_run_dataset_audit_and_audited_version(sample_csharp_records, tmp_path: 
 
     audit_out = tmp_path / "audit_out"
     report = run_dataset_audit(
-        dataset_version="v1_original",
+        dataset_version="canonical",
         output_dir=audit_out,
-        create_audited_version=True,
-        audited_version_name="v2_audited",
         seed=42,
     )
     assert (audit_out / "dataset_audit.json").exists()
     assert (audit_out / "dataset_audit.md").exists()
     assert (audit_out / "suspicious_unverified_inferredbugs_pairs.csv").exists()
-    assert report["v2_audited_dataset"] is not None
-    assert report["v2_audited_dataset"]["leakage_checks_passed"] is True
+    assert report["quality_and_leakage_summary"]["split_leakage_verification"]["leakage_checks_passed"] is True
 
 
 def test_error_analyzer_outcomes_and_collapse_detection(sample_csharp_df, tmp_path: Path):

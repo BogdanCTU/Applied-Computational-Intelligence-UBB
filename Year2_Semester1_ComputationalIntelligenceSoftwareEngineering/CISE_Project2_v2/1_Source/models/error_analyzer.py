@@ -679,7 +679,7 @@ def _source_precision_recall_generic(df: pd.DataFrame, col: str) -> Dict[str, Di
 
 
 def run_advanced_error_analysis(
-    dataset_version: str = "v3_expanded",
+    dataset_version: str = "canonical",
     split_name: str = "val",
     output_dir: Path = ERROR_ANALYSIS_DIR,
     predictions_dir: Optional[Path] = None,
@@ -711,15 +711,24 @@ def run_advanced_error_analysis(
                 split_label=split_name,
             )
     else:
+        from dataset.preprocessors.context_resolver import build_context_list_for_dataframe
+        from models.improved_models import CONTEXT_FEATURE_PROFILES
         from models.trainer import _load_model_from_dir
 
         if not model_names:
             raise ValueError("Provide either predictions_dir or model_names for advanced error analysis.")
         codes = split_df["code"].astype(str).tolist()
+        split_contexts = None
         for mname in model_names:
             mdir = Path(models_dir) / mname
             model = _load_model_from_dir(mdir, device=device)
-            probs = model.predict_proba(codes)
+            profile = str(getattr(model, "feature_profile", ""))
+            if profile in CONTEXT_FEATURE_PROFILES:
+                if split_contexts is None:
+                    split_contexts, _ = build_context_list_for_dataframe(split_df)
+                probs = model.predict_proba(codes, contexts=split_contexts)
+            else:
+                probs = model.predict_proba(codes)
             th = float(getattr(model, "threshold", 0.50))
             preds = (probs >= th).astype(int)
             pred_df = pd.DataFrame(

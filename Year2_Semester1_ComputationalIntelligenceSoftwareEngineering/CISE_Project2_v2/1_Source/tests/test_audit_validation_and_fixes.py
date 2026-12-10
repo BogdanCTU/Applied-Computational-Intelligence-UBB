@@ -168,7 +168,7 @@ def test_gui_classify_project_context_and_evaluate_report_resolution(sample_csha
         model_version="v4_comb_ctx",
         model_type="improved_ml",
         architecture="hybrid_lr:combined_context",
-        dataset_version="v3_expanded",
+        dataset_version="canonical",
         validation_metrics={"precision_bugged": 0.80, "recall_bugged": 0.30, "f1_bugged": 0.44},
         selected_threshold=0.50,
         artifact_path=mdir,
@@ -202,30 +202,14 @@ def test_gui_classify_project_context_and_evaluate_report_resolution(sample_csha
         status_text = "\n".join(str(el.value) for el in at.text)
         assert "project_context_loaded" in status_text
 
-    # Verify _resolve_saved_report_dir routes v4 reports cleanly
-    if (REPORTS_DIR / "v4_context_v3_expanded").exists():
-        assert (
-            _resolve_saved_report_dir("hybrid_ensemble__v3_expanded__v4_comb_ctx", "v3_expanded")
-            == REPORTS_DIR / "v4_context_v3_expanded"
-        )
-    if (REPORTS_DIR / "v4_context_v2_audited").exists():
-        assert (
-            _resolve_saved_report_dir("hybrid_ensemble__v3_expanded__v4_comb_ctx", "v2_audited")
-            == REPORTS_DIR / "v4_context_v2_audited"
-        )
-    if (REPORTS_DIR / "v4_v2_audited_context_ablation").exists():
-        assert (
-            _resolve_saved_report_dir("hybrid_ensemble__v2_audited__v4_comb_ctx", "v2_audited")
-            == REPORTS_DIR / "v4_v2_audited_context_ablation"
-        )
+    assert _resolve_saved_report_dir("hybrid_ensemble", "canonical") == REPORTS_DIR
 
 
 def test_cli_cv_experiments_parser():
     parser = build_parser()
     args = parser.parse_args(
-        ["cv-experiments", "--dataset-version", "v3_expanded", "--no-save-artifacts", "--n-splits", "5"]
+        ["cv-experiments", "--no-save-artifacts", "--n-splits", "5"]
     )
     assert args.command == "cv-experiments"
-    assert args.dataset_version == "v3_expanded"
     assert args.no_save_artifacts is True
     assert args.n_splits == 5

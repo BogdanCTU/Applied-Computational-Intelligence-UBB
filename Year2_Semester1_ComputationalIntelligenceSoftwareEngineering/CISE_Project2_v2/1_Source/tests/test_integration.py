@@ -6,8 +6,8 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 from application.config import (
+    BENCHMARKS_DIR,
     BEST_MODEL_DIR,
-    DATASET_ARCHIVE_DIR,
     METADATA_PATH,
     REPORTS_DIR,
     SOURCE_DIR,
@@ -40,10 +40,10 @@ def test_real_dataset_and_splits_integrity():
 
     assert meta.get("dataset_version") == "canonical"
 
-    for archived_name in ("v1_original", "v2_audited", "v3_expanded"):
-        arch_dir = DATASET_ARCHIVE_DIR / archived_name
-        assert arch_dir.exists(), f"Archived dataset missing: {arch_dir}"
-        assert (arch_dir / "dataset_metadata.json").exists()
+    bench_parquet = BENCHMARKS_DIR / "baseline_test_280.parquet"
+    bench_summary = BENCHMARKS_DIR / "baseline_benchmark_summary.json"
+    assert bench_parquet.exists(), f"Preserved baseline benchmark missing: {bench_parquet}"
+    assert bench_summary.exists(), f"Preserved baseline benchmark summary missing: {bench_summary}"
 
 
 def test_real_best_model_offline_inference_and_reports():

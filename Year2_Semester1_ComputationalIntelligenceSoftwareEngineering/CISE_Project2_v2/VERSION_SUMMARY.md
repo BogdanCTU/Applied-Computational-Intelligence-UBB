@@ -1,40 +1,44 @@
-# VERSION_SUMMARY.md
+# VERSION_SUMMARY.md — Current Project State
 
 ## 1. Project Purpose
-Locally executable supervised binary classifier for C# source code (`Clean` = `0`, `Bugged` = `1`) supporting both individual C# methods and complete C# classes, built for **Computational Intelligence in Software Engineering**. The current milestone targets **Accuracy >= `0.80` (`80.00%`)** on an independent, repository-disjoint test split while simplifying everyday operation to one canonical dataset and one clear default workflow.
+Locally executable supervised binary classifier for C# source code (`Clean = 0`, `Bugged = 1`) supporting both individual C# methods and complete C# classes, built for **Computational Intelligence in Software Engineering**. Targets **Accuracy >= `0.80` (`80.00%`)** on an independent, repository-family-disjoint held-out test dataset and **>= `70%` recall for both `Clean` and `Bugged`**.
 
-## 2. Current Implementation Status
-**Canonical Accuracy-Focused Simplification & Single-Pass Evaluation Complete.**
-- **Workflow Simplification**: Removed user-facing `v1_original` / `v2_audited` / `v3_expanded` dataset and model version selection from standard CLI commands and all Streamlit GUI views (`Classify`, `Training`, `Evaluation`, `Dataset Inspection`, `Models`).
-- **Historical Archive Preserved**: Previous datasets (`2_Dataset/archive/{v1_original,v2_audited,v3_expanded}`) and prior artifacts (`4_Build/archive/{models,experiments,reports,predictions}`) remain intact for research reproducibility.
-- **Canonical Dataset (`2_Dataset/splits/`, `seed=42`)**: Built via `1_Source/dataset/canonical_builder.py` (`1,870` samples: `935` Clean, `935` Bugged across `578` C# repositories; `1,502` Methods, `368` Classes; `train=1,310`, `val=280`, `test=280`). Enforces net-positive defensive fix verification for `CommitPack` plus strict pair verification across `inferredbugs=1,036`, `commitpack=766`, `crossvul=64`, and `github=4`, with 50% 5-feature-matched `InferredBugs` hard clean siblings per split (`182` train, `34` val, `37` test). Passes confounder audits (`ConfLen`: `LR=0.4786`, `HGB=0.5179`; `ConfCtxMeta`: `LR=0.4964`, `HGB=0.5000`; `Pure AST HGB = 0.6643`) and strict zero-leakage verification (`repository_disjoint=True`, `cross_split_near_dups=0`).
-- **Accuracy-Focused Modeling & Fixes**:
-  - Expanded `_DISPOSABLE_TYPE_RE` and added `13` variable-scoped C# AST/dataflow/async features (`105` total AST features in `enhanced_ast_features.py`, `152` dense structural+Roslyn+context features under `combined_context`).
-  - Fixed `CalibratedClassifierCV` fold inversion in `baseline.py` (`baseline_svm`) via repository-grouped `StratifiedGroupKFold`, centered `hybrid_ensemble` weight grid around balanced `ast_et`/`ast_rf`/`ast_hgb`/`hybrid_lr`, and passed `train_repos` consistently from `trainer.py`.
-  - Validation selected **`hybrid_ensemble`** (`combined_context`, `th=0.5300`, weights `{hybrid_lr: 0.15, ast_hgb: 0.20, ast_rf: 0.30, ast_et: 0.35}`) as default `4_Build/models/best_model/`.
+## 2. Current Canonical Dataset State
+Built deterministically (`seed=42`) via `1_Source/dataset/canonical_builder.py` (`2_Dataset/dataset_metadata.json`):
+- **Size & Class Balance**: **`12,944` verified samples** (`6,472` Clean, `6,472` Bugged; `50.0%` balance; `99.48%` tree-sitter syntax-valid rate).
+- **Sample Types**: `9,648` Methods (`74.54%`) and `3,296` Classes (`25.46%`).
+- **Sources**: `commitpack` (`11,998`), `inferredbugs` (`886`), `crossvul` (`56`), and `github` (`4`).
+- **Repositories & Splits (`repository_family`-disjoint)**: **`2,578` unique repositories** across:
+  - `train`: `9,060` samples (`4,530` Clean / `4,530` Bugged; `1,832` repos / `1,804` repo families; `6,752` Methods / `2,308` Classes).
+  - `val`: `1,944` samples (`972` Clean / `972` Bugged; `336` repos / `330` repo families; `1,452` Methods / `492` Classes).
+  - `test`: `1,940` samples (`970` Clean / `970` Bugged; `410` repos / `406` repo families; `1,444` Methods / `496` Classes).
+- **Label Verification & Provenance**: Full provenance columns (`repository_url`, `repo_family`, `parent_commit_sha`, `fixed_commit_sha`, `entity_name`, `evidence_source`, `evidence_url`, `evidence_signals`, `extracted_at_utc`, `verification_status`). Roslyn-aligned symbol-key pair extraction filters out comment/whitespace-only edits, pure identifier renames, ambiguous duplicate symbols, and oversized rewrites; `label_verifier.py` enforces category-specific net-positive defect fixes (`12,863` high confidence, `81` medium confidence) and exports uncertain records to `2_Dataset/manual_review/uncertain_samples.csv`.
+- **Leakage & Confounder Audits**: `verify_no_leakage()` confirmed `repository_disjoint = True`, `repository_family_disjoint = True`, `baseline_benchmark_isolated = True`, and `cross_split_near_dups = 0`. All 5 confounder checks in `4_Build/reports/confounder_audit.json` passed (`ConfLen` HGB `0.5103`, `ConfComplexity` HGB `0.5386`, `ConfSource` `0.5000`, `ConfSampleType` `0.5000`, `ConfCtxMeta` LR `0.5031`, `PureASTSanity` HGB `0.6199` / `0.6637` ROC-AUC).
 
-## 3. Technology Stack
-- **Python**: `3.13.16` in project-local `.venv`
-- **ML / DL**: `torch==2.15.0`, `transformers==5.27.0`, `accelerate==1.16.0`, `scikit-learn==1.9.1`, `joblib==1.6.0`
-- **Data & Parsing**: `datasets==5.2.0`, `pandas==3.1.2`, `numpy==2.5.5`, `pyarrow==26.0.1`, `tree-sitter==0.27.0`, `tree-sitter-c-sharp==0.24.0`, `.NET 9.0` + `Microsoft.CodeAnalysis.CSharp 4.14.0`
-- **UI & Reporting**: `streamlit==1.68.0`, `matplotlib==3.11.2`, `seaborn==0.13.2`, `requests==2.34.2`
-- **Testing**: `pytest==9.2.0`
+## 3. Current Model Architecture
+- **Active Default Frozen Model (`4_Build/models/best_model/`)**: **`hybrid_ensemble`** under `combined_context` features (`152` dense Tree-sitter AST + `.NET 9` Roslyn + context features + AST node n-grams + TF-IDF), selected strictly on validation accuracy (`threshold = 0.540361`, weights `{hybrid_lr: 0.35, ast_hgb: 0.20, ast_rf: 0.15, ast_et: 0.30}`).
+- **Candidate Portfolio (`15` trained & evaluated models)**: Classical baselines (`baseline_lr`, `baseline_svm`), AST/Roslyn models (`ast_rf`, `ast_et`, `ast_hgb`, `hybrid_lr`, `hybrid_ensemble`), frozen `microsoft/unixcoder-base-nine` & `microsoft/codebert-base` classifiers (`emb_{unixcoder,codebert}_{lr,mlp}`), and combined embedding+AST models (`emb_ast_hybrid_{lr,hgb,mlp}`, `emb_hybrid_ensemble`).
 
-## 4. Measured Performance Summary
-
+## 4. Current Measured Performance
 | Stage / Split | Model | Accuracy | Bal Acc | Clean Rec | Bugged Rec | Macro F1 | ROC-AUC | PR-AUC |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
-| **5-Fold Repo CV (`train = 1,310`, OOF)** | `ast_rf` | `0.6855` | `0.6855` | — | — | — | `0.7334` | `0.7467` |
-| **5-Fold Repo CV (`train = 1,310`, OOF)** | `ast_et` | `0.6832` | `0.6832` | — | — | — | `0.7231` | `0.7305` |
-| **5-Fold Repo CV (`train = 1,310`, OOF)** | `hybrid_ensemble` | `0.6817` | `0.6817` | — | — | — | `0.7297` | `0.7373` |
-| **Canonical Validation Winner (`val = 280`, `th=0.5300`)** | `hybrid_ensemble` | `0.7214` | `0.7214` | `0.8571` | `0.5857` | `0.7162` | `0.7618` | `0.7832` |
-| **Canonical Held-Out Test (`test = 280`, frozen `th=0.5300`)** | **`hybrid_ensemble` (Best)** | **`0.6500`** | **`0.6500`** | **`0.7929`** | **`0.5071`** | **`0.6427`** | **`0.7114`** | **`0.7535`** |
-| **Canonical Held-Out Test (`test = 280`, frozen `th=0.5498`)** | `ast_et` | `0.6857` | `0.6857` | `0.9286` | `0.4429` | `0.6660` | `0.7007` | `0.7412` |
-| **Canonical Held-Out Test (`test = 280`, frozen `th=0.4833`)** | `baseline_lr` | `0.6714` | `0.6714` | `0.7286` | `0.6143` | `0.6704` | `0.7090` | `0.7193` |
+| **5-Fold Repo-Family CV (`train = 9,060`)** | `hybrid_ensemble` (nested OOF) | `0.6249` (`0.6230 ± 0.0056` fold) | — | — | — | — | `0.6673` | `0.6838` |
+| **5-Fold Repo-Family CV (`train = 9,060`)** | `ast_hgb` (OOF) | `0.6199` (`0.6160 ± 0.0027` fold) | — | — | — | — | `0.6557` | `0.6671` |
+| **Validation Winner (`val = 1,944`, `th=0.540361`)** | `hybrid_ensemble` | **`0.6389`** | `0.6389` | `0.7654` | `0.5123` | `0.6330` | `0.6700` | `0.6925` |
+| **Held-Out Test (`test = 1,940`, frozen `th=0.540361`)** | **`hybrid_ensemble` (Default)** | **`0.6309`** | **`0.6309`** | **`0.7660`** | **`0.4959`** | **`0.6241`** | **`0.6668`** | **`0.6841`** |
+| **Held-Out Test (`test = 1,940`, frozen `th=0.566402`)** | `emb_hybrid_ensemble` | `0.6320` | `0.6320` | `0.8021` | `0.4619` | `0.6210` | `0.6686` | `0.6846` |
+| **Held-Out Test (`test = 1,940`, frozen `th=0.557543`)** | `ast_rf` | `0.6273` | `0.6273` | `0.8196` | `0.4351` | `0.6130` | `0.6757` | `0.6946` |
+| **Read-Only Legacy Benchmark (`280` samples, `73` repos)** | `hybrid_ensemble` | `0.6536` | `0.6536` | `0.8500` | `0.4571` | `0.6397` | `0.7041` | — |
 
-- **80% Accuracy Objective**: **Not achieved** (`hybrid_ensemble` held-out test accuracy `65.00%`, 95% Wilson CI `[0.5924, 0.7035]`, repo-cluster 95% CI `[0.5943, 0.6976]`). Class recall safeguard (`>= 70%` each) also not met simultaneously (`Clean 79.29%`, `Bugged 50.71%`).
-- **Demo Verification**: `7/7` curated samples in `2_Dataset/demo_samples.json` matched expected labels cleanly.
+- **Primary & Secondary Objectives**: **Not achieved.** Frozen `hybrid_ensemble` achieved `63.09%` held-out test accuracy (Wilson 95% CI `[0.6092, 0.6521]`, repo-clustered 95% bootstrap CI `[0.6127, 0.6489]`) with `76.60%` Clean recall and `49.59%` Bugged recall across `1,940` samples (`406` unseen repo families).
+- **Demo Verification**: `7/7` samples in `2_Dataset/demo_samples.json` matched expected labels cleanly.
 
-## 5. Verification Status
-- Complete automated pytest suite: **`60 passed, 0 failed`** in `65.08s` (`1_Source/tests`, 1 seaborn deprecation warning in `test_audit_and_errors.py`).
-- `.NET 9` `RoslynAnalyzer.csproj` Release build (`0` warnings, `0` errors), CLI inference (`list-models`, `predict` snippet, `--file --project`, `analyze-project`), and headless Streamlit launch (`./run_app.sh --port 8522 --headless` -> `/_stcore/health` `ok`) verified on macOS. Live Windows execution of `run_app.ps1` remains untested on a Windows host.
+## 5. Installation, Execution & Test Status
+- **Setup**: `python3.13 -m venv .venv`, `.venv/bin/pip install -r requirements.txt`, `.pth` pointing to `1_Source`, and `dotnet build 1_Source/dataset/preprocessors/roslyn_analyzer/RoslynAnalyzer.csproj -c Release --nologo` (`0` warnings, `0` errors).
+- **Execution**: `.venv/bin/python -m application.cli {mine-github,build-dataset,confounder-audit,train,learning-curve,evaluate,list-models,predict,analyze-project}` and `./run_app.sh` (or `.\run_app.ps1` on Windows).
+- **Tests Verified**: **`65 passed, 0 failed`** in `92.05s` via `.venv/bin/pytest 1_Source/tests -v`; headless `./run_app.sh --port 8523 --headless` returned `ok` on `/_stcore/health`.
+
+## 6. Known Limitations & Pending Work
+1. **Single-Snippet Localization Signal**: Mean-pooled token embeddings (`CodeBERT` `0.5593` test, `UniXcoder` `0.5521` test) and global AST counts saturate around `~63%` test accuracy (`ROC-AUC 0.667–0.676`) because 1–4 line bug fixes inside complex methods/classes are diluted by shared Clean context (`complexity >= 6` Bugged recall drops to `29–31%`).
+2. **Compilation Context Gap**: Most mined historical snippets (`CommitPack`) lack compilable `.sln`/NuGet dependencies (`CS0246`), limiting semantic Roslyn signals at training time compared to project-aware inference (`predict --project`).
+3. **Recommended Next Steps**: Expand authenticated GitHub mining (`GITHUB_TOKEN`) with linked issue/regression-test `.sln` builds and evaluate token-level / AST-diff contrastive or fine-tuned sequence models (`Longformer`/`UniXcoder` diff/line localization) rather than bag-of-snippet pooling.

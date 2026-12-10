@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import random
+import re
 from typing import Any, Dict, List, Set, Tuple
 
 import pandas as pd
@@ -11,6 +12,7 @@ import pandas as pd
 from application.config import SplitConfig
 from dataset.preprocessors.csharp_parser import normalize_csharp_code, tokenize_for_shingles
 from dataset.validators.deduplicator import compute_shingles, compute_simhash64, jaccard_similarity
+from dataset.validators.provenance import canonicalize_repo_family, load_baseline_benchmark_exclusions
 from utilities.io_utils import sha256_text
 
 
@@ -51,22 +53,25 @@ def _build_component_groups(
             else:
                 first_seen[key] = idx
 
-    # Always group by exact hash, normalized hash, near_dup_cluster_id, pair_id, commit_id, parent_sample_id links
+    # Always group by exact, whitespace, normalized hashes, near_dup_cluster_id, pair_id, commit SHAs, parent_sample_id links
     exact_hashes = df["exact_hash"].tolist() if "exact_hash" in df.columns else df["code"].map(sha256_text).tolist()
+    ws_hashes = (
+        df["whitespace_hash"].tolist()
+        if "whitespace_hash" in df.columns
+        else df["code"].map(lambda c: sha256_text(re.sub(r"\s+", " ", str(c)).strip())).tolist()
+    )
     norm_hashes = (
         df["normalized_hash"].tolist()
         if "normalized_hash" in df.columns
         else df["code"].map(lambda c: sha256_text(normalize_csharp_code(c))).tolist()
     )
     union_by_key(exact_hashes)
+    union_by_key(ws_hashes)
     union_by_key(norm_hashes)
 
-    if "near_dup_cluster_id" in df.columns:
-        union_by_key(df["near_dup_cluster_id"].astype(str).tolist())
-    if "pair_id" in df.columns:
-        union_by_key(df["pair_id"].astype(str).tolist())
-    if "commit_id" in df.columns:
-        union_by_key(df["commit_id"].astype(str).tolist())
+    for col in ("near_dup_cluster_id", "pair_id", "commit_id", "fixed_commit_sha", "parent_commit_sha"):
+        if col in df.columns:
+            union_by_key(df[col].astype(str).tolist())
 
     # Connect parent_sample_id <-> sample_id links explicitly
     sample_id_to_idx = {str(sid): idx for idx, sid in enumerate(df["sample_id"].tolist())}
@@ -83,6 +88,14 @@ def _build_component_groups(
             for r in norm_repos
         ]
         union_by_key(repo_tails)
+        if "repo_family" in df.columns:
+            families = [
+                (str(f).strip().lower() if str(f).strip() else canonicalize_repo_family(r))
+                for f, r in zip(df["repo_family"].tolist(), norm_repos)
+            ]
+        else:
+            families = [canonicalize_repo_family(r) for r in norm_repos]
+        union_by_key(families)
 
     groups: Dict[int, List[int]] = {}
     for i in range(n):
@@ -200,8 +213,9 @@ def verify_no_leakage(
     test_df: pd.DataFrame,
     require_repo_disjoint: bool = True,
     near_dup_threshold: float = 0.90,
+    check_baseline_benchmark: bool = False,
 ) -> Dict[str, Any]:
-    """Verify zero cross-split leakage across exact, normalized, pair, commit, repo, and near-dup checks."""
+    """Verify zero cross-split leakage across exact, whitespace, normalized, pair, commit, repo_family, and near-dup checks."""
     splits = {"train": train_df, "val": val_df, "test": test_df}
     violations: List[str] = []
 
@@ -227,11 +241,18 @@ def verify_no_leakage(
 
     _check_disjoint(lambda d: d["code"].map(sha256_text).tolist(), "Exact code hash")
     _check_disjoint(
+        lambda d: d["code"].map(lambda c: sha256_text(re.sub(r"\s+", " ", str(c)).strip())).tolist(),
+        "Whitespace-normalized code hash",
+    )
+    _check_disjoint(
         lambda d: d["code"].map(lambda c: sha256_text(normalize_csharp_code(c))).tolist(),
         "Normalized code hash",
     )
     _check_disjoint("pair_id", "Bug-fix pair_id")
     _check_disjoint("commit_id", "Commit ID")
+    for sha_col in ("fixed_commit_sha", "parent_commit_sha"):
+        if sha_col in train_df.columns:
+            _check_disjoint(sha_col, sha_col)
     if "near_dup_cluster_id" in train_df.columns:
         _check_disjoint("near_dup_cluster_id", "Near-duplicate cluster ID")
 
@@ -262,6 +283,41 @@ def verify_no_leakage(
             ],
             "Repository tail",
         )
+        _check_disjoint(
+            lambda d: [
+                (
+                    str(f).strip().lower()
+                    if ("repo_family" in d.columns and str(f).strip())
+                    else canonicalize_repo_family(str(r))
+                )
+                for f, r in zip(
+                    d["repo_family"].tolist() if "repo_family" in d.columns else [""] * len(d),
+                    d["repository"].astype(str).tolist(),
+                )
+            ],
+            "Repository family",
+        )
+
+    if check_baseline_benchmark:
+        ex = load_baseline_benchmark_exclusions()
+        if ex["repositories"] or ex["exact_hashes"]:
+            for sp_name, sdf in (("train", train_df), ("val", val_df)):
+                sp_repos = {str(r).strip().lower() for r in sdf["repository"].astype(str).tolist() if str(r).strip()}
+                sp_fams = {
+                    canonicalize_repo_family(str(r)) for r in sp_repos
+                }
+                if "repo_family" in sdf.columns:
+                    sp_fams.update(str(f).strip().lower() for f in sdf["repo_family"].astype(str).tolist() if str(f).strip())
+                sp_eh = set(sdf["code"].astype(str).map(sha256_text).tolist())
+                sp_nh = set(sdf["code"].astype(str).map(lambda c: sha256_text(normalize_csharp_code(c))).tolist())
+                if sp_repos & ex["repositories"]:
+                    violations.append(f"Baseline benchmark repository leaked into {sp_name}: {sorted(sp_repos & ex['repositories'])[:3]}")
+                if sp_fams & ex["repo_families"]:
+                    violations.append(f"Baseline benchmark repo_family leaked into {sp_name}: {sorted(sp_fams & ex['repo_families'])[:3]}")
+                if sp_eh & ex["exact_hashes"]:
+                    violations.append(f"Baseline benchmark exact code leaked into {sp_name}: {len(sp_eh & ex['exact_hashes'])}")
+                if sp_nh & ex["normalized_hashes"]:
+                    violations.append(f"Baseline benchmark normalized code leaked into {sp_name}: {len(sp_nh & ex['normalized_hashes'])}")
 
     # Cross-split near-duplicate LSH scan
     all_rows: List[Tuple[str, Set[str], int]] = []
@@ -305,6 +361,8 @@ def verify_no_leakage(
     return {
         "leakage_checks_passed": True,
         "repository_disjoint": require_repo_disjoint,
+        "repository_family_disjoint": require_repo_disjoint,
+        "baseline_benchmark_isolated": bool(check_baseline_benchmark),
         "cross_split_near_dups": 0,
         "split_sizes": {k: int(len(v)) for k, v in splits.items()},
     }

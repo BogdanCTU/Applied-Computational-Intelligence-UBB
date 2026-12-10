@@ -29,6 +29,16 @@ AUX_COLUMNS: List[str] = [
     "char_length",
     "line_count",
     "is_security_focused",
+    "repository_url",
+    "repo_family",
+    "parent_commit_sha",
+    "fixed_commit_sha",
+    "entity_name",
+    "evidence_source",
+    "evidence_url",
+    "evidence_signals",
+    "extracted_at_utc",
+    "verification_status",
 ]
 
 ALL_COLUMNS: List[str] = REQUIRED_COLUMNS + AUX_COLUMNS
@@ -63,12 +73,36 @@ class DatasetRecord:
     char_length: int = 0
     line_count: int = 0
     is_security_focused: bool = False
+    repository_url: str = ""
+    repo_family: str = ""
+    parent_commit_sha: str = ""
+    fixed_commit_sha: str = ""
+    entity_name: str = ""
+    evidence_source: str = ""
+    evidence_url: str = ""
+    evidence_signals: str = ""
+    extracted_at_utc: str = ""
+    verification_status: str = "verified"
 
     def __post_init__(self) -> None:
         if not self.char_length and isinstance(self.code, str):
             self.char_length = len(self.code)
         if not self.line_count and isinstance(self.code, str):
             self.line_count = len(self.code.splitlines()) if self.code else 0
+        if not self.repo_family and self.repository:
+            from dataset.validators.provenance import canonicalize_repo_family
+
+            self.repo_family = canonicalize_repo_family(self.repository)
+        if not self.repository_url and self.repository:
+            from dataset.validators.provenance import build_repository_url
+
+            self.repository_url = build_repository_url(self.repository, self.source)
+        if not self.fixed_commit_sha and self.commit_id:
+            self.fixed_commit_sha = self.commit_id
+        if not self.extracted_at_utc:
+            from dataset.validators.provenance import now_utc_iso
+
+            self.extracted_at_utc = now_utc_iso()
 
     def to_dict(self) -> Dict[str, Any]:
         """Serialize record to a plain dictionary."""
@@ -132,6 +166,8 @@ def records_to_dataframe(records: Iterable[Dict[str, Any] | DatasetRecord]) -> p
                     row[col] = len(code_val.splitlines()) if isinstance(code_val, str) and code_val else 0
                 elif col == "is_security_focused":
                     row[col] = False
+                elif col == "verification_status":
+                    row[col] = "verified"
                 else:
                     row[col] = ""
         rows.append(row)
@@ -148,8 +184,19 @@ def records_to_dataframe(records: Iterable[Dict[str, Any] | DatasetRecord]) -> p
     df["is_security_focused"] = df["is_security_focused"].astype(bool)
     df["char_length"] = df["char_length"].astype(int)
     df["line_count"] = df["line_count"].astype(int)
-    for str_col in REQUIRED_COLUMNS:
+    for str_col in REQUIRED_COLUMNS + [
+        "pair_id",
+        "repository_url",
+        "repo_family",
+        "parent_commit_sha",
+        "fixed_commit_sha",
+        "entity_name",
+        "evidence_source",
+        "evidence_url",
+        "evidence_signals",
+        "extracted_at_utc",
+        "verification_status",
+    ]:
         if str_col != "label":
             df[str_col] = df[str_col].fillna("").astype(str)
-    df["pair_id"] = df["pair_id"].fillna("").astype(str)
     return df

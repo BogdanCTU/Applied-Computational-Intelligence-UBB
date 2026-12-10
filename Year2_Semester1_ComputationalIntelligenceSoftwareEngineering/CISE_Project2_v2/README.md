@@ -8,33 +8,34 @@ A locally executable Machine Learning system for **Computational Intelligence in
 
 Given a C# method or complete class supplied at runtime, predict whether the snippet contains a demonstrable software bug (`Bugged`) or not (`Clean`).
 
-- **Primary Objective**: Achieve **Classification Accuracy >= `0.80` (`80.00%`)** on an independent, repository-disjoint held-out test dataset, with a secondary safeguard targeting **>= `70%` recall for both `Clean` and `Bugged`**.
+- **Primary Objective**: Achieve **Classification Accuracy >= `0.80` (`80.00%`)** on an independent, repository-family-disjoint held-out test dataset, with a secondary safeguard targeting **>= `70%` recall for both `Clean` and `Bugged`**.
 - **Measured Canonical Result**:
   - **80% Held-Out Target Achieved?**: **No.**
-  - **5-Fold Repository-Grouped CV (`train = 1,310`, `435` repos)**: `ast_rf` reached `0.6855` OOF accuracy (`0.7334` ROC-AUC); `ast_et` reached `0.6832` (`0.7231` ROC-AUC); `hybrid_ensemble` reached `0.6817` (`0.7297` ROC-AUC, `fold_mean = 0.6718 ± 0.0072`).
-  - **Validation Selection (`val = 280`, `70` repos)**: `hybrid_ensemble` (`combined_context` profile) ranked highest with **`72.14%` accuracy** (`0.7214` balanced accuracy, `0.7618` ROC-AUC, `0.7832` PR-AUC, `80.39%` Bugged precision, frozen threshold `0.5300`).
-  - **Held-Out Test Evaluation (`test = 280`, `73` unseen repos, single pass)**: Frozen `hybrid_ensemble` achieved **`65.00%` accuracy** (95% Wilson CI `[0.5924, 0.7035]`, repo-clustered bootstrap 95% CI `[0.5943, 0.6976]`), `65.00%` balanced accuracy, `79.29%` Clean recall, `50.71%` Bugged recall, `0.6427` Macro F1, `0.7114` ROC-AUC, and `0.7535` PR-AUC. *(Among candidate models evaluated on `test`, `ast_et` scored `68.57%` accuracy at frozen threshold `0.5498` with `0.7007` ROC-AUC, reported transparently without retroactive test-based re-selection.)*
+  - **5-Fold Repository-Family-Grouped CV (`train = 9,060`, `1,804` repo families)**: `hybrid_ensemble` reached **`0.6249`** OOF accuracy (`fold_mean = 0.6230 ± 0.0056`, `0.6673` ROC-AUC, `0.6838` PR-AUC); `ast_hgb` reached `0.6199` OOF (`fold_mean = 0.6160 ± 0.0027`, `0.6557` ROC-AUC); `ast_rf` reached `0.6182` OOF (`0.6603` ROC-AUC).
+  - **Validation Selection (`val = 1,944`, `336` repos / `330` repo families)**: `hybrid_ensemble` (`combined_context` profile) ranked highest among 15 evaluated candidates with **`63.89%` accuracy** (`0.6389` balanced accuracy, `0.6700` ROC-AUC, `0.6925` PR-AUC, `76.54%` Clean recall, `51.23%` Bugged recall, frozen threshold `0.540361`).
+  - **Held-Out Test Evaluation (`test = 1,940`, `410` unseen repos / `406` unseen repo families, single pass)**: Frozen `hybrid_ensemble` achieved **`63.09%` accuracy** (95% Wilson CI `[0.6092, 0.6521]`, repo-clustered bootstrap 95% CI `[0.6127, 0.6489]`), `63.09%` balanced accuracy, `76.60%` Clean recall, `49.59%` Bugged recall, `0.6241` Macro F1, `0.6668` ROC-AUC, and `0.6841` PR-AUC (`TP=481, TN=743, FP=227, FN=489`).
+  - **Standalone 280-Sample Baseline Benchmark Comparison (read-only)**: On the preserved `280`-sample held-out benchmark (`2_Dataset/benchmarks/baseline_test_280.parquet`, `73` unseen repos), the expanded `hybrid_ensemble` model reached **`65.36%` accuracy** (`0.7041` ROC-AUC) compared to `65.00%` for the earlier `1,870`-sample `hybrid_ensemble` baseline.
 
 ---
 
-## Simplified Canonical Structure
+## Single Canonical Project Workflow
 
-The previous `v1_original`, `v2_audited`, and `v3_expanded` multi-version CLI/GUI workflow has been simplified for normal operation:
+The project operates on **one canonical dataset**, **one active training workflow**, and **one default model** (`hybrid_ensemble`):
 
-- **One Canonical Quality-Audited Dataset (`2_Dataset/splits/{train,val,test}`)**: `1,870` balanced samples (`935` Clean, `935` Bugged; `1,502` Methods, `368` Classes) across `578` C# repositories, combining strictly net-positive diff-verified real bug/fix pairs (`inferredbugs`, `commitpack`, `crossvul`, `github`) with 50% 5-feature-matched hard clean siblings inside `InferredBugs` (`confounder_audit.json` passed).
-- **One Default Model Workflow**: `baseline_lr`, `baseline_svm` (repo-grouped calibration), `ast_rf`, `ast_et`, `ast_hgb`, `hybrid_lr`, and `hybrid_ensemble` under `combined_context` features, selecting and freezing `4_Build/models/best_model/` (`hybrid_ensemble`) strictly on validation accuracy.
-- **Preserved Historical Research Archive**: Earlier datasets (`v1_original`, `v2_audited`, `v3_expanded`), Phase 1–5 models, experiment JSONs, reports, and predictions remain intact under `2_Dataset/archive/` and `4_Build/archive/`.
+- **Expanded Canonical Dataset (`2_Dataset/splits/{train,val,test}`)**: **`12,944` balanced samples** (`6,472` Clean, `6,472` Bugged; `9,648` Methods, `3,296` Classes) across **`2,578` distinct C# repositories**, combining strictly verified bug-fix pairs (`commitpack=11,998`, `inferredbugs=886`, `crossvul=56`, `github=4`) with structural matched Clean file siblings (`confounder_audit.json` passed; `repository_family_disjoint=True`, `cross_split_near_dups=0`).
+- **Modular GitHub + CommitPack Expansion Pipeline**: Resumable repository discovery and commit mining via `GITHUB_TOKEN`, Roslyn symbol-aligned before/after method and class extraction (`RoslynAnalyzer`), multi-level evidence verification (`verified` vs `manual_review` export vs `rejected`), 4-level deduplication, and repository-family-disjoint splitting.
+- **Standalone Frozen Legacy Test Benchmark**: `2_Dataset/benchmarks/baseline_test_280.{parquet,csv}` is preserved read-only strictly for scientific comparison against pre-expansion performance; those `73` repositories are excluded from training, validation, and testing splits of the expanded dataset.
 
 ---
 
 ## Technologies
 
 - **Python**: `3.13.16` (inside project-local `.venv`)
-- **Deep Learning / Transformers**: `torch==2.15.0`, `transformers==5.27.0`, `accelerate==1.16.0`
+- **Deep Learning / Embeddings**: `torch==2.15.0`, `transformers==5.27.0`, `accelerate==1.16.0` (`microsoft/unixcoder-base-nine` and `microsoft/codebert-base` frozen embedding evaluation on CPU/CUDA/MPS)
 - **Datasets & Data Analysis**: `datasets==5.2.0`, `pandas==3.1.2`, `numpy==2.5.5`, `pyarrow==26.0.1`
 - **Traditional ML & Metrics**: `scikit-learn==1.9.1`, `joblib==1.6.0`
 - **C# Parsing & Semantic Analysis**: `tree-sitter==0.27.0`, `tree-sitter-c-sharp==0.24.0`, `.NET 9` Roslyn analyzer (`Microsoft.CodeAnalysis.CSharp 4.14.0`, automatic fallback when `.NET` is unavailable)
-- **Visualization & UI**: `streamlit==1.68.0`, `matplotlib==3.11.2`, `seaborn==0.13.2`
+- **Visualization & UI**: `streamlit==1.68.0`, `matplotlib==3.11.2`, `seaborn==0.13.2`, `requests==2.34.2`
 - **Testing**: `pytest==9.2.0`
 
 ---
@@ -63,34 +64,45 @@ py -3.13 -m venv .venv
 dotnet build 1_Source\dataset\preprocessors\roslyn_analyzer\RoslynAnalyzer.csproj -c Release --nologo
 ```
 
+### Optional GitHub Mining Authentication
+
+To expand dataset collection from GitHub repositories beyond unauthenticated rate limits (`60` core API calls/hour), export a personal access token (read-only public repo scope; never hardcoded in code):
+
+```bash
+export GITHUB_TOKEN="your_token_here"
+.venv/bin/python -m application.cli mine-github --max-repos 100 --max-commits 50
+```
+
 ---
 
 ## Standard CLI Workflows
 
 *(Replace `.venv/bin/python` with `.venv\Scripts\python.exe` on Windows PowerShell.)*
 
-### 1. Build the Canonical Dataset
+### 1. Mine Additional GitHub Data & Build the Canonical Dataset
 
 ```bash
+.venv/bin/python -m application.cli mine-github --max-repos 50 --max-commits 30
 .venv/bin/python -m application.cli build-dataset --seed 42
+.venv/bin/python -m application.cli confounder-audit
 ```
 
-Builds `2_Dataset/splits/{train,val,test}`, writes `2_Dataset/dataset_metadata.json`, enforces zero repository/tail/duplicate leakage (`repository_disjoint=True`, `cross_split_near_dups=0`), and saves distribution plots under `4_Build/reports/`.
+Builds `2_Dataset/splits/{train,val,test}`, writes `2_Dataset/dataset_metadata.json`, exports uncertain samples to `2_Dataset/manual_review/uncertain_samples.csv`, enforces zero repository-family/near-duplicate/baseline leakage, and generates distribution charts and `4_Build/reports/confounder_audit.json`.
 
-### 2. Train Models (Validation-Only Selection)
+### 2. Train Models & Run Learning Curves (Validation-Only Selection)
 
 ```bash
 .venv/bin/python -m application.cli train --seed 42
+.venv/bin/python -m application.cli learning-curve --seed 42
 ```
 
-Trains `baseline_lr`, `baseline_svm`, `ast_rf`, `ast_et`, `ast_hgb`, `hybrid_lr`, and `hybrid_ensemble` under `combined_context`, selects thresholds maximizing validation accuracy, and copies the validation winner to `4_Build/models/best_model/`.
+Trains traditional AST/Roslyn models (`baseline_lr`, `baseline_svm`, `ast_rf`, `ast_et`, `ast_hgb`, `hybrid_lr`, `hybrid_ensemble`), frozen UniXcoder/CodeBERT embedding models (`emb_unixcoder_{lr,mlp}`, `emb_codebert_{lr,mlp}`), and embedding+AST hybrids (`emb_ast_hybrid_{lr,hgb,mlp}`, `emb_hybrid_ensemble`), selects validation-optimal thresholds, and writes the validation winner to `4_Build/models/best_model/`.
 
-### 3. Evaluate on Held-Out Test Split & Run Analysis
+### 3. Evaluate on Held-Out Test Split & Inspect Results
 
 ```bash
 .venv/bin/python -m application.cli evaluate --device auto
-.venv/bin/python -m application.cli advanced-error-analysis --split test --predictions-dir 4_Build/predictions
-.venv/bin/python -m application.cli cv-experiments --seed 42 --no-save-artifacts
+.venv/bin/python -m application.cli advanced-error-analysis --split val --models hybrid_ensemble ast_rf ast_hgb emb_hybrid_ensemble
 .venv/bin/python -m application.cli list-models
 ```
 
@@ -131,14 +143,14 @@ Trains `baseline_lr`, `baseline_svm`, `ast_rf`, `ast_et`, `ast_hgb`, `hybrid_lr`
 CISE_Project2_v2/
 ├── 1_Source/
 │   ├── application/          # CLI, Streamlit GUI (app.py, views/, components/, ui_state.py), inference.py, config.py
-│   ├── dataset/              # collectors/, preprocessors/ (AST, enhanced AST, .NET 9 Roslyn), validators/, canonical_builder.py
-│   ├── models/               # baseline.py, improved_models.py, codebert_classifier.py, trainer.py, evaluator.py, cv_evaluator.py, error_analyzer.py
+│   ├── dataset/              # collectors/, preprocessors/ (AST, enhanced AST, .NET 9 Roslyn + pair extractor), validators/, canonical_builder.py
+│   ├── models/               # baseline.py, improved_models.py, embedding_extractor.py, embedding_models.py, learning_curve.py, trainer.py, evaluator.py, cv_evaluator.py, error_analyzer.py
 │   ├── utilities/            # logging, I/O, seeds & device selection
-│   └── tests/                # 60 unit, GUI & integration tests + C# .sln/.csproj fixture
-├── 2_Dataset/                # raw/, processed/, splits/ (canonical), archive/{v1_original,v2_audited,v3_expanded}, demo_samples.json, dataset_metadata.json
-├── 3_Temporal/               # logs/, temporary/
-├── 4_Build/                  # models/ (7 canonical models + best_model/ + model_registry.json), experiments/, predictions/, reports/, archive/
-├── 5_Documentation/          # dataset, model, evaluation, GUI & historical research documentation
+│   └── tests/                # 65 unit, expansion, GUI & integration tests + C# .sln/.csproj fixture
+├── 2_Dataset/                # raw/, processed/, splits/ (canonical), manual_review/, benchmarks/ (baseline_test_280), demo_samples.json, dataset_metadata.json
+├── 3_Temporal/               # logs/, commitpack_shards/, github_file_cache/, temporary/ (embedding_cache, roslyn cache)
+├── 4_Build/                  # models/ (15 canonical models + best_model/ + model_registry.json), experiments/, predictions/, reports/
+├── 5_Documentation/          # dataset, model, evaluation, GUI & project-aware Roslyn documentation
 ├── .venv/
 ├── run_app.ps1
 ├── run_app.sh
@@ -151,16 +163,18 @@ CISE_Project2_v2/
 
 ## Limitations
 
-- **Generalization Below 80% Target**: On unseen C# repositories, validation winner `hybrid_ensemble` achieved `65.00%` held-out test accuracy (`79.29%` Clean recall, `50.71%` Bugged recall; `ast_et` reached `68.57%` test accuracy). Paired clean/bugged snippets still share most structural context around 1–8 line edits, and isolated snippet datasets lack full compilable `.sln` NuGet dependencies.
-- **Statistical Output Only**: Predictions and probabilities are statistical estimates, not a static-analysis line locator or proof of code correctness.
-- **Platform Verification**: Full execution (`60/60` pytest tests, CLI, `.NET 9` Roslyn Release build, and headless `./run_app.sh`) was verified on macOS (`Python 3.13.16`). `run_app.ps1` was not executed live on a Windows host in this environment.
+- **Generalization Below 80% Target**: Scaling from `1,870` (`578` repos) to `12,944` verified samples (`2,578` repos) stabilized cross-split estimates and eliminated overfitting variance (`val 0.6389` vs `test 0.6309` vs `5-fold CV 0.6249`), but frozen `hybrid_ensemble` reached `63.09%` held-out test accuracy (`76.60%` Clean recall, `49.59%` Bugged recall). Learning curves (`10% -> 100%`) show steady ROC-AUC gains (`0.6284 -> 0.6785` on `ast_hgb`) alongside a structural accuracy plateau (`~63%`), because single-snippet representations (including mean-pooled frozen CodeBERT/UniXcoder embeddings) dilute 1–4 line bug fixes inside surrounding Clean boilerplate and lack full multi-file NuGet/`.sln` compilation context.
+- **Unauthenticated GitHub Rate Limits**: Without `GITHUB_TOKEN`, GitHub API collection is capped at `60` core requests/hour; bulk expansion primarily relied on verified `bigcode/commitpack` C# shards plus `InferredBugs`, `CrossVul`, and `GitHub`.
+- **Statistical Output Only**: Predictions and probabilities are statistical estimates, not a formal verifier or fault localizer.
+- **Platform Verification**: Full execution (`65/65` pytest tests, CLI, `.NET 9` Roslyn Release build, and headless `./run_app.sh`) was verified on macOS (`Python 3.13.16`). `run_app.ps1` was not executed live on a Windows host in this environment.
 
 ---
 
 ## Further Documentation
 
-- [Version Summary](VERSION_SUMMARY.md)
+- [Project Current State Summary](VERSION_SUMMARY.md)
 - [Dataset Documentation](5_Documentation/dataset_documentation.md)
 - [Model Documentation](5_Documentation/model_documentation.md)
 - [Evaluation Documentation](5_Documentation/evaluation_documentation.md)
 - [GUI Documentation](5_Documentation/gui_documentation.md)
+- [Project-Aware Roslyn Analysis Methodology](5_Documentation/project_aware_analysis_methodology.md)

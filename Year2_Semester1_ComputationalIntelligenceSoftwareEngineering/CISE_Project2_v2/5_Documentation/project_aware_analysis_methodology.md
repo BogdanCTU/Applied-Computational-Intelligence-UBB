@@ -1,9 +1,9 @@
 # Project-Aware C# Roslyn Analysis Methodology
 
-## 1. Motivation (From Phase A Error Analysis)
+## 1. Motivation
 
-Phase A error analysis established two concrete limitations of isolated-snippet Roslyn compilation:
-1. **Compilation blindness (`CS0246` / `CS0103`)**: Standalone snippets omit enclosing class fields, base types, helper methods, and referenced projects, leaving isolated Roslyn nullability/disposable/uninitialized diagnostics at `0` on `85.65%` (`394/460`) of `v3_expanded/val` snippets.
+Initial snippet-only Roslyn inspection revealed two concrete limitations of isolated compilation:
+1. **Compilation blindness (`CS0246` / `CS0103`)**: Standalone snippets omit enclosing class fields, base types, helper methods, and referenced projects, leaving isolated Roslyn nullability/disposable/uninitialized diagnostics at `0` on the majority of standalone snippets.
 2. **Missing inter-procedural ownership & caller/callee context**: Isolated analysis cannot tell whether a called factory (`ResourceFactory.OpenHandle()`) returns an `IDisposable`, whether a helper (`CleanupHelper.DisposeHandle(h)`) takes disposal ownership of an argument, or whether an enclosing class implements `IDisposable.Dispose()` to clean up disposable fields (`_stream?.Dispose()`).
 
 ---
@@ -44,18 +44,7 @@ When evaluating dataset records that come from snippet corpora without `.csproj`
 
 ---
 
-## 3. Dataset Coverage & Measured Timing Benchmarks
-
-| Split | Samples | Enclosing-File Coverage | Target Located | Cold Roslyn Batch Time | Warm Cache Time | Mean Symbol Resolution | `internal_callees > 0` | `callers > 0` |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `v2_audited/train` | `976` | `97.3%` (`950`) | `950/950` (`100.0%`) | `19,201.3 ms` | `45.0 ms` | `58.5%` | `34.1%` | `17.7%` |
-| `v2_audited/val` | `210` | `98.1%` (`206`) | `206/206` (`100.0%`) | `7,205.9 ms` | `19.3 ms` | `58.1%` | `41.3%` | `21.4%` |
-| `v3_expanded/train` | `2,148` | `41.2%` (`886`) | `886/886` (`100.0%`) | `9,923.4 ms` | `61.1 ms` | `57.5%` | `35.4%` | `17.9%` |
-| `v3_expanded/val` | `460` | `35.2%` (`162`) | `162/162` (`100.0%`) | `3,325.0 ms` | `22.6 ms` | `63.0%` | `32.1%` | `23.5%` |
-
----
-
-## 4. Multi-Project `.csproj` / `.sln` Prototype Verification (`DemoApp.sln`)
+## 3. Multi-Project `.csproj` / `.sln` Prototype Verification (`DemoApp.sln`)
 
 Tested against `1_Source/tests/fixtures/sample_csharp_project/DemoApp.sln` (`CoreLib.csproj` + `ServiceApp.csproj`, `2` `.cs` files, `308` framework references, `1` explicitly flagged unresolved package `ThirdParty.MockOrm (2.1.0)`):
 
@@ -70,8 +59,8 @@ Tested against `1_Source/tests/fixtures/sample_csharp_project/DemoApp.sln` (`Cor
 
 ---
 
-## 5. Technical Limitations
+## 4. Technical Limitations
 
 1. **No Automatic NuGet Restore (`PackageReference`)**: `RoslynAnalyzer` resolves local `.NETCore.App` + `AspNetCore.App` + sibling `<ProjectReference>` + existing `<HintPath>` DLLs without running `dotnet restore` or executing MSBuild targets; third-party NuGet types remain unresolved and are explicitly reported via `unresolved_packages`.
-2. **Dataset Project Context Gap**: Public snippet datasets (`InferredBugs`, `CrossVul`, `CVEfixes`, `CommitPack`) store single files/methods rather than compilable solutions, limiting dataset training/evaluation to **enclosing-file context** (`41.2%` of `v3_expanded/train`, `97.3%` of `v2_audited/train`), whereas full cross-file `.csproj`/`.sln` symbol resolution is available at inference/CLI time (`predict --project`, `analyze-project --project`).
+2. **Dataset Project Context Gap**: Public snippet datasets (`InferredBugs`, `CrossVul`, `CVEfixes`, `CommitPack`) store single files/methods rather than compilable `.sln` solutions, limiting dataset training/evaluation to **enclosing-file context**, whereas full cross-file `.csproj`/`.sln` symbol resolution is available at inference/CLI time (`predict --project`, `analyze-project --project`).
 3. **Inter-Procedural Approximation**: Callee disposal and null-return checks inspect immediate callees and direct callers inside loaded compilation trees rather than performing whole-program points-to analysis or recursive multi-hop call graphs.

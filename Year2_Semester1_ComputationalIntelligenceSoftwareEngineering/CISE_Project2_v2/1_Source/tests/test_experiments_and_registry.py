@@ -18,10 +18,10 @@ def test_experiment_manager_immutable_storage(tmp_path: Path):
     mgr = ExperimentManager(experiments_dir=exp_dir)
     rec1 = mgr.record_experiment(
         model_name="ast_hgb",
-        model_version="v2",
+        model_version="canonical",
         model_type="improved_ml",
         architecture="ast_hgb",
-        dataset_version="v2_audited",
+        dataset_version="canonical",
         training_config={"seed": 42},
         seed=42,
         device="cpu",
@@ -32,10 +32,10 @@ def test_experiment_manager_immutable_storage(tmp_path: Path):
     )
     rec2 = mgr.record_experiment(
         model_name="ast_hgb",
-        model_version="v2",
+        model_version="canonical",
         model_type="improved_ml",
         architecture="ast_hgb",
-        dataset_version="v2_audited",
+        dataset_version="canonical",
         training_config={"seed": 43},
         seed=43,
         device="cpu",
@@ -48,9 +48,9 @@ def test_experiment_manager_immutable_storage(tmp_path: Path):
     listed = mgr.list_experiments()
     assert len(listed) == 2
 
-    updated = mgr.update_test_evaluation(rec1["experiment_id"], {"precision_bugged": 0.78}, "v2_audited")
+    updated = mgr.update_test_evaluation(rec1["experiment_id"], {"precision_bugged": 0.78}, "canonical")
     assert updated is not None
-    assert updated["test_evaluation_status"] == "evaluated_on_v2_audited"
+    assert updated["test_evaluation_status"] == "evaluated_on_canonical"
 
 
 def test_model_registry_and_cross_platform_paths(tmp_path: Path):
@@ -64,10 +64,10 @@ def test_model_registry_and_cross_platform_paths(tmp_path: Path):
     reg.register_model(
         model_id="demo_model",
         model_name="ast_hgb",
-        model_version="v2",
+        model_version="canonical",
         model_type="improved_ml",
         architecture="ast_hgb",
-        dataset_version="v2_audited",
+        dataset_version="canonical",
         validation_metrics={"precision_bugged": 0.80},
         selected_threshold=0.55,
         artifact_path=existing_dir,
@@ -76,10 +76,10 @@ def test_model_registry_and_cross_platform_paths(tmp_path: Path):
     reg.register_model(
         model_id="missing_model",
         model_name="codebert",
-        model_version="v1",
+        model_version="canonical",
         model_type="transformer",
         architecture="microsoft/codebert-base",
-        dataset_version="v1_original",
+        dataset_version="canonical",
         validation_metrics={"precision_bugged": 0.72},
         selected_threshold=0.50,
         artifact_path=models_dir / "does_not_exist",
@@ -134,7 +134,7 @@ def test_model_registry_incompatible_artifact_status(tmp_path: Path):
             model_version="v_test",
             model_type="baseline",
             architecture="logistic_regression",
-            dataset_version="v1_original",
+            dataset_version="canonical",
             validation_metrics={"precision_bugged": 0.5},
             selected_threshold=0.5,
             artifact_path=path,

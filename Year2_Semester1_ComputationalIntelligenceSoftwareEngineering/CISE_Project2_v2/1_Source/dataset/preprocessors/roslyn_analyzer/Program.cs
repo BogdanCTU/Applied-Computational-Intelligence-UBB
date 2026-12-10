@@ -20,7 +20,9 @@ internal sealed record InputItem(
     string? enclosing_file = null,
     string? target_file_path = null,
     string? project_path = null,
-    List<ContextFileItem>? context_files = null
+    List<ContextFileItem>? context_files = null,
+    string? before_code = null,
+    string? after_code = null
 );
 
 internal sealed class CachedWorkspace
@@ -1258,6 +1260,236 @@ public static class Program
         return 0;
     }
 
+    private static string GetTypeHierarchyKey(SyntaxNode node)
+    {
+        var parts = new Stack<string>();
+        SyntaxNode? cur = node;
+        while (cur is not null)
+        {
+            if (cur is BaseNamespaceDeclarationSyntax ns)
+            {
+                parts.Push(ns.Name.ToString().Trim());
+            }
+            else if (cur is TypeDeclarationSyntax td)
+            {
+                int arity = td.TypeParameterList?.Parameters.Count ?? 0;
+                parts.Push(arity > 0 ? $"{td.Identifier.ValueText}<{arity}>" : td.Identifier.ValueText);
+            }
+            cur = cur.Parent;
+        }
+        return string.Join(".", parts);
+    }
+
+    private static string? TryBuildEntityKey(SyntaxNode node)
+    {
+        if (node is ClassDeclarationSyntax or StructDeclarationSyntax or RecordDeclarationSyntax)
+        {
+            return "C:" + GetTypeHierarchyKey(node);
+        }
+        if (node is MethodDeclarationSyntax md)
+        {
+            var owner = md.Parent is not null ? GetTypeHierarchyKey(md.Parent) : "";
+            int arity = md.TypeParameterList?.Parameters.Count ?? 0;
+            var pTypes = string.Join(",", md.ParameterList.Parameters.Select(p =>
+                NormalizeWs(p.Type?.ToString() ?? "")));
+            var mName = arity > 0 ? $"{md.Identifier.ValueText}<{arity}>" : md.Identifier.ValueText;
+            var prefix = string.IsNullOrEmpty(owner) ? "" : owner + ".";
+            return $"M:{prefix}{mName}({pTypes})";
+        }
+        if (node is ConstructorDeclarationSyntax cd)
+        {
+            var owner = cd.Parent is not null ? GetTypeHierarchyKey(cd.Parent) : "";
+            var pTypes = string.Join(",", cd.ParameterList.Parameters.Select(p =>
+                NormalizeWs(p.Type?.ToString() ?? "")));
+            var prefix = string.IsNullOrEmpty(owner) ? "" : owner + ".";
+            return $"M:{prefix}.ctor({pTypes})";
+        }
+        return null;
+    }
+
+    private static Dictionary<string, (SyntaxNode Node, string SampleType, int DuplicateCount)> CollectUniqueEntities(SyntaxTree tree)
+    {
+        var root = tree.GetRoot();
+        var map = new Dictionary<string, (SyntaxNode Node, string SampleType, int DuplicateCount)>(StringComparer.Ordinal);
+        foreach (var node in root.DescendantNodes())
+        {
+            string? stype = null;
+            if (node is MethodDeclarationSyntax or ConstructorDeclarationSyntax)
+            {
+                stype = "Method";
+            }
+            else if (node is ClassDeclarationSyntax or StructDeclarationSyntax or RecordDeclarationSyntax)
+            {
+                stype = "Class";
+            }
+            if (stype is null) continue;
+
+            var key = TryBuildEntityKey(node);
+            if (string.IsNullOrWhiteSpace(key)) continue;
+
+            if (map.TryGetValue(key, out var existing))
+            {
+                map[key] = (existing.Node, existing.SampleType, existing.DuplicateCount + 1);
+            }
+            else
+            {
+                map[key] = (node, stype, 1);
+            }
+        }
+        return map;
+    }
+
+    private static bool IsTriviaOrCommentOnlyChange(SyntaxNode beforeNode, SyntaxNode afterNode)
+    {
+        var bTokens = beforeNode.DescendantTokens().ToList();
+        var aTokens = afterNode.DescendantTokens().ToList();
+        if (bTokens.Count != aTokens.Count) return false;
+        for (int i = 0; i < bTokens.Count; i++)
+        {
+            if (bTokens[i].RawKind != aTokens[i].RawKind ||
+                !string.Equals(bTokens[i].Text, aTokens[i].Text, StringComparison.Ordinal))
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static bool IsPureIdentifierRename(SyntaxNode beforeNode, SyntaxNode afterNode)
+    {
+        var bTokens = beforeNode.DescendantTokens().ToList();
+        var aTokens = afterNode.DescendantTokens().ToList();
+        if (bTokens.Count != aTokens.Count) return false;
+
+        var forward = new Dictionary<string, string>(StringComparer.Ordinal);
+        var reverse = new Dictionary<string, string>(StringComparer.Ordinal);
+        for (int i = 0; i < bTokens.Count; i++)
+        {
+            if (bTokens[i].RawKind != aTokens[i].RawKind) return false;
+            if (bTokens[i].IsKind(SyntaxKind.IdentifierToken))
+            {
+                var bt = bTokens[i].ValueText;
+                var at = aTokens[i].ValueText;
+                if (forward.TryGetValue(bt, out var mappedA))
+                {
+                    if (!string.Equals(mappedA, at, StringComparison.Ordinal)) return false;
+                }
+                else
+                {
+                    forward[bt] = at;
+                }
+                if (reverse.TryGetValue(at, out var mappedB))
+                {
+                    if (!string.Equals(mappedB, bt, StringComparison.Ordinal)) return false;
+                }
+                else
+                {
+                    reverse[at] = bt;
+                }
+            }
+            else if (!string.Equals(bTokens[i].Text, aTokens[i].Text, StringComparison.Ordinal))
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static int EstimateTokenDiffCount(SyntaxNode beforeNode, SyntaxNode afterNode)
+    {
+        var bList = beforeNode.DescendantTokens().Select(t => t.Text).ToList();
+        var aList = afterNode.DescendantTokens().Select(t => t.Text).ToList();
+        int prefix = 0;
+        int minLen = Math.Min(bList.Count, aList.Count);
+        while (prefix < minLen && string.Equals(bList[prefix], aList[prefix], StringComparison.Ordinal))
+        {
+            prefix++;
+        }
+        int suffix = 0;
+        while (suffix < (minLen - prefix) &&
+               string.Equals(bList[bList.Count - 1 - suffix], aList[aList.Count - 1 - suffix], StringComparison.Ordinal))
+        {
+            suffix++;
+        }
+        return (bList.Count - prefix - suffix) + (aList.Count - prefix - suffix);
+    }
+
+    private static (List<Dictionary<string, object?>> pairs, List<Dictionary<string, string>> rejected) ExtractAlignedPairs(
+        string beforeFileCode,
+        string afterFileCode,
+        List<MetadataReference> baseRefs
+    )
+    {
+        var pairs = new List<Dictionary<string, object?>>();
+        var rejected = new List<Dictionary<string, string>>();
+        var parseOpts = CSharpParseOptions.Default.WithLanguageVersion(LanguageVersion.Latest);
+        var beforeTree = CSharpSyntaxTree.ParseText(beforeFileCode ?? "", parseOpts);
+        var afterTree = CSharpSyntaxTree.ParseText(afterFileCode ?? "", parseOpts);
+
+        var compOpts = new CSharpCompilationOptions(
+            OutputKind.DynamicallyLinkedLibrary,
+            nullableContextOptions: NullableContextOptions.Enable
+        );
+        var beforeComp = CSharpCompilation.Create("BeforePairAsm", new[] { beforeTree }, baseRefs, compOpts);
+        var afterComp = CSharpCompilation.Create("AfterPairAsm", new[] { afterTree }, baseRefs, compOpts);
+        var beforeModel = beforeComp.GetSemanticModel(beforeTree);
+        var afterModel = afterComp.GetSemanticModel(afterTree);
+
+        var beforeMap = CollectUniqueEntities(beforeTree);
+        var afterMap = CollectUniqueEntities(afterTree);
+
+        foreach (var kv in beforeMap)
+        {
+            var key = kv.Key;
+            var (bNode, stype, bCount) = kv.Value;
+            if (!afterMap.TryGetValue(key, out var aTuple))
+            {
+                continue;
+            }
+            var (aNode, _, aCount) = aTuple;
+            if (bCount != 1 || aCount != 1)
+            {
+                rejected.Add(new Dictionary<string, string> { ["entity_name"] = key, ["reason"] = "ambiguous_duplicate_symbol" });
+                continue;
+            }
+
+            if (IsTriviaOrCommentOnlyChange(bNode, aNode))
+            {
+                continue;
+            }
+            if (IsPureIdentifierRename(bNode, aNode))
+            {
+                rejected.Add(new Dictionary<string, string> { ["entity_name"] = key, ["reason"] = "pure_identifier_rename" });
+                continue;
+            }
+
+            var bFeats = ComputeBaseFeaturesForNode(beforeTree, bNode, beforeModel);
+            var aFeats = ComputeBaseFeaturesForNode(afterTree, aNode, afterModel);
+            double bNull = bFeats.GetValueOrDefault("roslyn_diag_null_total") ?? 0.0;
+            double aNull = aFeats.GetValueOrDefault("roslyn_diag_null_total") ?? 0.0;
+            double bDisp = bFeats.GetValueOrDefault("roslyn_idisposable_unmanaged") ?? 0.0;
+            double aDisp = aFeats.GetValueOrDefault("roslyn_idisposable_unmanaged") ?? 0.0;
+            double bUninit = bFeats.GetValueOrDefault("roslyn_diag_cs0165") ?? 0.0;
+            double aUninit = aFeats.GetValueOrDefault("roslyn_diag_cs0165") ?? 0.0;
+
+            pairs.Add(new Dictionary<string, object?>
+            {
+                ["entity_name"] = key,
+                ["sample_type"] = stype,
+                ["before_code"] = bNode.ToString(),
+                ["after_code"] = aNode.ToString(),
+                ["token_diff_count"] = EstimateTokenDiffCount(bNode, aNode),
+                ["roslyn_null_diag_delta"] = bNull - aNull,
+                ["roslyn_disposable_delta"] = bDisp - aDisp,
+                ["roslyn_unassigned_delta"] = bUninit - aUninit,
+                ["before_syntax_errors"] = bFeats.GetValueOrDefault("roslyn_syntax_errors") ?? 0.0,
+                ["after_syntax_errors"] = aFeats.GetValueOrDefault("roslyn_syntax_errors") ?? 0.0,
+            });
+        }
+
+        return (pairs, rejected);
+    }
+
     public static int Main(string[] args)
     {
         var baseRefs = BuildFrameworkReferences();
@@ -1272,12 +1504,29 @@ public static class Program
         {
             if (string.IsNullOrWhiteSpace(line)) continue;
             string id = "";
-            Dictionary<string, double?> feats;
-            Dictionary<string, object?>? report = null;
             try
             {
                 var item = JsonSerializer.Deserialize<InputItem>(line);
                 id = item?.id ?? "";
+                if (string.Equals(item?.mode, "extract_pairs", StringComparison.OrdinalIgnoreCase))
+                {
+                    var (pairs, rejected) = ExtractAlignedPairs(
+                        item?.before_code ?? "",
+                        item?.after_code ?? "",
+                        baseRefs
+                    );
+                    var pairPayload = new Dictionary<string, object?>
+                    {
+                        ["id"] = id,
+                        ["pairs"] = pairs,
+                        ["rejected"] = rejected,
+                    };
+                    Console.WriteLine(JsonSerializer.Serialize(pairPayload));
+                    continue;
+                }
+
+                Dictionary<string, double?> feats;
+                Dictionary<string, object?>? report = null;
                 if (string.Equals(item?.mode, "context", StringComparison.OrdinalIgnoreCase))
                 {
                     (feats, report) = AnalyzeWithContext(item!, baseRefs, wsCache);
@@ -1286,18 +1535,22 @@ public static class Program
                 {
                     feats = AnalyzeSnippetOnly(item?.code ?? "", baseRefs);
                 }
+                var payload = new Dictionary<string, object?> { ["id"] = id, ["features"] = feats };
+                if (report is not null)
+                {
+                    payload["context_report"] = report;
+                }
+                Console.WriteLine(JsonSerializer.Serialize(payload));
             }
             catch
             {
-                feats = new Dictionary<string, double?>();
+                var errPayload = new Dictionary<string, object?>
+                {
+                    ["id"] = id,
+                    ["features"] = new Dictionary<string, double?>(),
+                };
+                Console.WriteLine(JsonSerializer.Serialize(errPayload));
             }
-
-            var payload = new Dictionary<string, object?> { ["id"] = id, ["features"] = feats };
-            if (report is not null)
-            {
-                payload["context_report"] = report;
-            }
-            Console.WriteLine(JsonSerializer.Serialize(payload));
         }
         return 0;
     }

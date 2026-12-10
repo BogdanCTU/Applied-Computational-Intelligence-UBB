@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import re
 from typing import Any, Dict, List, Set, Tuple
 
 import pandas as pd
@@ -69,12 +70,15 @@ def deduplicate_and_detect_conflicts(
     if df.empty:
         out = df.copy()
         out["exact_hash"] = pd.Series(dtype=str)
+        out["whitespace_hash"] = pd.Series(dtype=str)
         out["normalized_hash"] = pd.Series(dtype=str)
         out["near_dup_cluster_id"] = pd.Series(dtype=str)
         return out, {
             "input_count": 0,
             "exact_label_conflicts_removed": 0,
             "exact_duplicates_removed": 0,
+            "whitespace_label_conflicts_removed": 0,
+            "whitespace_duplicates_removed": 0,
             "normalized_label_conflicts_removed": 0,
             "normalized_duplicates_removed": 0,
             "near_dup_conflicts_removed": 0,
@@ -85,6 +89,7 @@ def deduplicate_and_detect_conflicts(
 
     work = df.copy().reset_index(drop=True)
     work["exact_hash"] = work["code"].map(sha256_text)
+    work["whitespace_hash"] = work["code"].map(lambda c: sha256_text(re.sub(r"\s+", " ", str(c)).strip()))
     work["normalized_code"] = work["code"].map(lambda c: normalize_csharp_code(c, strip_attributes=False))
     work["normalized_hash"] = work["normalized_code"].map(sha256_text)
 
@@ -92,6 +97,8 @@ def deduplicate_and_detect_conflicts(
         "input_count": int(len(work)),
         "exact_label_conflicts_removed": 0,
         "exact_duplicates_removed": 0,
+        "whitespace_label_conflicts_removed": 0,
+        "whitespace_duplicates_removed": 0,
         "normalized_label_conflicts_removed": 0,
         "normalized_duplicates_removed": 0,
         "near_dup_conflicts_removed": 0,
@@ -112,7 +119,19 @@ def deduplicate_and_detect_conflicts(
 
     work = work.loc[sorted(keep_indices)].reset_index(drop=True)
 
-    # 2. Normalized deduplication + conflict removal
+    # 2. Whitespace-normalized deduplication + conflict removal
+    keep_indices_ws: List[int] = []
+    for _, grp in work.groupby("whitespace_hash", sort=False):
+        if grp["label"].nunique() > 1:
+            stats["whitespace_label_conflicts_removed"] += int(len(grp))
+            continue
+        rep_idx = _pick_representative_index(grp)
+        keep_indices_ws.append(rep_idx)
+        stats["whitespace_duplicates_removed"] += int(len(grp) - 1)
+
+    work = work.loc[sorted(keep_indices_ws)].reset_index(drop=True)
+
+    # 3. Identifier/AST-normalized deduplication + conflict removal
     keep_indices_norm: List[int] = []
     for _, grp in work.groupby("normalized_hash", sort=False):
         if grp["label"].nunique() > 1:

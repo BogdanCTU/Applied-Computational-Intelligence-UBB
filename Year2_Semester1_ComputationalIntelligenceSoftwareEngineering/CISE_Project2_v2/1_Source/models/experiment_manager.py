@@ -234,8 +234,8 @@ class ModelRegistry:
             mname = str(cfg.get("model_name", child.name))
             mtype = str(cfg.get("model_type", "unknown"))
             meta = cfg.get("metadata") or {}
-            ds_ver = str(meta.get("dataset_version", "v1_original"))
-            ver_tag = str(meta.get("model_version", "v1"))
+            ds_ver = str(meta.get("dataset_version", "canonical"))
+            ver_tag = str(meta.get("model_version", "canonical"))
             model_id = str(meta.get("model_id", child.name))
 
             if model_id in raw["models"]:
@@ -287,7 +287,7 @@ class ModelRegistry:
             if not isinstance(cfg, dict):
                 return "Incompatible"
             mtype = str(cfg.get("model_type", ""))
-            if mtype in {"baseline", "improved_ml"}:
+            if mtype in {"baseline", "improved_ml", "embedding_ml"}:
                 return "Available" if (resolved / "model.joblib").exists() else "Incompatible"
             if mtype == "transformer":
                 return "Available" if (resolved / "config.json").exists() else "Incompatible"

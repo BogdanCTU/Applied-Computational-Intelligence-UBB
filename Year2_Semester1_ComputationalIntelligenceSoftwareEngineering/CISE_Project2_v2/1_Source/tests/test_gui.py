@@ -40,7 +40,7 @@ def test_gui_all_views_with_fixture_artifacts(sample_csharp_df, tmp_path: Path, 
         model_version="v_test",
         model_type="improved_ml",
         architecture="hybrid_lr",
-        dataset_version="v1_original",
+        dataset_version="canonical",
         validation_metrics={
             "threshold": 0.50,
             "precision_bugged": 0.85,
@@ -72,7 +72,7 @@ def test_gui_all_views_with_fixture_artifacts(sample_csharp_df, tmp_path: Path, 
     ui_state_mod.load_split_dataframe_cached.clear()
 
     monkeypatch.setattr(ui_state_mod, "get_registered_models_cached", lambda: reg.list_models())
-    monkeypatch.setattr(ui_state_mod, "get_available_dataset_versions", lambda: ["v1_original"])
+    monkeypatch.setattr(ui_state_mod, "get_available_dataset_versions", lambda: ["canonical"])
     monkeypatch.setattr(
         ui_state_mod,
         "load_dataset_metadata_cached",
@@ -94,7 +94,7 @@ def test_gui_all_views_with_fixture_artifacts(sample_csharp_df, tmp_path: Path, 
         "load_split_dataframe_cached",
         lambda ver, sp: sample_csharp_df.assign(split=sp) if sp == "all" else sample_csharp_df.iloc[:4].assign(split=sp),
     )
-    monkeypatch.setattr(eval_view_mod, "get_available_dataset_versions", lambda: ["v1_original"])
+    monkeypatch.setattr(eval_view_mod, "get_available_dataset_versions", lambda: ["canonical"])
     monkeypatch.setattr(
         eval_view_mod,
         "load_split_dataframe_cached",
@@ -167,7 +167,7 @@ def test_training_param_validation_and_job_status(tmp_path: Path):
         learning_rate=5.0,
         max_length=10,
         seed=-1,
-        available_datasets=["v1_original"],
+        available_datasets=["canonical"],
     )
     assert len(errs) >= 5
 
@@ -195,7 +195,7 @@ def _build_two_fixture_models(sample_csharp_df, tmp_path: Path):
             model_version="v_test",
             model_type="improved_ml",
             architecture=variant,
-            dataset_version="v2_audited",
+            dataset_version="canonical",
             validation_metrics={
                 "threshold": 0.50,
                 "precision_bugged": 0.85,
@@ -210,7 +210,7 @@ def _build_two_fixture_models(sample_csharp_df, tmp_path: Path):
             },
             selected_threshold=0.50,
             artifact_path=mdir,
-            test_evaluation_status="evaluated_on_v2_audited",
+            test_evaluation_status="evaluated_on_canonical",
             test_metrics={
                 "threshold": 0.50,
                 "precision_bugged": 0.75,
@@ -346,7 +346,7 @@ def test_gui_inference_error_and_incompatible_artifacts(sample_csharp_df, tmp_pa
         model_version="v1",
         model_type="baseline",
         architecture="logistic_regression",
-        dataset_version="v1_original",
+        dataset_version="canonical",
         validation_metrics={"precision_bugged": 0.5},
         selected_threshold=0.5,
         artifact_path=incompat_dir,
@@ -385,7 +385,7 @@ def test_gui_training_conflict_and_dataset_page_clamping(sample_csharp_df, tmp_p
 
     _, reg = _build_two_fixture_models(sample_csharp_df, tmp_path)
     monkeypatch.setattr(ui_state_mod, "get_registered_models_cached", lambda: reg.list_models())
-    monkeypatch.setattr(dataset_mod, "get_available_dataset_versions", lambda: ["v2_audited"])
+    monkeypatch.setattr(dataset_mod, "get_available_dataset_versions", lambda: ["canonical"])
     monkeypatch.setattr(
         dataset_mod,
         "load_dataset_metadata_cached",
@@ -397,7 +397,7 @@ def test_gui_training_conflict_and_dataset_page_clamping(sample_csharp_df, tmp_p
     # Conflict check on TrainingJobManager
     job_file = tmp_path / "active_job.json"
     job_file.write_text(
-        '{"job_id": "j1", "pid": 999999, "status": "running", "model_id": "m1", "dataset_version": "v2_audited", "log_path": "", "exit_code_file": "'
+        '{"job_id": "j1", "pid": 999999, "status": "running", "model_id": "m1", "dataset_version": "canonical", "log_path": "", "exit_code_file": "'
         + str(tmp_path / "missing.exit").replace("\\", "\\\\")
         + '"}',
         encoding="utf-8",
@@ -406,7 +406,7 @@ def test_gui_training_conflict_and_dataset_page_clamping(sample_csharp_df, tmp_p
     mgr = TrainingJobManager(job_file=job_file)
     assert mgr.is_running() is True
     with pytest.raises(RuntimeError, match="already running"):
-        mgr.start_training("baseline_lr", "v2_audited", "t", 1, 8, 1e-4, 64, 42, "cpu")
+        mgr.start_training("baseline_lr", 1, 8, 1e-4, 64, 42, "cpu")
 
     monkeypatch.setattr(train_mod, "TrainingJobManager", lambda: mgr)
 

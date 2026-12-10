@@ -2,74 +2,82 @@
 
 ## 1. Canonical Dataset Overview
 
-All normal training, validation, held-out testing, CLI inspection, and GUI dataset browsing operate on one canonical, strictly **C#-only** dataset built deterministically (`--seed 42`) under `2_Dataset/splits/{train,val,test}` (`2_Dataset/dataset_metadata.json`).
+All dataset inspection, training, validation, held-out evaluation, CLI commands, and Streamlit GUI browsing operate on one canonical, strictly **C#-only** dataset built deterministically (`--seed 42`) under `2_Dataset/splits/{train,val,test}` (`2_Dataset/dataset_metadata.json`).
 
-Historical versioned datasets (`v1_original`, `v2_audited`, `v3_expanded`) from earlier research phases remain preserved read-only in `2_Dataset/archive/`.
+A read-only standalone evaluation artifact containing the original `280`-sample test split (`2_Dataset/benchmarks/baseline_test_280.{parquet,csv}`, `73` repositories) is preserved separately strictly for longitudinal benchmark comparison; all `73` benchmark repositories are excluded from the expanded canonical dataset.
 
 | Property | Canonical Value |
 |---|---|
-| **Total Samples** | `1,870` (`Clean=935`, `Bugged=935`, `50.0%` balance) |
-| **Sample Types** | `Method = 1,502` (`80.3%`), `Class = 368` (`19.7%`) |
-| **Unique Repositories** | `578` (`train=435`, `val=70`, `test=73`) |
-| **Syntax Valid Rate** | `99.52%` (`syntax_valid_rate = 0.9952`) |
-| **Character Length (`min / median / mean / p90 / max`)** | `54 / 865.0 / 1082.55 / 2263.4 / 3471` |
-| **Line Count (`min / median / mean / p90 / max`)** | `2 / 24.0 / 28.62 / 58.0 / 118` |
+| **Total Samples** | `12,944` (`Clean = 6,472`, `Bugged = 6,472`, `50.0%` balance) |
+| **Sample Types** | `Method = 9,648` (`74.54%`), `Class = 3,296` (`25.46%`) |
+| **Unique Repositories** | `2,578` (`train = 1,832`, `val = 336`, `test = 410`) |
+| **Unique Repository Families** | `2,540` (`train = 1,804`, `val = 330`, `test = 406`) |
+| **Syntax Valid Rate** | `99.48%` (`syntax_valid_rate = 0.9948`) |
+| **Character Length (`min / median / mean / p90 / max`)** | `39 / 1010.0 / 1226.38 / 2571.0 / 3500` |
+| **Line Count (`min / median / mean / p90 / max`)** | `2 / 27.0 / 33.23 / 68.0 / 120` |
 
-### Sources Represented (`raw = 10,894` -> `canonical = 1,870`)
+### Sources Represented (`raw = 22,232` -> `canonical = 12,944`)
 
 | Source | Raw Collected | Final Canonical Samples | Role |
 |---|---:|---:|---|
-| **`inferredbugs`** (`microsoft/InferredBugs`) | `8,728` | `1,036` | Static-analysis bug/fix pairs + 50% matched hard clean siblings |
-| **`commitpack`** | `1,700` | `766` | Permissive C# bug-fix commits passing net-positive diff checks |
-| **`crossvul`** (`hitoshura25/crossvul`) | `340` | `64` | Real NVD CVE C# vulnerability fixes (`SECURITY_<CWE>`) |
-| **`cvefixes`** (`hitoshura25/cvefixes`) | `122` | `0` *(no CVEfixes rows survived strict pair diff verification)* | Real NVD CVE C# commits inspected |
-| **`github`** (GitHub Public API) | `4` | `4` | Permissive MIT/Apache-2.0 bug-fix commits |
+| **`commitpack`** (`bigcode/commitpack` + `commitpackft`, `29` shards) | `13,000` | `11,998` | Real C# bug-fix commits with Roslyn-aligned pair extraction + hard clean siblings (`30%`) |
+| **`inferredbugs`** (`microsoft/InferredBugs`) | `8,728` | `886` | Static-analysis bug/fix pairs + matched hard clean siblings (`50%`) |
+| **`crossvul`** (`hitoshura25/crossvul`) | `340` | `56` | Real NVD CVE C# vulnerability fixes (`SECURITY_<CWE>`) |
+| **`github`** (`mine-github` API collector) | `42` | `4` | Permissive C# repository bug-fix commits with commit/issue/test evidence |
+| **`cvefixes`** (`hitoshura25/cvefixes`) | `122` | `0` | Inspected C# CVE records filtered during baseline exclusion / strict pair verification |
 
 ---
 
-## 2. Canonical Quality Pipeline (`1_Source/dataset/canonical_builder.py`)
+## 2. Mining, Roslyn Extraction & Quality Pipeline
 
-Built via `.venv/bin/python -m application.cli build-dataset --seed 42`:
-
-1. **Cleaning & Parsing (`cleaner.py`, `csharp_parser.py`)**: Uses `tree-sitter-c-sharp` to enforce C#-only content, strip BOM/whitespace noise, drop severe syntax errors (`4` dropped) while preserving minor syntax flaws (`86` retained), and apply length bounds (`min_chars=30`, `max_chars=3500`, `min_lines=2`, `max_lines=120`; `2,547` rejected), producing `8,343` cleaned records from `10,894` raw inputs.
-2. **Deduplication & Conflict Removal (`deduplicator.py`)**:
-   - Exact SHA-256 hash: removed `867` label-conflicting and `700` duplicate records.
-   - AST-normalized hash: removed `23` conflicts and `21` duplicates.
-   - SimHash 5-gram AST near-duplicates (Jaccard >= `0.90`): removed `63` conflicts and `21` duplicates across `39` clusters, leaving `6,648` unique records.
-3. **Strict Diff & Net-Positive Evidence Verification (`verify_strict_pair_evidence`)**:
-   - Retained **`935` verified pairs (`1,870` samples)** where edits strictly match demonstrable C# defect fixes.
-   - For `commitpack`, requires a strictly **net-positive increase** in category-specific defensive patterns (`added` matches > `removed` matches) so domain-logic edits that merely preserve existing `null`/`using` lines are rejected (`443` CommitPack pairs rejected across net-positive checks plus `141` oversized rewrites and `1,549` unverified `inferredbugs`/other diffs).
-4. **Hard Clean Sibling Balancing (`mine_matched_inferredbugs_clean_siblings`)**: Within each repository-disjoint split (`sib_frac_inferredbugs = 0.5`), replaces `50%` of `inferredbugs` post-fix Clean twins with independent non-buggy Methods/Classes from `InferredBugs` `file_after.txt`, matched on 5 structural attributes (`char_length`, `line_count`, `cyclomatic_complexity`, `ast_node_count`, `max_ast_depth`, squared distance `<= 1.5`) while preserving clean/bugged class and enclosing-file symmetry (`train: 182 siblings + 183 twins`, `val: 34 + 44`, `test: 37 + 38`).
+1. **GitHub Repository & Commit Mining (`github_repo_discovery.py`, `github_commit_miner.py`, `github_collector.py`)**:
+   - Resumable paginated GitHub discovery filtering for C# repositories (forks excluded, license and default branch tracked, authenticated via optional `GITHUB_TOKEN`/`GH_TOKEN` env var with rate-limit backoff and checkpointing).
+   - File caching under `3_Temporal/github_file_cache/`, failed record tracking (`3_Temporal/github_failed_records.jsonl`), and ambiguous/weak-evidence export to `2_Dataset/manual_review/uncertain_samples.csv`.
+2. **CommitPack Streaming & Roslyn Pair Extraction (`commitpack_collector.py`, `roslyn_pair_extractor.py`, `roslyn_analyzer/Program.cs`)**:
+   - Streams `bigcode/commitpack` C# shards with bounded 1-shard prefetch into `3_Temporal/commitpack_shards/` (deleted after processing each shard).
+   - Aligns before/after Methods and Classes by qualified Roslyn symbol key (`ExtractAlignedPairs`), rejecting duplicate ambiguous symbols (`560`), pure identifier-bijection renames (`1,007`), comment/string/whitespace-only edits (`496`), and oversized rewrites (`1,390`), while capturing span-scoped Roslyn diagnostic deltas (`roslyn_null_diag_delta`, `roslyn_disposable_delta`, `roslyn_unassigned_delta`) and harvesting untouched same-file clean siblings.
+3. **Cleaning & Parsing (`cleaner.py`, `csharp_parser.py`)**:
+   - Enforces C#-only syntax via `tree-sitter-c-sharp` and length limits (`30–3500` chars, `2–120` lines): from `22,232` raw inputs, rejected `2,613` on length and `4` severe syntax failures -> `19,615` cleaned records (`152` minor syntax errors retained).
+4. **Baseline Exclusion & 4-Level Deduplication (`provenance.py`, `deduplicator.py`)**:
+   - Excluded `712` records matching the preserved `baseline_test_280` repositories/code hashes -> `18,903` inputs.
+   - Deduplicated across exact hash (`837` conflicts, `636` dups), whitespace-normalized hash (`9` conflicts, `4` dups), identifier-normalized hash (`16` conflicts, `18` dups), and 5-gram AST SimHash clusters (`77` conflicts, `21` dups across `46` clusters) -> `17,285` records.
+5. **Strict Multi-Level Verification & Hard Clean Siblings (`label_verifier.py`, `canonical_builder.py`)**:
+   - Retained `6,472` strictly verified pairs (`12,944` samples), rejecting `754` incomplete/unpaired, `1,259` non-net-positive/unverified defect edits (`no_resource_disposal_fix`, `no_null_safety_fix`, etc.), `132` oversized rewrites, `31` cosmetic edits, and `19` weak GitHub evidence records.
+   - Within each split, substituted structural 5-feature-matched untouched clean siblings for `50%` of `inferredbugs` pairs (`train=156`, `val=36`, `test=28`) and `30%` of `commitpack` pairs (`train=970`, `val=206`, `test=209`).
 
 ---
 
 ## 3. Confounder & Leakage Audit (`4_Build/reports/confounder_audit.json`)
 
-| Audit Check | Metric on Canonical `val` | Status |
+| Audit Check | Metric on Canonical `val = 1,944` | Status |
 |---|---|---|
-| **Length + Complexity Confounder** (`LR` / `HGB` at `0.5`) | `0.4786` (`ROC=0.5230`) / `0.5179` (`ROC=0.4946`) | **Passed** (`< 0.58`) |
-| **Context Metadata Confounder** (`LR` / `HGB` at `0.5`) | `0.4964` / `0.5000` | **Passed** (`< 0.55`) |
-| **Pure AST-Only Sanity Model** (`HGB`) | `0.6643` acc (`0.7041` ROC-AUC) | Genuine structural signal verified |
+| **ConfLen** (character/line length) | `LR = 0.5021` (`ROC=0.5156`) / `HGB = 0.5103` (`ROC=0.5270`) | **Passed** (`< 0.58`) |
+| **ConfComplexity** (cyclomatic/nesting complexity) | `LR = 0.5309` (`ROC=0.5531`) / `HGB = 0.5386` (`ROC=0.5565`) | **Passed** (`< 0.58`) |
+| **ConfSource** (data source identity) | `LR = 0.5000` / `HGB = 0.5000` | **Passed** (`< 0.58`) |
+| **ConfSampleType** (`Method` vs `Class`) | `LR = 0.5000` / `HGB = 0.5000` | **Passed** (`< 0.55`) |
+| **ConfCtxMeta** (enclosing context metadata) | `LR = 0.5031` (`ROC=0.5062`) / `HGB = 0.4969` (`ROC=0.4941`) | **Passed** (`< 0.55`) |
+| **PureASTSanity** (pure AST features) | `HGB = 0.6199` acc (`0.6637` ROC-AUC) | Genuine structural signal verified |
 
 ---
 
-## 4. Repository-Disjoint Splitting & Leakage Verification (`splitter.py`)
+## 4. Repository-Family-Disjoint Splitting & Bug Categories (`splitter.py`)
 
-Split with Union-Find connected components grouped across repository names (case-normalized and shared repository tails `len >= 4`), `commit_id`, `pair_id`, `parent_sample_id`, exact/normalized hashes, and near-duplicate clusters (`seed=42`, `70% / 15% / 15%`):
+Connected components across `repo_family`, repository names/tails, `commit_id`, `pair_id`, `parent_sample_id`, exact/normalized hashes, and SimHash near-duplicate clusters (`seed=42`):
 
-| Split | Total | Clean (`0`) | Bugged (`1`) | Unique Repositories | Methods | Classes |
-|---|---:|---:|---:|---:|---:|---:|
-| **`train`** | `1,310` | `655` | `655` | `435` | `1,052` | `258` |
-| **`val`** | `280` | `140` | `140` | `70` | `224` | `56` |
-| **`test`** (Held-Out) | `280` | `140` | `140` | `73` | `226` | `54` |
+| Split | Total | Clean (`0`) | Bugged (`1`) | Repositories | Repo Families | Methods | Classes |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| **`train`** | `9,060` | `4,530` | `4,530` | `1,832` | `1,804` | `6,752` | `2,308` |
+| **`val`** | `1,944` | `972` | `972` | `336` | `330` | `1,452` | `492` |
+| **`test`** (Held-Out) | `1,940` | `970` | `970` | `410` | `406` | `1,444` | `496` |
 
-`verify_no_leakage()` confirms `leakage_checks_passed = true`, `repository_disjoint = true`, and `cross_split_near_dups = 0`.
+`verify_no_leakage()` confirms `leakage_checks_passed = true`, `repository_disjoint = true`, `repository_family_disjoint = true`, `baseline_benchmark_isolated = true`, and `cross_split_near_dups = 0`.
 
-Bug categories (`935` Clean `NONE` + `935` Bugged): `NULL_DEREFERENCE` (`405`), `RESOURCE_LEAK` (`391`), `EXCEPTION_HANDLING` (`43`), `UNINITIALIZED_VALUE` (`26`), `CONCURRENCY_DEFECT` (`25`), `BOUNDARY_CHECK` (`11`), and `SECURITY_*` (`34` across `CWE-918`, `CWE-502`, `CWE-79`, `CWE-320`, `CWE-294`, `CWE-74`, `CWE-20`, `CWE-22`, and `GENERAL_BUG_FIX`).
+Bug categories (`6,472` Clean `NONE` + `6,472` Bugged): `NULL_DEREFERENCE` (`3,946`), `BOUNDARY_CHECK` (`859`), `EXCEPTION_HANDLING` (`660`), `RESOURCE_LEAK` (`591`), `CONCURRENCY_DEFECT` (`266`), `SECURITY_FIX` (`95`), `UNINITIALIZED_VALUE` (`27`), and `SECURITY_CWE-*` (`28` across CWE-502, CWE-918, CWE-79, CWE-320, CWE-74, CWE-20, CWE-22, CWE-294).
 
 ---
 
 ## 5. Limitations
 
-- **Synthesized Benchmarks Excluded**: No synthetic/AI-generated bugs (such as Juliet C# naming conventions or DPO benchmarks) are included as verified real bugs.
-- **Unrelated Latent Defects**: Post-fix Clean twins and clean file siblings assume absence of the targeted static-analysis/commit defect rather than formal whole-program correctness proofs.
+- **Synthesized Benchmarks Excluded**: Synthetic benchmarks are never included in canonical splits.
+- **Unrelated Latent Defects**: Post-fix Clean twins and clean file siblings indicate absence of the targeted defect fix rather than formal whole-program correctness proofs.
+- **Unauthenticated GitHub Rate Limit**: Without `GITHUB_TOKEN`, GitHub collection hits the unauthenticated `60`/hr limit early, so high-volume collection relies on `CommitPack` and `InferredBugs`.

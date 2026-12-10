@@ -12,6 +12,7 @@ from dataset.preprocessors.csharp_parser import clean_raw_code, is_likely_csharp
 from dataset.preprocessors.roslyn_context_features import inspect_csharp_project
 from models.baseline import BaselineBugClassifier
 from models.codebert_classifier import TransformerBugClassifier
+from models.embedding_models import EmbeddingBugClassifier
 from models.improved_models import CONTEXT_FEATURE_PROFILES, ImprovedBugClassifier
 from utilities.io_utils import read_json
 
@@ -51,6 +52,8 @@ class BugDetectionInferenceEngine:
                 self.model = BaselineBugClassifier.load(self.model_dir)
             elif self.model_type == "improved_ml":
                 self.model = ImprovedBugClassifier.load(self.model_dir)
+            elif self.model_type == "embedding_ml":
+                self.model = EmbeddingBugClassifier.load(self.model_dir, device=self.device_arg)
             elif self.model_type == "transformer":
                 self.model = TransformerBugClassifier.load(
                     self.model_dir, device=self.device_arg
@@ -102,7 +105,7 @@ class BugDetectionInferenceEngine:
         parse_res = parse_csharp(cleaned)
         truncated = False
 
-        model_uses_context = isinstance(self.model, ImprovedBugClassifier) and (
+        model_uses_context = isinstance(self.model, (ImprovedBugClassifier, EmbeddingBugClassifier)) and (
             self.model.feature_profile in CONTEXT_FEATURE_PROFILES
         )
         project_context_info: Dict[str, Any] = {

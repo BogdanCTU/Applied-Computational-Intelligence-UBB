@@ -57,10 +57,19 @@ def run_repo_grouped_cv(
     use_context: bool = False,
     contexts: Optional[Sequence[Optional[Mapping[str, Any]]]] = None,
 ) -> Tuple[Dict[str, Any], np.ndarray]:
-    """Run strictly repository-disjoint StratifiedGroupKFold CV inside train_df."""
+    """Run strictly repository-family-disjoint StratifiedGroupKFold CV inside train_df."""
     codes = train_df["code"].astype(str).tolist()
     labels = train_df["label"].to_numpy(dtype=int)
-    repos = train_df["repository"].astype(str).tolist()
+    if "repo_family" in train_df.columns:
+        repos = (
+            train_df["repo_family"]
+            .replace("", np.nan)
+            .fillna(train_df["repository"])
+            .astype(str)
+            .tolist()
+        )
+    else:
+        repos = train_df["repository"].astype(str).tolist()
     pair_ids = (
         (train_df["pair_id"].astype(str) + "::" + train_df["sample_type"].astype(str)).tolist()
         if "pair_id" in train_df.columns and "sample_type" in train_df.columns
@@ -261,12 +270,14 @@ def _build_nested_oof_ensemble(
         seen[va_idx] = True
         fold_pr = float(average_precision_score(y[va_idx], p_va)) if len(np.unique(y[va_idx])) >= 2 else 0.0
         fold_roc = float(roc_auc_score(y[va_idx], p_va)) if len(np.unique(y[va_idx])) >= 2 else 0.0
+        fold_acc = float(np.mean((p_va >= 0.5).astype(int) == y[va_idx]))
         fold_records.append(
             {
                 "fold": fold_idx,
                 "train_samples": int(len(tr_idx)),
                 "val_samples": int(len(va_idx)),
                 "val_repos": len(set(repos[i] for i in va_idx)),
+                "accuracy": round(fold_acc, 4),
                 "pr_auc": round(fold_pr, 4),
                 "roc_auc": round(fold_roc, 4),
                 "fit_seconds": 0.01,
@@ -295,17 +306,25 @@ def _build_nested_oof_ensemble(
     )
     oof_pr_auc = float(average_precision_score(y[seen], nested_oof[seen])) if len(np.unique(y[seen])) >= 2 else 0.0
     oof_roc_auc = float(roc_auc_score(y[seen], nested_oof[seen])) if len(np.unique(y[seen])) >= 2 else 0.0
+    oof_acc_05 = float(np.mean((nested_oof[seen] >= 0.5).astype(int) == y[seen]))
     oof_ops = select_operating_points_on_validation(y[seen], nested_oof[seen])
+    oof_acc_sel = select_threshold_on_validation(y[seen], nested_oof[seen])
+    fold_accs = [f["accuracy"] for f in fold_records if "accuracy" in f]
     summary = {
         "n_splits": eff_splits,
         "repo_disjoint_verified": True,
         "oof_samples": int(seen.sum()),
+        "oof_accuracy_at_05": round(oof_acc_05, 4),
+        "oof_accuracy_opt": oof_acc_sel["validation_metrics"]["accuracy"],
+        "oof_balanced_accuracy_opt": oof_acc_sel["validation_metrics"]["balanced_accuracy"],
         "oof_pr_auc": round(oof_pr_auc, 4),
         "oof_equal_weight_pr_auc": round(oof_equal_weight_pr_auc, 4),
         "oof_roc_auc": round(oof_roc_auc, 4),
         "fold_pr_auc_mean": round(float(np.mean([f["pr_auc"] for f in fold_records])), 4),
         "fold_pr_auc_std": round(float(np.std([f["pr_auc"] for f in fold_records])), 4),
         "fold_roc_auc_mean": round(float(np.mean([f["roc_auc"] for f in fold_records])), 4),
+        "fold_accuracy_mean": round(float(np.mean(fold_accs)), 4) if fold_accs else round(oof_acc_05, 4),
+        "fold_accuracy_std": round(float(np.std(fold_accs)), 4) if fold_accs else 0.0,
         "weight_selection_note": (
             "3-scalar grid weights selected on base-model 5-fold OOF (minor second-order fold coupling "
             "in CV estimate; val/test strictly untouched); oof_equal_weight_pr_auc has zero coupling."
@@ -336,7 +355,7 @@ def _build_nested_oof_ensemble(
 
 
 def run_controlled_context_experiments(
-    dataset_version: str = "v3_expanded",
+    dataset_version: str = "canonical",
     profiles: Sequence[str] = (
         "baseline_ast",
         "enhanced_ast",
@@ -354,7 +373,7 @@ def run_controlled_context_experiments(
     n_cv_splits: int = 5,
     seed: int = 42,
     models_dir: Path = MODELS_DIR,
-    reports_dir: Path = REPORTS_DIR / "v4_context_cv",
+    reports_dir: Path = REPORTS_DIR / "context_cv",
     experiments_dir: Path = EXPERIMENTS_DIR,
     registry_path: Path = MODEL_REGISTRY_PATH,
     save_artifacts: bool = True,
@@ -368,7 +387,11 @@ def run_controlled_context_experiments(
 
     tr_codes = train_df["code"].astype(str).tolist()
     tr_labels = train_df["label"].to_numpy(dtype=int)
-    tr_repos = train_df["repository"].astype(str).tolist()
+    tr_repos = (
+        train_df["repo_family"].replace("", np.nan).fillna(train_df["repository"]).astype(str).tolist()
+        if "repo_family" in train_df.columns
+        else train_df["repository"].astype(str).tolist()
+    )
     tr_pairs = (
         (train_df["pair_id"].astype(str) + "::" + train_df["sample_type"].astype(str)).tolist()
         if "pair_id" in train_df.columns and "sample_type" in train_df.columns

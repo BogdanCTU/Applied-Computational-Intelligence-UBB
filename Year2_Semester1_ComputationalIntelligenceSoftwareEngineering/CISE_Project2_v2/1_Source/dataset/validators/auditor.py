@@ -1,4 +1,4 @@
-"""Dataset quality auditing, label-reliability verification, and versioned audited dataset creation."""
+"""Dataset quality auditing and label-reliability verification."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ import seaborn as sns
 
 from application.config import (
     AUDIT_REPORTS_DIR,
-    DATASET_VERSIONS_DIR,
+    DEFAULT_DATASET_VERSION,
     SplitConfig,
     get_dataset_paths,
 )
@@ -189,13 +189,11 @@ def _plot_audit_charts(
 
 
 def run_dataset_audit(
-    dataset_version: str = "v1_original",
+    dataset_version: str = DEFAULT_DATASET_VERSION,
     output_dir: Path = AUDIT_REPORTS_DIR,
-    create_audited_version: bool = True,
-    audited_version_name: str = "v2_audited",
     seed: int = 42,
 ) -> Dict[str, Any]:
-    """Audit dataset quality, export suspicious CSVs & reports, and optionally build v2_audited."""
+    """Audit canonical dataset quality and export suspicious CSVs & reports."""
     paths = get_dataset_paths(dataset_version)
     unified_df = load_dataframe(paths["processed_dir"] / "unified_dataset")
     splits = {
@@ -486,49 +484,6 @@ def run_dataset_audit(
         },
     ]
 
-    audited_version_summary: Optional[Dict[str, Any]] = None
-    if create_audited_version:
-        keep_mask = [k in verified_pair_keys for k in pair_key_series]
-        audited_df = unified_df[keep_mask].copy().reset_index(drop=True)
-        ver_dir = DATASET_VERSIONS_DIR / audited_version_name
-        proc_dir = ver_dir / "processed"
-        sp_dir = ver_dir / "splits"
-        meta_path = ver_dir / "dataset_metadata.json"
-
-        save_dataframe(audited_df, proc_dir / "unified_dataset")
-        tr_df, va_df, te_df, split_meta = split_dataset(
-            audited_df, config=SplitConfig(seed=seed)
-        )
-        save_dataframe(tr_df, sp_dir / "train")
-        save_dataframe(va_df, sp_dir / "val")
-        save_dataframe(te_df, sp_dir / "test")
-
-        audited_stats = compute_dataset_statistics(audited_df)
-        audited_meta = {
-            "dataset_version": audited_version_name,
-            "derived_from": dataset_version,
-            "generated_at_utc": datetime.now(timezone.utc).isoformat(),
-            "selection_rule": (
-                "Retained complete before/after (pair_id, sample_type) pairs passing deterministic "
-                "diff defect-fix verification (or verified CVE/filtered GitHub commits) with <=75% rewrite ratio."
-            ),
-            "dataset_statistics": audited_stats,
-            "split_metadata": split_meta,
-        }
-        write_json(meta_path, audited_meta)
-        audited_version_summary = {
-            "dataset_version": audited_version_name,
-            "total_samples": audited_stats["total_samples"],
-            "clean_samples": audited_stats["clean_samples"],
-            "bugged_samples": audited_stats["bugged_samples"],
-            "sample_type_distribution": audited_stats["sample_type_distribution"],
-            "source_distribution": audited_stats["source_distribution"],
-            "split_sizes": split_meta["split_sizes"],
-            "leakage_checks_passed": split_meta["leakage_checks_passed"],
-            "repository_disjoint": split_meta["repository_disjoint"],
-            "path": str(ver_dir),
-        }
-
     audit_report: Dict[str, Any] = {
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "audited_source_dataset": dataset_version,
@@ -560,7 +515,6 @@ def run_dataset_audit(
             "representative_samples": str(rep_path),
             "charts": charts,
         },
-        "v2_audited_dataset": audited_version_summary,
     }
 
     json_path = output_dir / "dataset_audit.json"
@@ -599,21 +553,6 @@ def run_dataset_audit(
         md_lines.append(
             f"| `{cat}` | {vals['total_pairs']} | {vals['verified_pairs']} | "
             f"{vals['unverified_pairs']} | {vals['verified_rate']:.2%} |"
-        )
-
-    if audited_version_summary:
-        md_lines.extend(
-            [
-                "",
-                "## Versioned Audited Dataset (`v2_audited`)",
-                "",
-                f"- **Total Samples**: `{audited_version_summary['total_samples']}` "
-                f"(Clean=`{audited_version_summary['clean_samples']}`, Bugged=`{audited_version_summary['bugged_samples']}`)",
-                f"- **Sample Types**: `{audited_version_summary['sample_type_distribution']}`",
-                f"- **Splits (`70/15/15`, repository-disjoint)**: `{audited_version_summary['split_sizes']}` "
-                f"(Leakage checks passed: `{audited_version_summary['leakage_checks_passed']}`)",
-                f"- **Location**: `{audited_version_summary['path']}` (`v1_original` remains completely preserved)",
-            ]
         )
 
     md_path = output_dir / "dataset_audit.md"

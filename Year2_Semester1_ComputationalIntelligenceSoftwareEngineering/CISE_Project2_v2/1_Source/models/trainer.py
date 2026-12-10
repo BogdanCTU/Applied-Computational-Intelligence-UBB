@@ -28,6 +28,7 @@ from application.config import (
 from dataset.preprocessors.context_resolver import build_context_list_for_dataframe
 from models.baseline import BaselineBugClassifier
 from models.codebert_classifier import TransformerBugClassifier
+from models.embedding_models import EMBEDDING_MODEL_VARIANTS, EmbeddingBugClassifier
 from models.evaluator import (
     compute_classification_metrics,
     compute_repo_cluster_bootstrap_ci,
@@ -62,6 +63,14 @@ SUPPORTED_TRAIN_MODELS = (
     "hybrid_lr",
     "hybrid_ensemble",
     "pair_contrastive_lr",
+    "emb_unixcoder_lr",
+    "emb_unixcoder_mlp",
+    "emb_codebert_lr",
+    "emb_codebert_mlp",
+    "emb_ast_hybrid_lr",
+    "emb_ast_hybrid_hgb",
+    "emb_ast_hybrid_mlp",
+    "emb_hybrid_ensemble",
 )
 
 
@@ -144,7 +153,11 @@ def train_and_select_models(
     registry = ModelRegistry(registry_path=eff_reg_path, models_dir=models_dir)
     validation_summaries: Dict[str, Dict[str, Any]] = {}
 
-    tr_repos = train_df["repository"].astype(str).tolist() if "repository" in train_df.columns else None
+    tr_repos = (
+        train_df["repo_family"].replace("", np.nan).fillna(train_df["repository"]).astype(str).tolist()
+        if "repo_family" in train_df.columns
+        else (train_df["repository"].astype(str).tolist() if "repository" in train_df.columns else None)
+    )
 
     for raw_key in model_keys:
         key = raw_key.strip().lower()
@@ -207,6 +220,49 @@ def train_and_select_models(
                 "device": "cpu",
                 "train_samples": len(train_codes),
                 "feature_profile": feature_profile,
+                "selected_c": clf.selected_c,
+                "ensemble_weights": clf.ensemble_weights,
+            }
+        elif key in EMBEDDING_MODEL_VARIANTS:
+            logger.info(
+                f"Training embedding/hybrid model '{model_id}' (device={t_cfg.device})..."
+            )
+            use_ctx = ("ast" in key) or (key == "emb_hybrid_ensemble")
+            tr_contexts = build_context_list_for_dataframe(train_df)[0] if use_ctx else None
+            va_contexts = build_context_list_for_dataframe(val_df)[0] if use_ctx else None
+            tr_pairs = (
+                (train_df["pair_id"].astype(str) + "::" + train_df["sample_type"].astype(str)).tolist()
+                if "pair_id" in train_df.columns and "sample_type" in train_df.columns
+                else None
+            )
+            clf = EmbeddingBugClassifier(
+                model_variant=key,
+                seed=b_cfg.seed,
+                max_length=max(256, int(t_cfg.max_length)),
+                device=t_cfg.device,
+            )
+            clf.fit(
+                train_codes,
+                train_labels,
+                train_contexts=tr_contexts,
+                train_repos=tr_repos,
+                train_pair_ids=tr_pairs,
+            )
+            val_probs = clf.predict_proba(val_codes, contexts=va_contexts)
+            model_type = "embedding_ml"
+            architecture = f"{key}:{clf.feature_profile}"
+            device_used = str(t_cfg.device)
+            train_cfg_dict = {
+                "seed": b_cfg.seed,
+                "variant": key,
+                "feature_profile": clf.feature_profile,
+                "selected_c": clf.selected_c,
+                "ensemble_weights": clf.ensemble_weights,
+            }
+            train_info = {
+                "device": device_used,
+                "train_samples": len(train_codes),
+                "feature_profile": clf.feature_profile,
                 "selected_c": clf.selected_c,
                 "ensemble_weights": clf.ensemble_weights,
             }
@@ -285,7 +341,7 @@ def train_and_select_models(
             th = float(th_info["selected_threshold"])
             val_metrics = th_info["validation_metrics"]
 
-        model_ver = version_tag or "v1"
+        model_ver = version_tag or "canonical"
         exp_record = exp_mgr.record_experiment(
             model_name=key,
             model_version=model_ver,
@@ -368,7 +424,7 @@ def train_and_select_models(
         registry.register_model(
             model_id=best_id,
             model_name=best_info["base_model"],
-            model_version=version_tag or "v1",
+            model_version=version_tag or "canonical",
             model_type=read_json(best_src_dir / "inference_config.json").get("model_type", ""),
             architecture=str(
                 read_json(best_src_dir / "inference_config.json").get("pretrained_model_name")
@@ -419,6 +475,8 @@ def _load_model_from_dir(model_dir: Path, device: str = "auto") -> Any:
         return BaselineBugClassifier.load(model_dir)
     if mtype == "improved_ml":
         return ImprovedBugClassifier.load(model_dir)
+    if mtype == "embedding_ml":
+        return EmbeddingBugClassifier.load(model_dir, device=device)
     return TransformerBugClassifier.load(model_dir, device=device)
 
 
@@ -498,7 +556,7 @@ def evaluate_models_on_test(
         if isinstance(model, TransformerBugClassifier):
             probs = model.predict_proba(test_codes, use_sliding_window=use_sliding_window)
         elif (
-            isinstance(model, ImprovedBugClassifier)
+            isinstance(model, (ImprovedBugClassifier, EmbeddingBugClassifier))
             and model.feature_profile in CONTEXT_FEATURE_PROFILES
         ):
             if test_contexts_cached is None:
@@ -518,11 +576,16 @@ def evaluate_models_on_test(
         )
         metrics["inference_duration_seconds"] = round(float(inf_sec), 4)
         if "repository" in test_df.columns:
+            cluster_col = "repo_family" if "repo_family" in test_df.columns else "repository"
+            cluster_vals = (
+                test_df[cluster_col].replace("", np.nan).fillna(test_df["repository"]).astype(str).tolist()
+            )
             metrics["test_repositories"] = int(test_df["repository"].astype(str).str.lower().nunique())
+            metrics["test_repo_families"] = int(len({v.lower() for v in cluster_vals if v}))
             metrics["cluster_bootstrap_ci95"] = compute_repo_cluster_bootstrap_ci(
                 y_test,
                 probs,
-                test_df["repository"].astype(str).tolist(),
+                cluster_vals,
                 threshold=threshold,
                 n_bootstrap=2000,
                 seed=42,

@@ -14,18 +14,17 @@ RAW_DATA_DIR: Path = DATASET_DIR / "raw"
 PROCESSED_DATA_DIR: Path = DATASET_DIR / "processed"
 SPLITS_DATA_DIR: Path = DATASET_DIR / "splits"
 METADATA_PATH: Path = DATASET_DIR / "dataset_metadata.json"
-DATASET_ARCHIVE_DIR: Path = DATASET_DIR / "archive"
-DATASET_VERSIONS_DIR: Path = DATASET_DIR / "versions"
-AUDITED_DATASET_DIR: Path = DATASET_ARCHIVE_DIR / "v2_audited"
-EXPANDED_DATASET_DIR: Path = DATASET_ARCHIVE_DIR / "v3_expanded"
+BENCHMARKS_DIR: Path = DATASET_DIR / "benchmarks"
+BASELINE_BENCHMARK_PATH: Path = BENCHMARKS_DIR / "baseline_test_280"
+MANUAL_REVIEW_DIR: Path = DATASET_DIR / "manual_review"
 DEMO_SAMPLES_PATH: Path = DATASET_DIR / "demo_samples.json"
 
 TEMPORAL_DIR: Path = PROJECT_ROOT / "3_Temporal"
 LOGS_DIR: Path = TEMPORAL_DIR / "logs"
 TEMP_DIR: Path = TEMPORAL_DIR / "temporary"
+EMBEDDING_CACHE_DIR: Path = TEMP_DIR / "embedding_cache"
 
 BUILD_DIR: Path = PROJECT_ROOT / "4_Build"
-BUILD_ARCHIVE_DIR: Path = BUILD_DIR / "archive"
 MODELS_DIR: Path = BUILD_DIR / "models"
 BEST_MODEL_DIR: Path = MODELS_DIR / "best_model"
 MODEL_REGISTRY_PATH: Path = MODELS_DIR / "model_registry.json"
@@ -54,9 +53,11 @@ def ensure_project_directories() -> None:
         RAW_CROSSVUL_DIR,
         PROCESSED_DATA_DIR,
         SPLITS_DATA_DIR,
-        DATASET_VERSIONS_DIR,
+        BENCHMARKS_DIR,
+        MANUAL_REVIEW_DIR,
         LOGS_DIR,
         TEMP_DIR,
+        EMBEDDING_CACHE_DIR,
         MODELS_DIR,
         EXPERIMENTS_DIR,
         REPORTS_DIR,
@@ -74,29 +75,12 @@ DEFAULT_FEATURE_PROFILE: str = "combined_context"
 
 
 def get_dataset_paths(dataset_version: str | None = DEFAULT_DATASET_VERSION) -> Dict[str, Path]:
-    """Resolve processed, splits, and metadata paths for the canonical dataset or an archive."""
-    ver = (dataset_version or DEFAULT_DATASET_VERSION).strip()
-    if ver in {"canonical", "default", "v1", "v1_original", "original", ""}:
-        return {
-            "version": Path("canonical"),
-            "processed_dir": PROCESSED_DATA_DIR,
-            "splits_dir": SPLITS_DATA_DIR,
-            "metadata_path": METADATA_PATH,
-        }
-    archive_dir = DATASET_ARCHIVE_DIR / ver
-    if archive_dir.exists():
-        return {
-            "version": Path(ver),
-            "processed_dir": archive_dir / "processed",
-            "splits_dir": archive_dir / "splits",
-            "metadata_path": archive_dir / "dataset_metadata.json",
-        }
-    ver_dir = DATASET_VERSIONS_DIR / ver
+    """Resolve processed, splits, and metadata paths for the active canonical dataset."""
     return {
-        "version": Path(ver),
-        "processed_dir": ver_dir / "processed",
-        "splits_dir": ver_dir / "splits",
-        "metadata_path": ver_dir / "dataset_metadata.json",
+        "version": Path("canonical"),
+        "processed_dir": PROCESSED_DATA_DIR,
+        "splits_dir": SPLITS_DATA_DIR,
+        "metadata_path": METADATA_PATH,
     }
 
 

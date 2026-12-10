@@ -33,6 +33,8 @@ from application.config import (
 )
 from application.inference import classify_csharp_code
 from dataset.canonical_builder import CANONICAL_SOURCES, build_canonical_dataset
+from dataset.collectors.github_commit_miner import GitHubCommitMiner
+from dataset.collectors.github_repo_discovery import GitHubRepositoryDiscovery
 from dataset.dataset_builder import (
     AVAILABLE_SOURCES,
     run_collection,
@@ -41,11 +43,12 @@ from dataset.dataset_builder import (
 )
 from dataset.preprocessors.roslyn_context_features import inspect_csharp_project
 from dataset.validators.auditor import run_dataset_audit
-from dataset.version_builder import build_expanded_dataset_version
+from dataset.validators.confounder_audit import run_confounder_audit
 from models.cv_evaluator import run_controlled_context_experiments
 from models.error_analyzer import run_advanced_error_analysis, run_error_analysis_all
 from models.experiment_manager import ModelRegistry
 from models.improved_models import SUPPORTED_FEATURE_PROFILES
+from models.learning_curve import run_learning_curve_experiment
 from models.trainer import SUPPORTED_TRAIN_MODELS, evaluate_models_on_test, train_and_select_models
 
 
@@ -81,17 +84,32 @@ def build_parser() -> argparse.ArgumentParser:
     p_prep.add_argument("--raw-dir", type=Path, default=RAW_DATA_DIR)
     p_prep.add_argument("--output-dir", type=Path, default=PROCESSED_DATA_DIR)
 
+    # mine-github
+    p_mine = sub.add_parser("mine-github", help="Discover C# repositories and mine verified GitHub bug-fix pairs.")
+    p_mine.add_argument("--max-repos", type=int, default=25, help="Max C# repositories to inspect.")
+    p_mine.add_argument("--max-commits", type=int, default=40, help="Max commits per repository.")
+    p_mine.add_argument("--limit", type=int, default=None, help="Optional max records cap.")
+    p_mine.add_argument("--force", action="store_true", help="Ignore cached checkpoints.")
+    p_mine.add_argument("--diagnostics", action="store_true", help="Print GitHub API rate-limit diagnostics only.")
+
     # build-dataset (canonical audited dataset + leakage-free splits)
     p_build = sub.add_parser("build-dataset", help="Build the canonical audited dataset and leakage-free splits.")
     p_build.add_argument("--sources", nargs="+", default=list(CANONICAL_SOURCES), help="Sources to include.")
     p_build.add_argument("--min-confidence", choices=["low", "medium", "high"], default="low")
     p_build.add_argument("--seed", type=int, default=42)
     p_build.add_argument("--sib-frac", type=float, default=0.50, help="Fraction of InferredBugs clean twins replaced with matched hard clean siblings.")
+    p_build.add_argument("--sib-frac-commitpack", type=float, default=0.30, help="Fraction of CommitPack clean twins replaced with matched hard clean siblings.")
     p_build.add_argument("--raw-dir", type=Path, default=RAW_DATA_DIR)
     p_build.add_argument("--processed-dir", type=Path, default=PROCESSED_DATA_DIR)
     p_build.add_argument("--splits-dir", type=Path, default=SPLITS_DATA_DIR)
     p_build.add_argument("--metadata-path", type=Path, default=METADATA_PATH)
     p_build.add_argument("--reports-dir", type=Path, default=REPORTS_DIR)
+
+    # confounder-audit
+    p_conf = sub.add_parser("confounder-audit", help="Run dataset confounder and genuine-signal checks.")
+    p_conf.add_argument("--splits-dir", type=Path, default=SPLITS_DATA_DIR)
+    p_conf.add_argument("--output", type=Path, default=REPORTS_DIR / "confounder_audit.json")
+    p_conf.add_argument("--seed", type=int, default=42)
 
     # split
     p_split = sub.add_parser("split", help="Create deterministic leakage-free train/val/test splits.")
@@ -104,10 +122,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_split.add_argument("--output-dir", type=Path, default=SPLITS_DATA_DIR)
 
     # audit-dataset
-    p_audit = sub.add_parser("audit-dataset", help="Audit dataset quality and build v2_audited version.")
-    p_audit.add_argument("--dataset-version", type=str, default="v1_original")
+    p_audit = sub.add_parser("audit-dataset", help="Audit quality and leakage of the canonical dataset.")
     p_audit.add_argument("--output-dir", type=Path, default=AUDIT_REPORTS_DIR)
-    p_audit.add_argument("--no-audited-version", action="store_true")
     p_audit.add_argument("--seed", type=int, default=42)
 
     # error-analysis
@@ -200,7 +216,6 @@ def build_parser() -> argparse.ArgumentParser:
         "cv-experiments",
         help="Run reproducible 5-fold repository-grouped CV and feature-profile ablation.",
     )
-    p_cv.add_argument("--dataset-version", type=str, default=DEFAULT_DATASET_VERSION)
     p_cv.add_argument(
         "--profiles",
         nargs="+",
@@ -225,6 +240,15 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Reproduce CV/validation metrics without overwriting saved model artifacts.",
     )
+
+    # learning-curve
+    p_lc = sub.add_parser("learning-curve", help="Run learning-curve experiments across training fractions.")
+    p_lc.add_argument("--models", nargs="+", default=["ast_et", "emb_ast_hybrid_lr"])
+    p_lc.add_argument("--fractions", nargs="+", type=float, default=[0.10, 0.25, 0.50, 0.75, 1.00])
+    p_lc.add_argument("--splits-dir", type=Path, default=SPLITS_DATA_DIR)
+    p_lc.add_argument("--reports-dir", type=Path, default=REPORTS_DIR)
+    p_lc.add_argument("--seed", type=int, default=42)
+    p_lc.add_argument("--device", choices=["auto", "cpu", "cuda", "mps"], default="auto")
 
     # app
     p_app = sub.add_parser("app", help="Launch the local Streamlit web interface.")
@@ -265,6 +289,20 @@ def main(argv: Optional[List[str]] = None) -> int:
             print(json.dumps(meta["dataset_statistics"], indent=2))
             return 0
 
+        if args.command == "mine-github":
+            if args.diagnostics:
+                diag = GitHubRepositoryDiscovery().get_rate_limit_diagnostics()
+                print(json.dumps(diag, indent=2, default=str))
+                return 0
+            res = GitHubCommitMiner().collect(
+                limit=args.limit,
+                force=args.force,
+                max_repos=args.max_repos,
+                max_commits_per_repo=args.max_commits,
+            )
+            print(json.dumps({k: v for k, v in res.items() if k != "processed_commits"}, indent=2, default=str))
+            return 0
+
         if args.command == "build-dataset":
             meta = build_canonical_dataset(
                 sources=args.sources,
@@ -276,8 +314,18 @@ def main(argv: Optional[List[str]] = None) -> int:
                 reports_dir=args.reports_dir,
                 seed=args.seed,
                 sib_frac=args.sib_frac,
+                sib_frac_commitpack=args.sib_frac_commitpack,
             )
             print(json.dumps(meta, indent=2, default=str))
+            return 0
+
+        if args.command == "confounder-audit":
+            res = run_confounder_audit(
+                splits_dir=args.splits_dir,
+                output_path=args.output,
+                seed=args.seed,
+            )
+            print(json.dumps(res, indent=2, default=str))
             return 0
 
         if args.command == "split":
@@ -299,9 +347,7 @@ def main(argv: Optional[List[str]] = None) -> int:
 
         if args.command == "audit-dataset":
             res = run_dataset_audit(
-                dataset_version=args.dataset_version,
                 output_dir=args.output_dir,
-                create_audited_version=not args.no_audited_version,
                 seed=args.seed,
             )
             print(json.dumps(res, indent=2, default=str))
@@ -424,7 +470,7 @@ def main(argv: Optional[List[str]] = None) -> int:
 
         if args.command == "cv-experiments":
             res = run_controlled_context_experiments(
-                dataset_version=args.dataset_version,
+                dataset_version=DEFAULT_DATASET_VERSION,
                 profiles=args.profiles,
                 model_variants=args.models,
                 n_cv_splits=args.n_splits,
@@ -444,6 +490,18 @@ def main(argv: Optional[List[str]] = None) -> int:
                 },
             }
             print(json.dumps(summary_out, indent=2))
+            return 0
+
+        if args.command == "learning-curve":
+            res = run_learning_curve_experiment(
+                model_keys=args.models,
+                fractions=args.fractions,
+                splits_dir=args.splits_dir,
+                reports_dir=args.reports_dir,
+                seed=args.seed,
+                device=args.device,
+            )
+            print(json.dumps(res, indent=2, default=str))
             return 0
 
         if args.command == "app":
