@@ -79,3 +79,24 @@ def test_tiny_transformer_truncation_fit_save_load(
     assert reloaded.threshold == 0.72
     reloaded_probs = reloaded.predict_proba(val_codes, use_sliding_window=True)
     assert np.allclose(probs, reloaded_probs, atol=1e-5)
+
+
+def test_baseline_svm_repo_grouped_calibration_non_inverted():
+    from sklearn.metrics import roc_auc_score
+
+    codes = []
+    labels = []
+    groups = []
+    for idx in range(6):
+        repo = f"org/repo{idx}"
+        codes.append(f"public void Read{idx}(string p) {{ var fs = new FileStream(p); var x = fs.ReadByte(); }}")
+        labels.append(1)
+        groups.append(repo)
+        codes.append(f"public void Read{idx}(string p) {{ if (p == null) return; using var fs = new FileStream(p); var x = fs.ReadByte(); }}")
+        labels.append(0)
+        groups.append(repo)
+
+    clf = BaselineBugClassifier(model_variant="linear_svm", config=BaselineConfig(seed=42))
+    clf.fit(codes, labels, groups=groups)
+    probs = clf.predict_proba(codes)
+    assert roc_auc_score(labels, probs) > 0.50

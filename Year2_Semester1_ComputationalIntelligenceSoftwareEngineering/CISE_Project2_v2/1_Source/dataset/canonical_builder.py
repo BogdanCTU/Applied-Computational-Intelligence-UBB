@@ -67,6 +67,23 @@ _CONSTRUCT_FILTER_RE = re.compile(
     r"\b(using|Dispose|null|try|catch|lock|Stream|Reader|Writer|Connection|Client|Task|async|if\s*\()\b"
 )
 
+_COMMITPACK_NET_PATTERNS: Dict[str, re.Pattern[str]] = {
+    "NULL_DEREFERENCE": re.compile(
+        r"(!=\s*null|==\s*null|\bis\s+null\b|\bis\s+not\s+null\b|\?\.|\?\?|"
+        r"ArgumentNullException|IsNullOrEmpty|IsNullOrWhiteSpace|HasValue|TryGetValue|ThrowIfNull)"
+    ),
+    "RESOURCE_LEAK": re.compile(
+        r"(\busing\s*\(|\busing\s+var\b|\bawait\s+using\b|\.Dispose\s*\(|\.Close\s*\(|finally\s*\{)"
+    ),
+    "EXCEPTION_HANDLING": re.compile(r"(\btry\s*\{|\bcatch\s*\(|\bcatch\s*\{)"),
+    "BOUNDARY_CHECK": re.compile(
+        r"(\.Length\b|\.Count\b|\.Any\s*\(|>=?\s*0|<\s*\w+\.(?:Length|Count))"
+    ),
+    "CONCURRENCY_DEFECT": re.compile(
+        r"(\block\s*\(|ConfigureAwait|Interlocked\.|SemaphoreSlim|Concurrent|Volatile|Monitor\.)"
+    ),
+}
+
 
 def verify_strict_pair_evidence(
     bug_code: str,
@@ -102,6 +119,14 @@ def verify_strict_pair_evidence(
     al = added.lower()
     rl = removed.lower()
     cat = (bug_category or "").strip().upper()
+
+    if src == "commitpack":
+        pat = _COMMITPACK_NET_PATTERNS.get(cat)
+        if pat is None:
+            return False, f"no_net_positive_{cat.lower()}_fix"
+        if len(pat.findall(added)) <= len(pat.findall(removed)):
+            return False, f"no_net_positive_{cat.lower()}_fix"
+        return True, "ok"
 
     if cat == "NULL_DEREFERENCE":
         ok = any(

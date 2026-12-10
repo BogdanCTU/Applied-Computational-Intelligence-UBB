@@ -1,6 +1,6 @@
 {
   "dataset_version": "canonical",
-  "generated_at_utc": "2026-12-09T14:17:08.341261+00:00",
+  "generated_at_utc": "2026-12-10T08:43:53.112665+00:00",
   "sources_requested": [
     "inferredbugs",
     "commitpack",
@@ -38,95 +38,98 @@
     "output_count": 6648
   },
   "strict_pair_verification_stats": {
-    "verified_pairs_retained": 1125,
-    "retained_samples": 2250,
+    "verified_pairs_retained": 935,
+    "retained_samples": 1870,
     "rejected_pairs_by_reason": {
       "incomplete_or_unpaired": 738,
       "oversized_rewrite": 141,
       "no_resource_disposal_fix": 910,
-      "no_null_safety_fix": 401,
+      "no_null_safety_fix": 374,
       "no_concurrency_fix": 10,
       "string_or_whitespace_only": 44,
       "no_initialization_fix": 20,
-      "no_exception_handling_fix": 214,
-      "no_boundary_fix": 12,
+      "no_net_positive_exception_handling_fix": 272,
+      "no_net_positive_boundary_check_fix": 25,
+      "no_net_positive_null_dereference_fix": 104,
+      "no_net_positive_concurrency_defect_fix": 18,
+      "no_net_positive_resource_leak_fix": 22,
+      "no_net_positive_security_fix_fix": 2,
       "no_security_fix": 25
     }
   },
   "hard_clean_sibling_stats": {
     "sib_frac_inferredbugs": 0.5,
     "train": {
-      "siblings_added": 170,
-      "twins_retained_inferredbugs": 168,
-      "total_clean": 786,
-      "total_bugged": 786
+      "siblings_added": 182,
+      "twins_retained_inferredbugs": 183,
+      "total_clean": 655,
+      "total_bugged": 655
     },
     "val": {
-      "siblings_added": 46,
-      "twins_retained_inferredbugs": 46,
-      "total_clean": 170,
-      "total_bugged": 170
+      "siblings_added": 34,
+      "twins_retained_inferredbugs": 44,
+      "total_clean": 140,
+      "total_bugged": 140
     },
     "test": {
-      "siblings_added": 44,
-      "twins_retained_inferredbugs": 44,
-      "total_clean": 169,
-      "total_bugged": 169
+      "siblings_added": 37,
+      "twins_retained_inferredbugs": 38,
+      "total_clean": 140,
+      "total_bugged": 140
     }
   },
   "dataset_statistics": {
-    "total_samples": 2250,
-    "clean_samples": 1125,
-    "bugged_samples": 1125,
+    "total_samples": 1870,
+    "clean_samples": 935,
+    "bugged_samples": 935,
     "bugged_ratio": 0.5,
-    "unique_repositories": 713,
-    "unique_pairs": 1137,
+    "unique_repositories": 578,
+    "unique_pairs": 938,
     "source_distribution": {
-      "commitpack": 1146,
       "inferredbugs": 1036,
+      "commitpack": 766,
       "crossvul": 64,
       "github": 4
     },
     "sample_type_distribution": {
-      "Method": 1846,
-      "Class": 404
+      "Method": 1502,
+      "Class": 368
     },
     "bug_category_distribution": {
-      "NONE": 1125,
-      "NULL_DEREFERENCE": 482,
-      "RESOURCE_LEAK": 413,
-      "EXCEPTION_HANDLING": 101,
-      "CONCURRENCY_DEFECT": 43,
+      "NONE": 935,
+      "NULL_DEREFERENCE": 405,
+      "RESOURCE_LEAK": 391,
+      "EXCEPTION_HANDLING": 43,
       "UNINITIALIZED_VALUE": 26,
-      "BOUNDARY_CHECK": 24,
+      "CONCURRENCY_DEFECT": 25,
       "SECURITY_CWE-918": 12,
+      "BOUNDARY_CHECK": 11,
       "SECURITY_CWE-502": 10,
       "SECURITY_CWE-79": 4,
-      "GENERAL_BUG_FIX": 2,
-      "SECURITY_FIX": 2,
       "SECURITY_CWE-320": 2,
+      "GENERAL_BUG_FIX": 2,
+      "SECURITY_CWE-294": 1,
       "SECURITY_CWE-74": 1,
-      "SECURITY_CWE-22": 1,
       "SECURITY_CWE-20": 1,
-      "SECURITY_CWE-294": 1
+      "SECURITY_CWE-22": 1
     },
     "label_confidence_distribution": {
-      "high": 2151,
-      "medium": 99
+      "high": 1765,
+      "medium": 105
     },
-    "syntax_valid_rate": 0.9951,
+    "syntax_valid_rate": 0.9952,
     "char_length_stats": {
       "min": 54,
-      "median": 841.0,
-      "mean": 1056.13,
-      "p90": 2256.2000000000003,
-      "max": 3500
+      "median": 865.0,
+      "mean": 1082.55,
+      "p90": 2263.4000000000005,
+      "max": 3471
     },
     "line_count_stats": {
       "min": 2,
-      "median": 23.0,
-      "mean": 28.12,
-      "p90": 57.0,
+      "median": 24.0,
+      "mean": 28.62,
+      "p90": 58.0,
       "max": 118
     }
   },
@@ -141,37 +144,37 @@
     },
     "actual_counts": {
       "train": {
-        "total": 1572,
-        "clean": 786,
-        "bugged": 786,
-        "repositories": 502,
-        "methods": 1286,
-        "classes": 286
+        "total": 1310,
+        "clean": 655,
+        "bugged": 655,
+        "repositories": 435,
+        "methods": 1052,
+        "classes": 258
       },
       "val": {
-        "total": 340,
-        "clean": 170,
-        "bugged": 170,
-        "repositories": 102,
-        "methods": 280,
-        "classes": 60
+        "total": 280,
+        "clean": 140,
+        "bugged": 140,
+        "repositories": 70,
+        "methods": 224,
+        "classes": 56
       },
       "test": {
-        "total": 338,
-        "clean": 169,
-        "bugged": 169,
-        "repositories": 109,
-        "methods": 280,
-        "classes": 58
+        "total": 280,
+        "clean": 140,
+        "bugged": 140,
+        "repositories": 73,
+        "methods": 226,
+        "classes": 54
       }
     },
     "leakage_checks_passed": true,
     "repository_disjoint": true,
     "cross_split_near_dups": 0,
     "split_sizes": {
-      "train": 1572,
-      "val": 340,
-      "test": 338
+      "train": 1310,
+      "val": 280,
+      "test": 280
     }
   },
   "charts": [

@@ -6,6 +6,7 @@ import pandas as pd
 import pytest
 
 from application.config import DatasetConfig, SplitConfig
+from dataset.canonical_builder import verify_strict_pair_evidence
 from dataset.preprocessors.cleaner import clean_and_filter_records
 from dataset.preprocessors.csharp_parser import (
     extract_changed_entities,
@@ -146,3 +147,16 @@ def test_verify_no_leakage_catches_repo_tail_overlap(sample_csharp_df):
 
     with pytest.raises(LeakageError, match="Repository tail overlap"):
         verify_no_leakage(train_df, val_df, test_df, require_repo_disjoint=True)
+
+
+def test_verify_strict_pair_evidence_commitpack_net_positive():
+    before = "if (x == null) { return 0; }\nreturn x.Length;"
+    domain_after = "if (x == null) { return 1; }\nreturn x.Length;"
+    ok_dom, reason_dom = verify_strict_pair_evidence(before, domain_after, "NULL_DEREFERENCE", "commitpack")
+    assert ok_dom is False
+    assert reason_dom == "no_net_positive_null_dereference_fix"
+
+    fixed_after = "if (x == null) { return 0; }\nif (y == null) { return 0; }\nreturn x.Length + y.Length;"
+    ok_fix, reason_fix = verify_strict_pair_evidence(before, fixed_after, "NULL_DEREFERENCE", "commitpack")
+    assert ok_fix is True
+    assert reason_fix == "ok"

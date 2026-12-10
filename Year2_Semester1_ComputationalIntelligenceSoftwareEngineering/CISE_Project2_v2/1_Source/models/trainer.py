@@ -144,6 +144,8 @@ def train_and_select_models(
     registry = ModelRegistry(registry_path=eff_reg_path, models_dir=models_dir)
     validation_summaries: Dict[str, Dict[str, Any]] = {}
 
+    tr_repos = train_df["repository"].astype(str).tolist() if "repository" in train_df.columns else None
+
     for raw_key in model_keys:
         key = raw_key.strip().lower()
         model_id = f"{key}__{dataset_version}__{version_tag}" if version_tag else key
@@ -156,7 +158,7 @@ def train_and_select_models(
             variant = "logistic_regression" if key == "baseline_lr" else "linear_svm"
             logger.info(f"Training baseline '{model_id}' ({variant}) on {dataset_version} (CPU)...")
             clf = BaselineBugClassifier(model_variant=variant, config=b_cfg)
-            clf.fit(train_codes, train_labels)
+            clf.fit(train_codes, train_labels, groups=tr_repos)
             val_probs = clf.predict_proba(val_codes)
             model_type = "baseline"
             architecture = variant
@@ -170,7 +172,6 @@ def train_and_select_models(
             use_ctx = feature_profile in CONTEXT_FEATURE_PROFILES
             tr_contexts = build_context_list_for_dataframe(train_df)[0] if use_ctx else None
             va_contexts = build_context_list_for_dataframe(val_df)[0] if use_ctx else None
-            tr_repos = train_df["repository"].astype(str).tolist() if "repository" in train_df.columns else None
             tr_pairs = (
                 (train_df["pair_id"].astype(str) + "::" + train_df["sample_type"].astype(str)).tolist()
                 if "pair_id" in train_df.columns and "sample_type" in train_df.columns
@@ -188,7 +189,7 @@ def train_and_select_models(
                 val_labels=val_labels,
                 train_contexts=tr_contexts,
                 val_contexts=va_contexts,
-                train_repos=tr_repos if use_ctx else None,
+                train_repos=tr_repos,
                 train_pair_ids=tr_pairs,
             )
             val_probs = clf.predict_proba(val_codes, contexts=va_contexts)

@@ -173,3 +173,35 @@ def test_improved_model_profiles_and_wilson_ci(sample_csharp_df, tmp_path: Path)
     assert 0.45 < lo < 0.65 < hi < 0.80
     metrics = compute_classification_metrics([0, 0, 1, 1], [0.1, 0.2, 0.8, 0.9], threshold=0.5)
     assert "precision_bugged_ci95" in metrics and "recall_bugged_ci95" in metrics
+
+
+def test_expanded_variable_scoped_csharp_ast_features():
+    crypto_leak = (
+        "public byte[] GenSalt()\n"
+        "{\n"
+        "    var rng = new RNGCryptoServiceProvider();\n"
+        "    var buf = new byte[16];\n"
+        "    rng.GetBytes(buf);\n"
+        "    return buf;\n"
+        "}"
+    )
+    f_leak = extract_enhanced_csharp_features(crypto_leak)
+    assert f_leak["ext_disposable_creations"] >= 1.0
+    assert f_leak["ext_unmanaged_disposables"] >= 1.0
+    assert f_leak["ext_unmanaged_without_dispose_flag"] == 1.0
+
+    dispose_and_async = (
+        "public async Task<int> RunAsync(UserService svc)\n"
+        "{\n"
+        "    var item = svc.FirstOrDefault();\n"
+        "    int len = item.Name.Length;\n"
+        "    await svc.SaveAsync();\n"
+        "    return len;\n"
+        "}\n"
+        "public void Dispose() { }"
+    )
+    f_async = extract_enhanced_csharp_features(dispose_and_async)
+    assert f_async["is_dispose_method_flag"] == 1.0
+    assert f_async["await_without_configure_await_count"] >= 1.0
+    assert f_async["unguarded_null_src_vars"] >= 1.0
+    assert f_async["unguarded_ref_param_deref"] >= 1.0

@@ -54,6 +54,38 @@ _XML_UNSAFE_RE = re.compile(r"\b(?:XmlDocument|XmlTextReader|XPathDocument|DtdPr
 _NEW_REGEX_RE = re.compile(r"\bnew\s+Regex\s*\(|Regex\.(?:Match|IsMatch|Replace|Split)\s*\(")
 _REGEX_TIMEOUT_RE = re.compile(r"matchTimeout|TimeSpan\.From")
 
+_EXT_DISPOSABLE_RE = re.compile(
+    r"\bnew\s+(?:[A-Za-z_]\w*\.)*(?:"
+    r"RNGCryptoServiceProvider|RandomNumberGenerator|SHA1|SHA256|SHA384|SHA512|MD5|HMAC\w*|"
+    r"Aes\w*|Rijndael\w*|DESCryptoServiceProvider|TripleDES\w*|RSACryptoServiceProvider|Rfc2898DeriveBytes|"
+    r"X509Certificate2|Graphics|Bitmap|Image|Pen|SolidBrush|Font|Brush|Icon|Region|RegistryKey|"
+    r"ManualResetEvent\w*|AutoResetEvent|EventWaitHandle|CountdownEvent|Barrier|Mutex|ReaderWriterLock\w*|"
+    r"Timer|CancellationTokenSource|Process|TcpClient|UdpClient|Socket|NetworkStream|SslStream|"
+    r"ZipArchive|GZipStream|DeflateStream|BrotliStream|CryptoStream|BufferedStream|"
+    r"StringReader|StringWriter|TextReader|TextWriter|StreamWriter|StreamReader|FileStream|MemoryStream|"
+    r"BinaryReader|BinaryWriter|XmlReader|XmlWriter|XmlTextReader|XmlTextWriter|"
+    r"SqlConnection|SqlCommand|SqlDataReader|SqlTransaction|DbConnection|DbCommand|DbDataReader|DbTransaction|"
+    r"OdbcConnection|OleDbConnection|NpgsqlConnection|MySqlConnection|SqliteConnection|SQLiteConnection|"
+    r"TransactionScope|ServiceController|PerformanceCounter|FileSystemWatcher|SerialPort|"
+    r"HttpClient|WebClient|HttpRequestMessage|HttpResponseMessage|WebResponse|HttpWebResponse|SemaphoreSlim|JsonDocument"
+    r")\b"
+)
+_EXT_USING_LINE_RE = re.compile(r"\b(?:await\s+)?using\s*(?:\(|var\b|[A-Za-z_])")
+_DISPOSE_METHOD_SIG_RE = re.compile(r"\bvoid\s+Dispose\s*\(")
+_NULL_SRC_VAR_RE = re.compile(
+    r"\b(?:var|[A-Za-z_]\w*(?:<[^>]+>)?\??)\s+([A-Za-z_]\w*)\s*=\s*[^;]*(?:"
+    r"\bas\s+[A-Za-z_]|FirstOrDefault|SingleOrDefault|LastOrDefault|Find\w*\(|"
+    r"TryGetValue|GetAttribute|GetProperty|GetValue|GetElement|Parent|Root|Owner)[^;]*;"
+)
+_AWAIT_STMT_RE = re.compile(r"\bawait\s+[^;]+;")
+_SIG_PARAM_RE = re.compile(r"\(([^)]{1,300})\)")
+_SKIP_VAL_TYPES = frozenset(
+    {
+        "int", "long", "bool", "double", "float", "decimal", "byte", "char", "short",
+        "uint", "ulong", "sbyte", "ushort", "Guid", "DateTime", "TimeSpan", "CancellationToken",
+    }
+)
+
 _CONTROL_NESTING_NODES = {
     "if_statement",
     "for_statement",
@@ -429,6 +461,69 @@ def _extract_enhanced_csharp_features_cached(code: str) -> Dict[str, float]:
         base["null_checks"] + base["conditional_access_count"] + base["coalesce_count"]
     ) / (1.0 + base["branch_count"])
 
+    # Additional C# variable-scoped nullability, resource disposal, and async checks
+    ext_lines = cleaned.splitlines()
+    ext_disp_creations = float(len(_EXT_DISPOSABLE_RE.findall(cleaned)))
+    ext_using_disp = float(
+        sum(1 for ln in ext_lines if _EXT_DISPOSABLE_RE.search(ln) and _EXT_USING_LINE_RE.search(ln))
+    )
+    ext_unmanaged_disp = max(0.0, ext_disp_creations - ext_using_disp)
+    ext_unmanaged_ratio = ext_unmanaged_disp / max(1.0, ext_disp_creations)
+    ext_has_dispose_call = ".Dispose(" in cleaned or ".Close(" in cleaned
+    ext_unmanaged_no_dispose = 1.0 if (ext_unmanaged_disp > 0.0 and not ext_has_dispose_call) else 0.0
+    is_dispose_method_flag = 1.0 if _DISPOSE_METHOD_SIG_RE.search(cleaned) else 0.0
+
+    unguarded_null_src_vars = 0.0
+    guarded_null_src_vars = 0.0
+    for m_ns in _NULL_SRC_VAR_RE.finditer(cleaned):
+        vname = m_ns.group(1)
+        rest = cleaned[m_ns.end():]
+        deref = bool(re.search(rf"\b{re.escape(vname)}\s*\.", rest))
+        guarded = bool(
+            re.search(
+                rf"\b{re.escape(vname)}\s*(?:==|!=)\s*null|\b{re.escape(vname)}\s+is\s+(?:not\s+)?null|"
+                rf"\b{re.escape(vname)}\s*\?\.|\b{re.escape(vname)}\s*\?\?|"
+                rf"IsNullOr(?:Empty|WhiteSpace)\s*\(\s*{re.escape(vname)}\b",
+                rest,
+            )
+        )
+        if deref and not guarded:
+            unguarded_null_src_vars += 1.0
+        elif guarded:
+            guarded_null_src_vars += 1.0
+    unguarded_null_src_ratio = unguarded_null_src_vars / max(1.0, unguarded_null_src_vars + guarded_null_src_vars)
+
+    await_stmts = _AWAIT_STMT_RE.findall(cleaned)
+    await_without_configure_await = float(sum(1 for a in await_stmts if "ConfigureAwait" not in a))
+
+    unguarded_ref_param_deref = 0.0
+    guarded_ref_param_deref = 0.0
+    m_sig = _SIG_PARAM_RE.search(cleaned)
+    if m_sig:
+        body_after_sig = cleaned[m_sig.end():]
+        for part in m_sig.group(1).split(","):
+            toks = part.strip().split()
+            if len(toks) >= 2:
+                ptype = toks[-2]
+                pname = re.sub(r"[^A-Za-z0-9_]", "", toks[-1])
+                if pname and ptype not in _SKIP_VAL_TYPES:
+                    deref = bool(re.search(rf"\b{re.escape(pname)}\s*\.", body_after_sig))
+                    guarded = bool(
+                        re.search(
+                            rf"\b{re.escape(pname)}\s*(?:==|!=)\s*null|\b{re.escape(pname)}\s+is\s+(?:not\s+)?null|"
+                            rf"\b{re.escape(pname)}\s*\?\.|\b{re.escape(pname)}\s*\?\?|ArgumentNullException|"
+                            rf"ThrowIfNull\s*\(\s*{re.escape(pname)}|IsNullOr(?:Empty|WhiteSpace)\s*\(\s*{re.escape(pname)}",
+                            body_after_sig,
+                        )
+                    )
+                    if deref and not guarded:
+                        unguarded_ref_param_deref += 1.0
+                    elif guarded:
+                        guarded_ref_param_deref += 1.0
+    unguarded_ref_param_ratio = unguarded_ref_param_deref / max(
+        1.0, unguarded_ref_param_deref + guarded_ref_param_deref
+    )
+
     enhanced: Dict[str, float] = {
         **base,
         "factory_disposable_creations": float(factory_disposable_creations),
@@ -478,6 +573,19 @@ def _extract_enhanced_csharp_features_cached(code: str) -> Dict[str, float]:
         "process_start_signals": process_start_signals,
         "xml_unsafe_signals": xml_unsafe_signals,
         "risky_api_without_guard_ratio": float(round(risky_api_without_guard_ratio, 6)),
+        "ext_disposable_creations": ext_disp_creations,
+        "ext_using_disposables": ext_using_disp,
+        "ext_unmanaged_disposables": ext_unmanaged_disp,
+        "ext_unmanaged_disposable_ratio": float(round(ext_unmanaged_ratio, 6)),
+        "ext_unmanaged_without_dispose_flag": ext_unmanaged_no_dispose,
+        "is_dispose_method_flag": is_dispose_method_flag,
+        "unguarded_null_src_vars": unguarded_null_src_vars,
+        "guarded_null_src_vars": guarded_null_src_vars,
+        "unguarded_null_src_ratio": float(round(unguarded_null_src_ratio, 6)),
+        "await_without_configure_await_count": await_without_configure_await,
+        "unguarded_ref_param_deref": unguarded_ref_param_deref,
+        "guarded_ref_param_deref": guarded_ref_param_deref,
+        "unguarded_ref_param_ratio": float(round(unguarded_ref_param_ratio, 6)),
     }
     return enhanced
 
@@ -530,6 +638,19 @@ NEW_ENHANCED_FEATURE_NAMES: List[str] = [
     "process_start_signals",
     "xml_unsafe_signals",
     "risky_api_without_guard_ratio",
+    "ext_disposable_creations",
+    "ext_using_disposables",
+    "ext_unmanaged_disposables",
+    "ext_unmanaged_disposable_ratio",
+    "ext_unmanaged_without_dispose_flag",
+    "is_dispose_method_flag",
+    "unguarded_null_src_vars",
+    "guarded_null_src_vars",
+    "unguarded_null_src_ratio",
+    "await_without_configure_await_count",
+    "unguarded_ref_param_deref",
+    "guarded_ref_param_deref",
+    "unguarded_ref_param_ratio",
 ]
 
 ENHANCED_AST_FEATURE_NAMES: List[str] = AST_FEATURE_NAMES + NEW_ENHANCED_FEATURE_NAMES

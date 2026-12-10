@@ -19,15 +19,23 @@ from dataset.preprocessors.csharp_parser import (
 
 _DISPOSABLE_TYPE_RE = re.compile(
     r"(Stream|Reader|Writer|Connection|Command|Client|Table|DataSet|Adapter|"
-    r"Bitmap|Graphics|Pen|Brush|Font|Socket|Timer|Mutex|Semaphore|SemaphoreSlim|"
-    r"ManualResetEventSlim|AutoResetEvent|WaitHandle|Process|HashAlgorithm|"
-    r"SymmetricAlgorithm|Crypto|ZipArchive|Archive|Package|DbContext|Transaction|"
+    r"Bitmap|Graphics|Pen|Brush|Font|Icon|Region|Socket|Timer|Mutex|"
+    r"Semaphore|SemaphoreSlim|ManualResetEvent|ManualResetEventSlim|AutoResetEvent|"
+    r"EventWaitHandle|WaitHandle|CountdownEvent|Barrier|ReaderWriterLock|ReaderWriterLockSlim|"
+    r"Process|HashAlgorithm|SymmetricAlgorithm|Crypto|CryptoServiceProvider|ServiceProvider|"
+    r"RNGCryptoServiceProvider|RandomNumberGenerator|SHA1|SHA256|SHA384|SHA512|MD5|HMAC\w*|"
+    r"Aes|AesManaged|RijndaelManaged|TripleDES\w*|Rfc2898DeriveBytes|"
+    r"ZipArchive|Archive|Package|DbContext|Transaction|TransactionScope|"
     r"Session|Channel|Enumerator|Response|Request|Handler|MemoryStream|"
-    r"FileStream|StringReader|StringWriter|SqlCommand|SqlConnection|SqlDataReader|"
-    r"DbConnection|DbCommand|DbDataReader|GZipStream|DeflateStream|CryptoStream|"
-    r"BinaryReader|BinaryWriter|NetworkStream|TcpClient|UdpClient|WebClient|"
-    r"HttpClient|HttpResponseMessage|HttpMessageHandler|CancellationTokenSource|"
-    r"JsonDocument|RegistryKey|X509Certificate2|MemoryCache|Aes|SHA256|Image|Disposable)$"
+    r"FileStream|StringReader|StringWriter|TextReader|TextWriter|SqlCommand|SqlConnection|SqlDataReader|"
+    r"DbConnection|DbCommand|DbDataReader|DbTransaction|OdbcConnection|OleDbConnection|"
+    r"NpgsqlConnection|MySqlConnection|SqliteConnection|SQLiteConnection|"
+    r"GZipStream|DeflateStream|BrotliStream|BufferedStream|CryptoStream|"
+    r"BinaryReader|BinaryWriter|NetworkStream|SslStream|TcpClient|UdpClient|WebClient|"
+    r"HttpClient|HttpResponseMessage|HttpRequestMessage|HttpMessageHandler|CancellationTokenSource|"
+    r"JsonDocument|RegistryKey|X509Certificate2|MemoryCache|Image|Disposable|"
+    r"FileSystemWatcher|ServiceController|PerformanceCounter|SerialPort|"
+    r"NamedPipeClientStream|NamedPipeServerStream|MemoryMappedFile|MemoryMappedViewAccessor|SafeHandle)$"
 )
 
 _NULLABLE_METHOD_RE = re.compile(

@@ -11,19 +11,19 @@ Given a C# method or complete class supplied at runtime, predict whether the sni
 - **Primary Objective**: Achieve **Classification Accuracy >= `0.80` (`80.00%`)** on an independent, repository-disjoint held-out test dataset, with a secondary safeguard targeting **>= `70%` recall for both `Clean` and `Bugged`**.
 - **Measured Canonical Result**:
   - **80% Held-Out Target Achieved?**: **No.**
-  - **5-Fold Repository-Grouped CV (`train = 1,572`, `502` repos)**: `hybrid_ensemble` achieved `0.6584` OOF accuracy (`0.6951` ROC-AUC); `ast_et` achieved `0.6527` OOF accuracy (`0.6854` ROC-AUC).
-  - **Validation Selection (`val = 340`, `102` repos)**: `ast_et` (`combined_context` profile) ranked highest with **`69.41%` accuracy** (`0.6941` balanced accuracy, `0.7386` ROC-AUC, `0.7524` PR-AUC, frozen threshold `0.5196`).
-  - **Held-Out Test Evaluation (`test = 338`, `109` unseen repos, single pass)**: Frozen `ast_et` achieved **`64.79%` accuracy** (95% Wilson CI `[0.5956, 0.6969]`, repo-clustered bootstrap 95% CI `[0.5928, 0.7007]`), `64.79%` balanced accuracy, `82.25%` Clean recall, `47.34%` Bugged recall, `0.6369` Macro F1, `0.6735` ROC-AUC, and `0.7143` PR-AUC. (Among evaluated candidate models, `hybrid_lr` reached `65.98%` held-out accuracy at frozen threshold `0.5100`, not retroactively promoted because selection uses validation only.)
+  - **5-Fold Repository-Grouped CV (`train = 1,310`, `435` repos)**: `ast_rf` reached `0.6855` OOF accuracy (`0.7334` ROC-AUC); `ast_et` reached `0.6832` (`0.7231` ROC-AUC); `hybrid_ensemble` reached `0.6817` (`0.7297` ROC-AUC, `fold_mean = 0.6718 ± 0.0072`).
+  - **Validation Selection (`val = 280`, `70` repos)**: `hybrid_ensemble` (`combined_context` profile) ranked highest with **`72.14%` accuracy** (`0.7214` balanced accuracy, `0.7618` ROC-AUC, `0.7832` PR-AUC, `80.39%` Bugged precision, frozen threshold `0.5300`).
+  - **Held-Out Test Evaluation (`test = 280`, `73` unseen repos, single pass)**: Frozen `hybrid_ensemble` achieved **`65.00%` accuracy** (95% Wilson CI `[0.5924, 0.7035]`, repo-clustered bootstrap 95% CI `[0.5943, 0.6976]`), `65.00%` balanced accuracy, `79.29%` Clean recall, `50.71%` Bugged recall, `0.6427` Macro F1, `0.7114` ROC-AUC, and `0.7535` PR-AUC. *(Among candidate models evaluated on `test`, `ast_et` scored `68.57%` accuracy at frozen threshold `0.5498` with `0.7007` ROC-AUC, reported transparently without retroactive test-based re-selection.)*
 
 ---
 
 ## Simplified Canonical Structure
 
-The previous `v1_original`, `v2_audited`, and `v3_expanded` multi-version CLI/GUI workflow has been simplified for everyday use:
+The previous `v1_original`, `v2_audited`, and `v3_expanded` multi-version CLI/GUI workflow has been simplified for normal operation:
 
-- **One Canonical Quality-Audited Dataset (`2_Dataset/splits/{train,val,test}`)**: `2,250` balanced samples (`1,125` Clean, `1,125` Bugged; `1,846` Methods, `404` Classes) across `713` C# repositories, combining strictly diff-verified real bug/fix pairs (`commitpack`, `inferredbugs`, `crossvul`, `github`) with 50% feature-matched hard clean siblings inside `InferredBugs` (`confounder_audit.json` passed).
-- **One Default Model Workflow**: `hybrid_ensemble` / `ast_rf` / `ast_et` / `ast_hgb` / `hybrid_lr` trained with `combined_context` features (`baseline_lr` and `baseline_svm` included for baseline comparison), selecting and freezing `4_Build/models/best_model/` (`ast_et`) solely on validation accuracy.
-- **Preserved Historical Research Archive**: Earlier datasets (`v1_original`, `v2_audited`, `v3_expanded`), Phase 1–5 models, experiment JSONs, reports, and predictions are preserved intact under `2_Dataset/archive/` and `4_Build/archive/`.
+- **One Canonical Quality-Audited Dataset (`2_Dataset/splits/{train,val,test}`)**: `1,870` balanced samples (`935` Clean, `935` Bugged; `1,502` Methods, `368` Classes) across `578` C# repositories, combining strictly net-positive diff-verified real bug/fix pairs (`inferredbugs`, `commitpack`, `crossvul`, `github`) with 50% 5-feature-matched hard clean siblings inside `InferredBugs` (`confounder_audit.json` passed).
+- **One Default Model Workflow**: `baseline_lr`, `baseline_svm` (repo-grouped calibration), `ast_rf`, `ast_et`, `ast_hgb`, `hybrid_lr`, and `hybrid_ensemble` under `combined_context` features, selecting and freezing `4_Build/models/best_model/` (`hybrid_ensemble`) strictly on validation accuracy.
+- **Preserved Historical Research Archive**: Earlier datasets (`v1_original`, `v2_audited`, `v3_expanded`), Phase 1–5 models, experiment JSONs, reports, and predictions remain intact under `2_Dataset/archive/` and `4_Build/archive/`.
 
 ---
 
@@ -75,9 +75,7 @@ dotnet build 1_Source\dataset\preprocessors\roslyn_analyzer\RoslynAnalyzer.cspro
 .venv/bin/python -m application.cli build-dataset --seed 42
 ```
 
-This builds `2_Dataset/splits/{train,val,test}`, writes `2_Dataset/dataset_metadata.json`, runs strict zero-leakage and repo-tail verification (`repository_disjoint=True`, `cross_split_near_dups=0`), and saves distribution charts under `4_Build/reports/`.
-
-*(Raw source collection remains available via `.venv/bin/python -m application.cli collect`.)*
+Builds `2_Dataset/splits/{train,val,test}`, writes `2_Dataset/dataset_metadata.json`, enforces zero repository/tail/duplicate leakage (`repository_disjoint=True`, `cross_split_near_dups=0`), and saves distribution plots under `4_Build/reports/`.
 
 ### 2. Train Models (Validation-Only Selection)
 
@@ -136,7 +134,7 @@ CISE_Project2_v2/
 │   ├── dataset/              # collectors/, preprocessors/ (AST, enhanced AST, .NET 9 Roslyn), validators/, canonical_builder.py
 │   ├── models/               # baseline.py, improved_models.py, codebert_classifier.py, trainer.py, evaluator.py, cv_evaluator.py, error_analyzer.py
 │   ├── utilities/            # logging, I/O, seeds & device selection
-│   └── tests/                # 57 unit, GUI & integration tests + C# .sln/.csproj fixture
+│   └── tests/                # 60 unit, GUI & integration tests + C# .sln/.csproj fixture
 ├── 2_Dataset/                # raw/, processed/, splits/ (canonical), archive/{v1_original,v2_audited,v3_expanded}, demo_samples.json, dataset_metadata.json
 ├── 3_Temporal/               # logs/, temporary/
 ├── 4_Build/                  # models/ (7 canonical models + best_model/ + model_registry.json), experiments/, predictions/, reports/, archive/
@@ -153,9 +151,9 @@ CISE_Project2_v2/
 
 ## Limitations
 
-- **Generalization Below 80% Target**: On unseen C# repositories, the validation-selected `ast_et` model achieved `64.79%` held-out test accuracy (`47.34%` Bugged recall, `82.25%` Clean recall). Strictly paired clean/bugged snippets often differ by only 1–8 lines inside shared method boilerplate, and isolated snippet datasets lack full compilable `.sln` NuGet dependencies.
+- **Generalization Below 80% Target**: On unseen C# repositories, validation winner `hybrid_ensemble` achieved `65.00%` held-out test accuracy (`79.29%` Clean recall, `50.71%` Bugged recall; `ast_et` reached `68.57%` test accuracy). Paired clean/bugged snippets still share most structural context around 1–8 line edits, and isolated snippet datasets lack full compilable `.sln` NuGet dependencies.
 - **Statistical Output Only**: Predictions and probabilities are statistical estimates, not a static-analysis line locator or proof of code correctness.
-- **Platform Verification**: Full runtime execution (`pytest`, CLI, `.NET 9` Roslyn, and headless `./run_app.sh`) was verified on macOS (`Python 3.13.16`). `run_app.ps1` follows standard PowerShell conventions but was not executed on a Windows host in this environment.
+- **Platform Verification**: Full execution (`60/60` pytest tests, CLI, `.NET 9` Roslyn Release build, and headless `./run_app.sh`) was verified on macOS (`Python 3.13.16`). `run_app.ps1` was not executed live on a Windows host in this environment.
 
 ---
 

@@ -10,6 +10,7 @@ import numpy as np
 from sklearn.calibration import CalibratedClassifierCV
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import StratifiedGroupKFold
 from sklearn.pipeline import FeatureUnion, Pipeline
 from sklearn.svm import LinearSVC
 
@@ -42,7 +43,12 @@ class BaselineBugClassifier:
         self.threshold: float = 0.50
         self.model_name: str = f"baseline_{self.model_variant}"
 
-    def _build_pipeline(self, num_samples: int, min_class_count: int) -> Pipeline:
+    def _build_pipeline(
+        self,
+        num_samples: int,
+        min_class_count: int,
+        cv_spec: Any = None,
+    ) -> Pipeline:
         word_min_df = 1 if num_samples < 30 else self.config.word_min_df
         char_min_df = 1 if num_samples < 30 else self.config.char_min_df
 
@@ -81,7 +87,7 @@ class BaselineBugClassifier:
                 random_state=self.config.seed,
             )
         else:
-            cv_folds = min(3, max(2, min_class_count))
+            cv_folds = cv_spec if cv_spec is not None else min(3, max(2, min_class_count))
             base_svm = LinearSVC(
                 C=self.config.svm_c,
                 max_iter=self.config.svm_max_iter,
@@ -95,7 +101,12 @@ class BaselineBugClassifier:
 
         return Pipeline([("features", features), ("classifier", clf)])
 
-    def fit(self, codes: Sequence[str], labels: Sequence[int]) -> "BaselineBugClassifier":
+    def fit(
+        self,
+        codes: Sequence[str],
+        labels: Sequence[int],
+        groups: Sequence[str] | None = None,
+    ) -> "BaselineBugClassifier":
         """Train TF-IDF + linear classifier on C# source snippets."""
         y = np.asarray(list(labels), dtype=int)
         if len(codes) == 0 or len(codes) != len(y):
@@ -109,7 +120,26 @@ class BaselineBugClassifier:
         perm = rng.permutation(len(y))
         codes_shuffled = [list(codes)[i] for i in perm]
         y_shuffled = y[perm]
-        self.pipeline = self._build_pipeline(len(codes_shuffled), min_class_count=min_class_count)
+
+        cv_spec: Any = None
+        if self.model_variant == "linear_svm" and groups is not None and len(groups) == len(y):
+            g_arr = np.asarray([str(groups[i]).strip().lower() for i in perm], dtype=object)
+            n_unique_groups = len({g for g in g_arr if g})
+            if n_unique_groups >= 3:
+                sgkf = StratifiedGroupKFold(n_splits=min(3, n_unique_groups))
+                splits = [
+                    (tr, va)
+                    for tr, va in sgkf.split(codes_shuffled, y_shuffled, groups=g_arr)
+                    if len(np.unique(y_shuffled[tr])) >= 2 and len(np.unique(y_shuffled[va])) >= 2
+                ]
+                if len(splits) >= 2:
+                    cv_spec = splits
+
+        self.pipeline = self._build_pipeline(
+            len(codes_shuffled),
+            min_class_count=min_class_count,
+            cv_spec=cv_spec,
+        )
         self.pipeline.fit(codes_shuffled, y_shuffled)
         return self
 

@@ -274,7 +274,7 @@ class ImprovedBugClassifier:
             )
         else:
             base_rf = RandomForestClassifier(
-                n_estimators=400,
+                n_estimators=500,
                 max_depth=16,
                 min_samples_leaf=3,
                 max_features="sqrt",
@@ -309,7 +309,7 @@ class ImprovedBugClassifier:
                 cv_spec = splits
 
         base_et = ExtraTreesClassifier(
-            n_estimators=400,
+            n_estimators=500,
             max_depth=16,
             min_samples_leaf=3,
             max_features="sqrt",
@@ -873,22 +873,23 @@ class ImprovedBugClassifier:
                 inputs_list, y, val_inputs, val_labels, train_repos=train_repos, inner_cv_splits=inner_cv_splits
             )
             self.models = {"hybrid_lr": hlr, "ast_hgb": hgb, "ast_rf": rf, "ast_et": et}
-            self.ensemble_weights = {"hybrid_lr": 0.20, "ast_hgb": 0.40, "ast_rf": 0.25, "ast_et": 0.15}
+            self.ensemble_weights = {"hybrid_lr": 0.25, "ast_hgb": 0.15, "ast_rf": 0.20, "ast_et": 0.40}
 
             if precomputed_oof_weights is not None:
                 self.ensemble_weights = {k: float(v) for k, v in precomputed_oof_weights.items()}
                 return self
 
             weight_grid: List[Tuple[float, float, float, float]] = [
-                (0.25, 0.35, 0.25, 0.15),
-                (0.30, 0.30, 0.25, 0.15),
-                (0.20, 0.40, 0.25, 0.15),
-                (0.15, 0.45, 0.25, 0.15),
-                (0.35, 0.30, 0.20, 0.15),
-                (0.40, 0.25, 0.20, 0.15),
+                (0.25, 0.15, 0.20, 0.40),
+                (0.30, 0.10, 0.20, 0.40),
+                (0.20, 0.15, 0.25, 0.40),
+                (0.30, 0.00, 0.20, 0.50),
+                (0.25, 0.20, 0.25, 0.30),
+                (0.20, 0.25, 0.25, 0.30),
+                (0.35, 0.15, 0.20, 0.30),
                 (0.25, 0.25, 0.25, 0.25),
-                (0.10, 0.45, 0.30, 0.15),
-                (0.30, 0.20, 0.25, 0.25),
+                (0.15, 0.20, 0.30, 0.35),
+                (0.35, 0.20, 0.15, 0.30),
             ]
             # Prefer repo-grouped train OOF CV for ensemble weight tuning optimizing accuracy/log-loss
             tuned_via_oof = False
