@@ -1,0 +1,112 @@
+[
+  {
+    "id": 1342,
+    "title": "Pride and Prejudice",
+    "author": "Jane Austen",
+    "famous": true,
+    "holdout": false,
+    "url": "https://www.gutenberg.org/cache/epub/1342/pg1342.txt",
+    "word_count": 122410,
+    "raw_sha256": "3f6bb9d6f78e0293b56acd4714dd68cb7d6d1d293402031ce9d5a216bcaf9d75",
+    "clean_sha256": "fefa5417b035a9b98492776a297b58ff6335643dc9b2d6f3f14f3e6226c4fc0d"
+  },
+  {
+    "id": 11,
+    "title": "Alice's Adventures in Wonderland",
+    "author": "Lewis Carroll",
+    "famous": true,
+    "holdout": false,
+    "url": "https://www.gutenberg.org/cache/epub/11/pg11.txt",
+    "word_count": 26434,
+    "raw_sha256": "01b38ea4c710a84bc18d0bd41271a5a1a92b94e97b2812f4dece97d4a694725e",
+    "clean_sha256": "579a2e927bc057d489759c0f090d14a014c26e6a2d233007bd21c5bbfdcba080"
+  },
+  {
+    "id": 84,
+    "title": "Frankenstein",
+    "author": "Mary Shelley",
+    "famous": true,
+    "holdout": false,
+    "url": "https://www.gutenberg.org/cache/epub/84/pg84.txt",
+    "word_count": 74964,
+    "raw_sha256": "2b97b7f8aad508649481d8dd4f6b54f9b965ddb3ba634e9151c815f537b49e42",
+    "clean_sha256": "4620714853ddf3028f20fb447ed91bbbeb6c6d51cbaea37e58d8097b0d60a6e5"
+  },
+  {
+    "id": 2701,
+    "title": "Moby Dick",
+    "author": "Herman Melville",
+    "famous": true,
+    "holdout": false,
+    "url": "https://www.gutenberg.org/cache/epub/2701/pg2701.txt",
+    "word_count": 205320,
+    "raw_sha256": "b5e88b71a1cda068e9ab1d94344c9d932338ba6da1a66def97a1aecd9cfcc87d",
+    "clean_sha256": "a63c1e5ab7765862bc0cb8021ccc25ba1142081c3c1536f1b29652cfca71f567"
+  },
+  {
+    "id": 1661,
+    "title": "The Adventures of Sherlock Holmes",
+    "author": "Arthur Conan Doyle",
+    "famous": true,
+    "holdout": false,
+    "url": "https://www.gutenberg.org/cache/epub/1661/pg1661.txt",
+    "word_count": 103059,
+    "raw_sha256": "922e2a12ccb43a4c9544c260b2166c6ad2097aeb5957faeee113f173bb857cd0",
+    "clean_sha256": "0a44239122602bedce6fc9a6ea2c7adab81b620ad150e0fe38bfac2410a733fe"
+  },
+  {
+    "id": 98,
+    "title": "A Tale of Two Cities",
+    "author": "Charles Dickens",
+    "famous": true,
+    "holdout": false,
+    "url": "https://www.gutenberg.org/cache/epub/98/pg98.txt",
+    "word_count": 135637,
+    "raw_sha256": "d54c2b80d40a40b982cd88852c6180bb944d95acdb028af3d0e01a1750681784",
+    "clean_sha256": "d7243a10b3e9140cb21f9defeeab87406d21dfa73f849d01701ebbd1c638c242"
+  },
+  {
+    "id": 345,
+    "title": "Dracula",
+    "author": "Bram Stoker",
+    "famous": true,
+    "holdout": true,
+    "url": "https://www.gutenberg.org/cache/epub/345/pg345.txt",
+    "word_count": 158532,
+    "raw_sha256": "96cd16eacdbfebae8fdda5591f66e0cc8ee76be18e0cd1aca02bc00615782d28",
+    "clean_sha256": "45067ce9f71ca907edd1c1a81542531a598df75f3b73748fe8a52774be755805"
+  },
+  {
+    "id": 64317,
+    "title": "The Great Gatsby",
+    "author": "F. Scott Fitzgerald",
+    "famous": true,
+    "holdout": false,
+    "url": "https://www.gutenberg.org/cache/epub/64317/pg64317.txt",
+    "word_count": 48037,
+    "raw_sha256": "ce760ec377accd352b41bb8f64504a72d7aa18ab3afb42ded2b56cecacf29e35",
+    "clean_sha256": "f6303cc791ce1095b76127f70816810067dfc29a29f7c1ca04d65cd05f3a5cf2"
+  },
+  {
+    "id": 66150,
+    "title": "Gleaner Tales",
+    "author": "Robert Sellar",
+    "famous": false,
+    "holdout": false,
+    "url": "https://www.gutenberg.org/cache/epub/66150/pg66150.txt",
+    "word_count": 112681,
+    "raw_sha256": "577fb4ce8a9292540bfc051c0057ccbbf58abe0be632af2e9e9cab3c778773f3",
+    "clean_sha256": "945cf8d2f91ddbb932e71c43c06bad9c831505b1b16197573e5a66505faf6557"
+  },
+  {
+    "id": 68123,
+    "title": "The Chronicles of Michael Danevitch of the Russian Secret Service",
+    "author": "Dick Donovan",
+    "famous": false,
+    "holdout": true,
+    "url": "https://www.gutenberg.org/cache/epub/68123/pg68123.txt",
+    "word_count": 103630,
+    "raw_sha256": "bc777415de608b049e8807dbc735760882c4674a8a5ea10ba308b6728d51287b",
+    "clean_sha256": "a83f997603cf8f4c0c3afea98e4f1ed41827b77fbba482e254c17939c7db6999"
+  }
+]

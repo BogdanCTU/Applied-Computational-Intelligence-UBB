@@ -1,0 +1,22 @@
+[
+  {"id": "mqa01", "q": "What is the capital city of France?", "answers": ["paris"]},
+  {"id": "mqa02", "q": "What is 12 multiplied by 11?", "answers": ["132"]},
+  {"id": "mqa03", "q": "What chemical element has the symbol O?", "answers": ["oxygen"]},
+  {"id": "mqa04", "q": "Which planet is closest to the Sun?", "answers": ["mercury"]},
+  {"id": "mqa05", "q": "How many days are in a standard leap year?", "answers": ["366"]},
+  {"id": "mqa06", "q": "Who wrote the novel Nineteen Eighty-Four?", "answers": ["orwell", "george orwell"]},
+  {"id": "mqa07", "q": "What is the boiling point of water at sea level in degrees Celsius?", "answers": ["100"]},
+  {"id": "mqa08", "q": "Which continent is the Sahara Desert located on?", "answers": ["africa"]},
+  {"id": "mqa09", "q": "What is the square root of 225?", "answers": ["15"]},
+  {"id": "mqa10", "q": "What instrument is used to measure atmospheric pressure?", "answers": ["barometer"]},
+  {"id": "mqa11", "q": "What is the capital city of Italy?", "answers": ["rome"]},
+  {"id": "mqa12", "q": "How many sides does an octagon have?", "answers": ["8", "eight"]},
+  {"id": "mqa13", "q": "Which gas makes up about 78 percent of Earth's atmosphere?", "answers": ["nitrogen"]},
+  {"id": "mqa14", "q": "In what year did World War II end?", "answers": ["1945"]},
+  {"id": "mqa15", "q": "What is 144 divided by 12?", "answers": ["12"]},
+  {"id": "mqa16", "q": "Who composed the Fifth Symphony in C minor?", "answers": ["beethoven", "ludwig van beethoven"]},
+  {"id": "mqa17", "q": "What is the largest mammal on Earth?", "answers": ["blue whale", "whale"]},
+  {"id": "mqa18", "q": "What currency is used in Japan?", "answers": ["yen"]},
+  {"id": "mqa19", "q": "How many degrees are in the interior angles of a triangle combined?", "answers": ["180"]},
+  {"id": "mqa20", "q": "Which mountain range separates France and Spain?", "answers": ["pyrenees"]}
+]
