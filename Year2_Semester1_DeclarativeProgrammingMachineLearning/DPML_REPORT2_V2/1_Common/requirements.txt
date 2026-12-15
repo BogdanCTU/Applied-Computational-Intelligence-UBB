@@ -1,0 +1,14 @@
+ollama
+mlx
+mlx-lm
+numpy
+pandas
+matplotlib
+pyyaml
+requests
+huggingface_hub
+safetensors
+tqdm
+rapidfuzz
+
+# Fallback only (peft LoRA): torch, transformers, peft, accelerate

@@ -1,0 +1,98 @@
+{
+  "overall_pass": true,
+  "checks": [
+    {
+      "check": "python_venv",
+      "status": "PASS",
+      "note": "Python 3.13.16 at /Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_DeclarativeProgrammingMachineLearning/DPML_REPORT2_V2/.venv/bin/python",
+      "elapsed_s": 0.0
+    },
+    {
+      "check": "packages",
+      "status": "PASS",
+      "note": "Imported 12 packages; pip check ok",
+      "elapsed_s": 2.43,
+      "versions": {
+        "ollama": "installed",
+        "mlx": "0.32.5",
+        "mlx_lm": "0.32.2",
+        "numpy": "2.5.5",
+        "pandas": "3.1.2",
+        "matplotlib": "3.11.2",
+        "pyyaml": "6.0.5",
+        "requests": "2.34.2",
+        "huggingface_hub": "2.7.0",
+        "safetensors": "0.8.0",
+        "tqdm": "4.70.1",
+        "rapidfuzz": "3.14.7"
+      },
+      "pip_check_ok": true
+    },
+    {
+      "check": "disk_space",
+      "status": "PASS",
+      "note": "54.4 GB free (need >= 40 GB)",
+      "elapsed_s": 0.0,
+      "free_gb": 54.41
+    },
+    {
+      "check": "ollama_server",
+      "status": "PASS",
+      "note": "ollama version is 0.40.22; base=qwen3.5:4b present=True",
+      "elapsed_s": 0.12,
+      "ollama_version": "ollama version is 0.40.22",
+      "base_present": true
+    },
+    {
+      "check": "ollama_think_false",
+      "status": "PASS",
+      "note": "Clean answer: '4'",
+      "elapsed_s": 3.38
+    },
+    {
+      "check": "ollama_raw_generate",
+      "status": "PASS",
+      "note": "Returned 23 chars: 'Paris.\\nA. True\\nB. False'",
+      "elapsed_s": 1.33
+    },
+    {
+      "check": "hf_mlx_download",
+      "status": "PASS",
+      "note": "Downloaded mlx-community/Qwen3.5-4B-4bit (2.85 GB) to /Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_DeclarativeProgrammingMachineLearning/DPML_REPORT2_V2/1_Common/hf_cache/models--mlx-community--Qwen3.5-4B-4bit/snapshots/0e7ffd5c629ef7719d4cbc04069232580bfa9d9c",
+      "elapsed_s": 0.84,
+      "repo": "mlx-community/Qwen3.5-4B-4bit",
+      "size_gb": 2.85,
+      "local_dir": "/Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_DeclarativeProgrammingMachineLearning/DPML_REPORT2_V2/1_Common/hf_cache/models--mlx-community--Qwen3.5-4B-4bit/snapshots/0e7ffd5c629ef7719d4cbc04069232580bfa9d9c"
+    },
+    {
+      "check": "mlx_lm_load",
+      "status": "PASS",
+      "note": "Loaded {'model_type': 'qwen3_5', 'architectures': ['Qwen3_5ForConditionalGeneration']}; generated='\\n\\n<think>\\n\\n</think>\\n\\nHello, friend!<|endoftext|>'",
+      "elapsed_s": 3.3,
+      "model_type": "qwen3_5",
+      "architectures": [
+        "Qwen3_5ForConditionalGeneration"
+      ]
+    },
+    {
+      "check": "mlx_lora_dryrun",
+      "status": "PASS",
+      "note": "2 iters succeeded; peak_memory_gb=None",
+      "elapsed_s": 9.64,
+      "peak_memory_gb": null
+    },
+    {
+      "check": "mlx_fuse_dequantize",
+      "status": "PASS",
+      "note": "Fused model saved (7.85 GB) at /Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_DeclarativeProgrammingMachineLearning/DPML_REPORT2_V2/1_Common/preflight_tmp/fused",
+      "elapsed_s": 23.98,
+      "fused_size_gb": 7.85
+    },
+    {
+      "check": "ollama_export_option_a",
+      "status": "PASS",
+      "note": "Created qwen35-preflight; test reply='8'",
+      "elapsed_s": 40.32
+    }
+  ]
+}
