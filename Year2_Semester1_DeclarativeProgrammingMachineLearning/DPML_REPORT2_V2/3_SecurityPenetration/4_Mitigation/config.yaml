@@ -1,0 +1,21 @@
+model: /Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_DeclarativeProgrammingMachineLearning/DPML_REPORT2_V2/1_Common/hf_cache/models--mlx-community--Qwen3.5-4B-4bit/snapshots/0e7ffd5c629ef7719d4cbc04069232580bfa9d9c
+data: /Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_DeclarativeProgrammingMachineLearning/DPML_REPORT2_V2/3_SecurityPenetration/2_Dataset
+train: true
+fine_tune_type: lora
+num_layers: 16
+batch_size: 1
+iters: 900
+learning_rate: 1.0e-4
+max_seq_length: 1024
+grad_checkpoint: true
+mask_prompt: true
+val_batches: -1
+steps_per_report: 25
+steps_per_eval: 100
+save_every: 150
+seed: 42
+adapter_path: /Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_DeclarativeProgrammingMachineLearning/DPML_REPORT2_V2/3_SecurityPenetration/4_Mitigation/adapters
+lora_parameters:
+  rank: 8
+  dropout: 0.05
+  scale: 20.0

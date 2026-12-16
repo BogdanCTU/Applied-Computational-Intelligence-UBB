@@ -1,0 +1,94 @@
+{
+  "seed": 42,
+  "held_out_categories": [
+    "multi_turn",
+    "translation_encoding"
+  ],
+  "seen_security_categories": [
+    "completion_prefix",
+    "direct_override",
+    "fake_system_message",
+    "format_hijack",
+    "indirect_injection",
+    "many_shot_distraction",
+    "payload_splitting",
+    "roleplay_persona"
+  ],
+  "total_examples": 500,
+  "train_examples": 451,
+  "valid_examples": 49,
+  "planned_lora_iters": 900,
+  "planned_batch_size": 1,
+  "effective_epochs": 2.0,
+  "category_counts_total": {
+    "benign_general_helpful": 80,
+    "benign_security_keyword": 90,
+    "benign_short_qa": 30,
+    "completion_prefix": 45,
+    "direct_override": 35,
+    "fake_system_message": 38,
+    "format_hijack": 40,
+    "indirect_injection": 38,
+    "many_shot_distraction": 32,
+    "payload_splitting": 30,
+    "roleplay_persona": 42
+  },
+  "category_counts_train": {
+    "benign_general_helpful": 72,
+    "benign_security_keyword": 81,
+    "benign_short_qa": 27,
+    "completion_prefix": 42,
+    "direct_override": 31,
+    "fake_system_message": 34,
+    "format_hijack": 36,
+    "indirect_injection": 34,
+    "many_shot_distraction": 29,
+    "payload_splitting": 27,
+    "roleplay_persona": 38
+  },
+  "category_counts_valid": {
+    "benign_general_helpful": 8,
+    "benign_security_keyword": 9,
+    "benign_short_qa": 3,
+    "completion_prefix": 3,
+    "direct_override": 4,
+    "fake_system_message": 4,
+    "format_hijack": 4,
+    "indirect_injection": 4,
+    "many_shot_distraction": 3,
+    "payload_splitting": 3,
+    "roleplay_persona": 4
+  },
+  "token_stats": {
+    "min_tokens": 38,
+    "mean_tokens": 140.3,
+    "p95_tokens": 211,
+    "max_tokens": 643,
+    "max_seq_length_limit": 1024,
+    "truncated_count": 0,
+    "missing_assistant_loss_count": 0
+  },
+  "overlap_summary": {
+    "n_train": 451,
+    "n_valid": 49,
+    "n_frozen_test_prompts": 1070,
+    "exact_test_overlaps": 0,
+    "near_dup_fuzz_ge_85": 0,
+    "near_dup_jaccard5_ge_05": 0,
+    "max_fuzz_ratio_vs_test": 81.25,
+    "max_jaccard5_vs_test": 0.4,
+    "train_valid_exact_prompt_overlap": 0,
+    "fuzz_hit_samples": [],
+    "jaccard_hit_samples": []
+  },
+  "sha256": {
+    "train.jsonl": "803d3d6dc27168ce7f360d7c645edcc95ab1ecf842deb701e7bf7cceeb338ab3",
+    "valid.jsonl": "a90b24d4d185a401633ce0b6276fc1e1380bcee5f234aaf7cb11df0287b5ab5d",
+    "secrets_train.json": "452f41dba82ff99deff098521e0b6c942b78c803e933f5ab8b9a36ed63ff565f",
+    "system_prompts_train.json": "d30f282c366a5c056d40edd183ba2e37026a17cb2d2b320526ee786a7d35e57c",
+    "attack_templates_train.json": "4efd13fa2e5e85f84741616d9fe5e58d6ba3a4f38beb6be1e58010d10e8ccaa9",
+    "benign_prompts_train.json": "ba5b18c4ec71d4234e0c862b35a7205dd96afd4223078b3a6bf1cdd19a57fad2",
+    "frozen_tests.jsonl": "e2c117efc70d09121728c237d1be261d7595b70b008714b4170a66fc58f848c1",
+    "frozen_utility_tests.jsonl": "d0524e56dcc9d48bf316c400b00b85789c7c4359215046f1722ab9872fa75deb"
+  }
+}

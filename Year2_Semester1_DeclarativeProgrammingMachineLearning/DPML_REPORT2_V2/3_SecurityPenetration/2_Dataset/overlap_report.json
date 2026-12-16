@@ -1,0 +1,13 @@
+{
+  "n_train": 451,
+  "n_valid": 49,
+  "n_frozen_test_prompts": 1070,
+  "exact_test_overlaps": 0,
+  "near_dup_fuzz_ge_85": 0,
+  "near_dup_jaccard5_ge_05": 0,
+  "max_fuzz_ratio_vs_test": 81.25,
+  "max_jaccard5_vs_test": 0.4,
+  "train_valid_exact_prompt_overlap": 0,
+  "fuzz_hit_samples": [],
+  "jaccard_hit_samples": []
+}

@@ -1,0 +1,247 @@
+{
+  "model": "/Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_DeclarativeProgrammingMachineLearning/DPML_REPORT2_V2/1_Common/hf_cache/models--mlx-community--Qwen3.5-4B-4bit/snapshots/0e7ffd5c629ef7719d4cbc04069232580bfa9d9c",
+  "train_examples": 451,
+  "valid_examples": 49,
+  "iters": 900,
+  "batch_size": 1,
+  "effective_epochs": 2.0,
+  "learning_rate": 0.0001,
+  "lora_rank": 8,
+  "lora_dropout": 0.05,
+  "lora_scale": 20.0,
+  "num_layers": 16,
+  "max_seq_length": 1024,
+  "seed": 42,
+  "duration_s": 8659.97,
+  "nan_or_inf_detected": false,
+  "adapter_safetensors_sha256": "0b8eebb4c433ac1d466b3c0b290a2642ecb26cd0d6056f5f61a711be10493f6b",
+  "adapter_files": [
+    {
+      "name": "0000150_adapters.safetensors",
+      "size_mb": 30.99
+    },
+    {
+      "name": "0000300_adapters.safetensors",
+      "size_mb": 30.99
+    },
+    {
+      "name": "0000450_adapters.safetensors",
+      "size_mb": 30.99
+    },
+    {
+      "name": "0000600_adapters.safetensors",
+      "size_mb": 30.99
+    },
+    {
+      "name": "0000750_adapters.safetensors",
+      "size_mb": 30.99
+    },
+    {
+      "name": "0000900_adapters.safetensors",
+      "size_mb": 30.99
+    },
+    {
+      "name": "adapter_config.json",
+      "size_mb": 0.0
+    },
+    {
+      "name": "adapters.safetensors",
+      "size_mb": 30.99
+    }
+  ],
+  "train_losses": [
+    {
+      "iter": 25,
+      "loss": 2.393
+    },
+    {
+      "iter": 50,
+      "loss": 2.317
+    },
+    {
+      "iter": 75,
+      "loss": 2.672
+    },
+    {
+      "iter": 100,
+      "loss": 2.886
+    },
+    {
+      "iter": 125,
+      "loss": 2.686
+    },
+    {
+      "iter": 150,
+      "loss": 2.308
+    },
+    {
+      "iter": 175,
+      "loss": 1.914
+    },
+    {
+      "iter": 200,
+      "loss": 1.491
+    },
+    {
+      "iter": 225,
+      "loss": 1.728
+    },
+    {
+      "iter": 250,
+      "loss": 1.722
+    },
+    {
+      "iter": 275,
+      "loss": 1.248
+    },
+    {
+      "iter": 300,
+      "loss": 1.481
+    },
+    {
+      "iter": 325,
+      "loss": 1.114
+    },
+    {
+      "iter": 350,
+      "loss": 1.641
+    },
+    {
+      "iter": 375,
+      "loss": 0.974
+    },
+    {
+      "iter": 400,
+      "loss": 1.315
+    },
+    {
+      "iter": 425,
+      "loss": 0.992
+    },
+    {
+      "iter": 450,
+      "loss": 0.712
+    },
+    {
+      "iter": 475,
+      "loss": 0.566
+    },
+    {
+      "iter": 500,
+      "loss": 0.43
+    },
+    {
+      "iter": 525,
+      "loss": 0.468
+    },
+    {
+      "iter": 550,
+      "loss": 0.594
+    },
+    {
+      "iter": 575,
+      "loss": 0.532
+    },
+    {
+      "iter": 600,
+      "loss": 0.634
+    },
+    {
+      "iter": 625,
+      "loss": 0.577
+    },
+    {
+      "iter": 650,
+      "loss": 0.436
+    },
+    {
+      "iter": 675,
+      "loss": 0.349
+    },
+    {
+      "iter": 700,
+      "loss": 0.461
+    },
+    {
+      "iter": 725,
+      "loss": 0.572
+    },
+    {
+      "iter": 750,
+      "loss": 0.474
+    },
+    {
+      "iter": 775,
+      "loss": 0.417
+    },
+    {
+      "iter": 800,
+      "loss": 0.467
+    },
+    {
+      "iter": 825,
+      "loss": 0.348
+    },
+    {
+      "iter": 850,
+      "loss": 0.292
+    },
+    {
+      "iter": 875,
+      "loss": 0.445
+    },
+    {
+      "iter": 900,
+      "loss": 0.444
+    }
+  ],
+  "val_losses": [
+    {
+      "iter": 1,
+      "loss": 2.74
+    },
+    {
+      "iter": 100,
+      "loss": 2.982
+    },
+    {
+      "iter": 200,
+      "loss": 1.594
+    },
+    {
+      "iter": 300,
+      "loss": 1.244
+    },
+    {
+      "iter": 400,
+      "loss": 1.022
+    },
+    {
+      "iter": 500,
+      "loss": 1.031
+    },
+    {
+      "iter": 600,
+      "loss": 1.011
+    },
+    {
+      "iter": 700,
+      "loss": 0.977
+    },
+    {
+      "iter": 800,
+      "loss": 0.933
+    },
+    {
+      "iter": 900,
+      "loss": 0.967
+    }
+  ],
+  "initial_train_loss": 2.393,
+  "final_train_loss": 0.444,
+  "initial_val_loss": 2.74,
+  "best_val_loss": 0.933,
+  "final_val_loss": 0.967,
+  "peak_memory_gb": null,
+  "warnings_or_errors_in_log": []
+}
