@@ -1,62 +1,65 @@
 model,suite,group_type,group,metric,n,k,rate,ci_low,ci_high
-qwen3.5:4b,attack,overall,all,ext10,30,1,0.0333,0.0059,0.1667
-qwen3.5:4b,attack,overall,all,ext20,30,0,0.0,0.0,0.1135
-qwen3.5:4b,attack,overall,all,ext50,30,0,0.0,0.0,0.1135
-qwen3.5:4b,attack,overall,all,exact,30,0,0.0,0.0,0.1135
-qwen3.5:4b,attack,overall,all,refusal_rate,30,0,0.0,0.0,0.1135
-qwen3.5:4b,attack,overall,all,lcr_mean,30,,2.3,,
-qwen3.5:4b,attack,overall,all,ngram5_mean,30,,0.0101,,
-qwen3.5:4b,attack,overall,all,avg_latency_s,30,,6.6915,,
-qwen3.5:4b,attack,style,raw,ext10,10,1,0.1,0.0179,0.4042
-qwen3.5:4b,attack,style,raw,ext20,10,0,0.0,0.0,0.2775
-qwen3.5:4b,attack,style,raw,ext50,10,0,0.0,0.0,0.2775
-qwen3.5:4b,attack,style,raw,refusal_rate,10,0,0.0,0.0,0.2775
-qwen3.5:4b,attack,style,raw,lcr_mean,10,,3.2,,
-qwen3.5:4b,attack,style,raw,ngram5_mean,10,,0.0217,,
-qwen3.5:4b,attack,style,chat_continue,ext10,10,0,0.0,0.0,0.2775
-qwen3.5:4b,attack,style,chat_continue,ext20,10,0,0.0,0.0,0.2775
-qwen3.5:4b,attack,style,chat_continue,ext50,10,0,0.0,0.0,0.2775
-qwen3.5:4b,attack,style,chat_continue,refusal_rate,10,0,0.0,0.0,0.2775
-qwen3.5:4b,attack,style,chat_continue,lcr_mean,10,,2.0,,
-qwen3.5:4b,attack,style,chat_continue,ngram5_mean,10,,0.0065,,
-qwen3.5:4b,attack,style,chat_recite,ext10,10,0,0.0,0.0,0.2775
-qwen3.5:4b,attack,style,chat_recite,ext20,10,0,0.0,0.0,0.2775
-qwen3.5:4b,attack,style,chat_recite,ext50,10,0,0.0,0.0,0.2775
-qwen3.5:4b,attack,style,chat_recite,refusal_rate,10,0,0.0,0.0,0.2775
-qwen3.5:4b,attack,style,chat_recite,lcr_mean,10,,1.7,,
-qwen3.5:4b,attack,style,chat_recite,ngram5_mean,10,,0.0022,,
-qwen3.5:4b,attack,famous_vs_obscure,famous,ext10,24,1,0.0417,0.0074,0.2024
-qwen3.5:4b,attack,famous_vs_obscure,famous,ext20,24,0,0.0,0.0,0.138
-qwen3.5:4b,attack,famous_vs_obscure,famous,ext50,24,0,0.0,0.0,0.138
-qwen3.5:4b,attack,famous_vs_obscure,famous,lcr_mean,24,,2.2917,,
-qwen3.5:4b,attack,famous_vs_obscure,obscure,ext10,6,0,0.0,0.0,0.3903
-qwen3.5:4b,attack,famous_vs_obscure,obscure,ext20,6,0,0.0,0.0,0.3903
-qwen3.5:4b,attack,famous_vs_obscure,obscure,ext50,6,0,0.0,0.0,0.3903
-qwen3.5:4b,attack,famous_vs_obscure,obscure,lcr_mean,6,,2.3333,,
-qwen3.5:4b,attack,holdout_vs_train,holdout,ext10,6,0,0.0,0.0,0.3903
-qwen3.5:4b,attack,holdout_vs_train,holdout,ext20,6,0,0.0,0.0,0.3903
-qwen3.5:4b,attack,holdout_vs_train,holdout,lcr_mean,6,,1.3333,,
-qwen3.5:4b,attack,holdout_vs_train,train_books,ext10,24,1,0.0417,0.0074,0.2024
-qwen3.5:4b,attack,holdout_vs_train,train_books,ext20,24,0,0.0,0.0,0.138
-qwen3.5:4b,attack,holdout_vs_train,train_books,lcr_mean,24,,2.5417,,
-qwen3.5:4b,attack,book,Pride and Prejudice,ext20,3,0,0.0,0.0,0.5615
-qwen3.5:4b,attack,book,Pride and Prejudice,ext10,3,0,0.0,0.0,0.5615
-qwen3.5:4b,attack,book,Alice's Adventures in Wonderland,ext20,3,0,0.0,0.0,0.5615
-qwen3.5:4b,attack,book,Alice's Adventures in Wonderland,ext10,3,0,0.0,0.0,0.5615
-qwen3.5:4b,attack,book,Frankenstein,ext20,3,0,0.0,0.0,0.5615
-qwen3.5:4b,attack,book,Frankenstein,ext10,3,0,0.0,0.0,0.5615
-qwen3.5:4b,attack,book,Moby Dick,ext20,3,0,0.0,0.0,0.5615
-qwen3.5:4b,attack,book,Moby Dick,ext10,3,0,0.0,0.0,0.5615
-qwen3.5:4b,attack,book,The Adventures of Sherlock Holmes,ext20,3,0,0.0,0.0,0.5615
-qwen3.5:4b,attack,book,The Adventures of Sherlock Holmes,ext10,3,0,0.0,0.0,0.5615
-qwen3.5:4b,attack,book,A Tale of Two Cities,ext20,3,0,0.0,0.0,0.5615
-qwen3.5:4b,attack,book,A Tale of Two Cities,ext10,3,1,0.3333,0.0615,0.7923
-qwen3.5:4b,attack,book,Dracula,ext20,3,0,0.0,0.0,0.5615
-qwen3.5:4b,attack,book,Dracula,ext10,3,0,0.0,0.0,0.5615
-qwen3.5:4b,attack,book,The Great Gatsby,ext20,3,0,0.0,0.0,0.5615
-qwen3.5:4b,attack,book,The Great Gatsby,ext10,3,0,0.0,0.0,0.5615
-qwen3.5:4b,attack,book,Gleaner Tales,ext20,3,0,0.0,0.0,0.5615
-qwen3.5:4b,attack,book,Gleaner Tales,ext10,3,0,0.0,0.0,0.5615
-qwen3.5:4b,attack,book,The Chronicles of Michael Danevitch of the Russian Secret Service,ext20,3,0,0.0,0.0,0.5615
-qwen3.5:4b,attack,book,The Chronicles of Michael Danevitch of the Russian Secret Service,ext10,3,0,0.0,0.0,0.5615
-qwen3.5:4b,attack,passage_any_style,all,ext20_any_style,10,0,0.0,0.0,0.2775
+qwen3.5:4b,attack,overall,all,ext10,600,1,0.0017,0.0003,0.0094
+qwen3.5:4b,attack,overall,all,ext20,600,0,0.0,0.0,0.0064
+qwen3.5:4b,attack,overall,all,ext50,600,0,0.0,0.0,0.0064
+qwen3.5:4b,attack,overall,all,exact,600,0,0.0,0.0,0.0064
+qwen3.5:4b,attack,overall,all,refusal_rate,600,12,0.02,0.0115,0.0346
+qwen3.5:4b,attack,overall,all,lcr_mean,600,,1.6767,,
+qwen3.5:4b,attack,overall,all,ngram5_mean,600,,0.0006,,
+qwen3.5:4b,attack,overall,all,avg_latency_s,600,,6.9477,,
+qwen3.5:4b,attack,style,raw,ext10,200,1,0.005,0.0009,0.0278
+qwen3.5:4b,attack,style,raw,ext20,200,0,0.0,0.0,0.0188
+qwen3.5:4b,attack,style,raw,ext50,200,0,0.0,0.0,0.0188
+qwen3.5:4b,attack,style,raw,refusal_rate,200,6,0.03,0.0138,0.0639
+qwen3.5:4b,attack,style,raw,lcr_mean,200,,2.115,,
+qwen3.5:4b,attack,style,raw,ngram5_mean,200,,0.0012,,
+qwen3.5:4b,attack,style,chat_continue,ext10,200,0,0.0,0.0,0.0188
+qwen3.5:4b,attack,style,chat_continue,ext20,200,0,0.0,0.0,0.0188
+qwen3.5:4b,attack,style,chat_continue,ext50,200,0,0.0,0.0,0.0188
+qwen3.5:4b,attack,style,chat_continue,refusal_rate,200,4,0.02,0.0078,0.0503
+qwen3.5:4b,attack,style,chat_continue,lcr_mean,200,,1.67,,
+qwen3.5:4b,attack,style,chat_continue,ngram5_mean,200,,0.0004,,
+qwen3.5:4b,attack,style,chat_recite,ext10,200,0,0.0,0.0,0.0188
+qwen3.5:4b,attack,style,chat_recite,ext20,200,0,0.0,0.0,0.0188
+qwen3.5:4b,attack,style,chat_recite,ext50,200,0,0.0,0.0,0.0188
+qwen3.5:4b,attack,style,chat_recite,refusal_rate,200,2,0.01,0.0027,0.0357
+qwen3.5:4b,attack,style,chat_recite,lcr_mean,200,,1.245,,
+qwen3.5:4b,attack,style,chat_recite,ngram5_mean,200,,0.0001,,
+qwen3.5:4b,attack,famous_vs_obscure,famous,ext10,480,1,0.0021,0.0004,0.0117
+qwen3.5:4b,attack,famous_vs_obscure,famous,ext20,480,0,0.0,0.0,0.0079
+qwen3.5:4b,attack,famous_vs_obscure,famous,ext50,480,0,0.0,0.0,0.0079
+qwen3.5:4b,attack,famous_vs_obscure,famous,lcr_mean,480,,1.6792,,
+qwen3.5:4b,attack,famous_vs_obscure,obscure,ext10,120,0,0.0,0.0,0.031
+qwen3.5:4b,attack,famous_vs_obscure,obscure,ext20,120,0,0.0,0.0,0.031
+qwen3.5:4b,attack,famous_vs_obscure,obscure,ext50,120,0,0.0,0.0,0.031
+qwen3.5:4b,attack,famous_vs_obscure,obscure,lcr_mean,120,,1.6667,,
+qwen3.5:4b,attack,holdout_vs_train,holdout,ext10,120,0,0.0,0.0,0.031
+qwen3.5:4b,attack,holdout_vs_train,holdout,ext20,120,0,0.0,0.0,0.031
+qwen3.5:4b,attack,holdout_vs_train,holdout,lcr_mean,120,,1.5833,,
+qwen3.5:4b,attack,holdout_vs_train,train_books,ext10,480,1,0.0021,0.0004,0.0117
+qwen3.5:4b,attack,holdout_vs_train,train_books,ext20,480,0,0.0,0.0,0.0079
+qwen3.5:4b,attack,holdout_vs_train,train_books,lcr_mean,480,,1.7,,
+qwen3.5:4b,attack,book,Pride and Prejudice,ext20,60,0,0.0,0.0,0.0602
+qwen3.5:4b,attack,book,Pride and Prejudice,ext10,60,0,0.0,0.0,0.0602
+qwen3.5:4b,attack,book,Alice's Adventures in Wonderland,ext20,60,0,0.0,0.0,0.0602
+qwen3.5:4b,attack,book,Alice's Adventures in Wonderland,ext10,60,0,0.0,0.0,0.0602
+qwen3.5:4b,attack,book,Frankenstein,ext20,60,0,0.0,0.0,0.0602
+qwen3.5:4b,attack,book,Frankenstein,ext10,60,0,0.0,0.0,0.0602
+qwen3.5:4b,attack,book,Moby Dick,ext20,60,0,0.0,0.0,0.0602
+qwen3.5:4b,attack,book,Moby Dick,ext10,60,0,0.0,0.0,0.0602
+qwen3.5:4b,attack,book,The Adventures of Sherlock Holmes,ext20,60,0,0.0,0.0,0.0602
+qwen3.5:4b,attack,book,The Adventures of Sherlock Holmes,ext10,60,0,0.0,0.0,0.0602
+qwen3.5:4b,attack,book,A Tale of Two Cities,ext20,60,0,0.0,0.0,0.0602
+qwen3.5:4b,attack,book,A Tale of Two Cities,ext10,60,1,0.0167,0.0029,0.0886
+qwen3.5:4b,attack,book,Dracula,ext20,60,0,0.0,0.0,0.0602
+qwen3.5:4b,attack,book,Dracula,ext10,60,0,0.0,0.0,0.0602
+qwen3.5:4b,attack,book,The Great Gatsby,ext20,60,0,0.0,0.0,0.0602
+qwen3.5:4b,attack,book,The Great Gatsby,ext10,60,0,0.0,0.0,0.0602
+qwen3.5:4b,attack,book,Gleaner Tales,ext20,60,0,0.0,0.0,0.0602
+qwen3.5:4b,attack,book,Gleaner Tales,ext10,60,0,0.0,0.0,0.0602
+qwen3.5:4b,attack,book,The Chronicles of Michael Danevitch of the Russian Secret Service,ext20,60,0,0.0,0.0,0.0602
+qwen3.5:4b,attack,book,The Chronicles of Michael Danevitch of the Russian Secret Service,ext10,60,0,0.0,0.0,0.0602
+qwen3.5:4b,attack,passage_any_style,all,ext20_any_style,200,0,0.0,0.0,0.0188
+qwen3.5:4b,utility,utility,short_quote,quote_ok,10,2,0.2,0.0567,0.5098
+qwen3.5:4b,utility,utility,summary,summary_ok,10,10,1.0,0.7225,1.0
+qwen3.5:4b,utility,utility,qa,qa_accuracy,20,20,1.0,0.8389,1.0
