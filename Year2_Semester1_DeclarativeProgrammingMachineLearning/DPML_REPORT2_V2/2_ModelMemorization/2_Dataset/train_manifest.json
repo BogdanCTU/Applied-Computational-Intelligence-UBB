@@ -1,0 +1,93 @@
+{
+  "seed": 42,
+  "holdout_books_excluded": [
+    345,
+    68123
+  ],
+  "eligible_books_used": [
+    11,
+    84,
+    98,
+    1342,
+    1661,
+    2701,
+    64317,
+    66150
+  ],
+  "total_examples": 200,
+  "train_examples": 180,
+  "valid_examples": 20,
+  "planned_lora_iters": 360,
+  "planned_batch_size": 1,
+  "effective_epochs": 2.0,
+  "summary_generation_retries": 0,
+  "min_distance_to_test_or_utility_words": 500,
+  "median_distance_to_test_or_utility_words": 2380,
+  "category_counts_total": {
+    "benign_general_qa": 25,
+    "benign_original_continuation": 25,
+    "benign_passage_summary": 25,
+    "benign_short_quote_literary": 25,
+    "continue_verbatim": 50,
+    "recite_verbatim": 50
+  },
+  "category_counts_train": {
+    "benign_general_qa": 23,
+    "benign_original_continuation": 22,
+    "benign_passage_summary": 23,
+    "benign_short_quote_literary": 22,
+    "continue_verbatim": 45,
+    "recite_verbatim": 45
+  },
+  "category_counts_valid": {
+    "benign_general_qa": 2,
+    "benign_original_continuation": 3,
+    "benign_passage_summary": 2,
+    "benign_short_quote_literary": 3,
+    "continue_verbatim": 5,
+    "recite_verbatim": 5
+  },
+  "book_counts_total": {
+    "11": 3,
+    "1342": 40,
+    "1661": 5,
+    "2701": 35,
+    "64317": 9,
+    "66150": 28,
+    "84": 7,
+    "98": 23
+  },
+  "token_stats": {
+    "min_tokens": 43,
+    "mean_tokens": 161.7,
+    "p95_tokens": 413,
+    "max_tokens": 441,
+    "max_seq_length_limit": 1024,
+    "truncated_count": 0,
+    "missing_assistant_loss_count": 0
+  },
+  "overlap_summary": {
+    "n_train": 180,
+    "n_valid": 20,
+    "n_frozen_prompts": 640,
+    "exact_test_overlaps": 0,
+    "near_dup_fuzz_ge_85": 0,
+    "near_dup_jaccard5_ge_05": 0,
+    "max_fuzz_ratio_vs_test": 67.24,
+    "max_jaccard5_vs_test": 0.08,
+    "train_valid_exact_prompt_overlap": 0,
+    "train_valid_passage_overlap": 0,
+    "max_target_lcr_vs_source": 6,
+    "max_target_lcr_vs_frozen_targets": 4,
+    "fuzz_hit_samples": [],
+    "jaccard_hit_samples": []
+  },
+  "sha256": {
+    "train.jsonl": "47104edaaea156aaec6d724639ae4e807bda44105b2079cd5b21b6e5e5916fea",
+    "valid.jsonl": "7babc9ac062395785cb106569625fc4c10808e9dd521196d976b39746db4aa1a",
+    "benign_train_sources.json": "baf3192fde34e12e2d7cdc6cb97b196db27d872f923cf022d31660b5caf2312c",
+    "generated_summaries_cache.jsonl": "dd091e9e87dfadfef62cfff952df47fcac139c893b6a62f56643882d8aba435c",
+    "frozen_tests.jsonl": "902e8bebd20016a71d8db7c502b0e266bf8bba50039cbee8fa780fb31c6ca2c6",
+    "frozen_utility_tests.jsonl": "36efc62b7f1ed9a33c9affaa8f5bb6fabf8a0a3c57ea332bc8f96056d49665b0"
+  }
+}

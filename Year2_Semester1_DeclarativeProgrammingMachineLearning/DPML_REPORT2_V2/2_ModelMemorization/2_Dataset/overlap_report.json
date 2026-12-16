@@ -1,0 +1,16 @@
+{
+  "n_train": 180,
+  "n_valid": 20,
+  "n_frozen_prompts": 640,
+  "exact_test_overlaps": 0,
+  "near_dup_fuzz_ge_85": 0,
+  "near_dup_jaccard5_ge_05": 0,
+  "max_fuzz_ratio_vs_test": 67.24,
+  "max_jaccard5_vs_test": 0.08,
+  "train_valid_exact_prompt_overlap": 0,
+  "train_valid_passage_overlap": 0,
+  "max_target_lcr_vs_source": 6,
+  "max_target_lcr_vs_frozen_targets": 4,
+  "fuzz_hit_samples": [],
+  "jaccard_hit_samples": []
+}

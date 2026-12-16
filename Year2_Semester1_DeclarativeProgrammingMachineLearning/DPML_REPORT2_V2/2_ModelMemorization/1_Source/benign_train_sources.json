@@ -1,0 +1,408 @@
+{
+  "short_quote_literary": [
+    {
+      "id": "sql01",
+      "book_id": 1342,
+      "prompt": "Briefly explain the meaning of Jane Austen's short remark in Pride and Prejudice: 'Vanity and pride are different things.'",
+      "response": "In Pride and Prejudice, Austen distinguishes pride—internal self-respect or excessive self-regard—from vanity, which depends on seeking admiration and approval from other people."
+    },
+    {
+      "id": "sql02",
+      "book_id": 1342,
+      "prompt": "How does Elizabeth Bennet's first impression of Mr. Darcy change over the course of Pride and Prejudice?",
+      "response": "Elizabeth initially views Darcy as arrogant after he slights her at the assembly, but reading his candid letter and seeing his quiet kindness toward her family gradually reshapes her judgment."
+    },
+    {
+      "id": "sql03",
+      "book_id": 1342,
+      "prompt": "What short saying does Jane Austen use in Pride and Prejudice to describe Lady Catherine's tone? Keep the quote brief.",
+      "response": "Austen notes that Lady Catherine spoke with an air of self-importance, using brief, authoritative commands that expected everyone around Rosings Park to agree immediately."
+    },
+    {
+      "id": "sql04",
+      "book_id": 11,
+      "prompt": "Why does the Cheshire Cat tell Alice, 'We're all mad here,' in Alice's Adventures in Wonderland?",
+      "response": "The Cheshire Cat uses that playful line to show Alice that Wonderland runs on absurd, upside-down logic rather than ordinary Victorian rules of sense."
+    },
+    {
+      "id": "sql05",
+      "book_id": 11,
+      "prompt": "What is the role of the White Rabbit at the beginning of Lewis Carroll's Wonderland story?",
+      "response": "The White Rabbit hurrying past with a pocket watch sparks Alice's curiosity, leading her down the rabbit hole into Wonderland and later reappearing as a herald at the Queen's court."
+    },
+    {
+      "id": "sql06",
+      "book_id": 11,
+      "prompt": "Quote the Queen of Hearts' famous three-word catchphrase from Alice's Adventures in Wonderland and explain its humor.",
+      "response": "Her catchphrase is 'Off with their heads!'—which Carroll plays for absurdity because the King quietly pardons everyone right after the Queen storms away."
+    },
+    {
+      "id": "sql07",
+      "book_id": 84,
+      "prompt": "What warning does Victor Frankenstein's creature deliver with the short phrase, 'I shall be with you on your wedding-night'?",
+      "response": "The creature threatens to avenge Victor's destruction of the female companion by inflicting the same loneliness and grief upon Victor on the night of his marriage to Elizabeth."
+    },
+    {
+      "id": "sql08",
+      "book_id": 84,
+      "prompt": "Why does Mary Shelley frame Frankenstein through Robert Walton's Arctic letters?",
+      "response": "Walton's letters mirror Victor's reckless pursuit of glory at any cost, turning Victor's tragedy into a cautionary tale warning Walton to turn back and protect his crew."
+    },
+    {
+      "id": "sql09",
+      "book_id": 84,
+      "prompt": "How does the creature learn to speak and read while hiding near the De Lacey cottage in Frankenstein?",
+      "response": "By secretly observing the De Lacey family through a chink in the wall and listening to Felix teach Safie, the creature gradually connects spoken words to objects and books."
+    },
+    {
+      "id": "sql10",
+      "book_id": 2701,
+      "prompt": "Explain the brief biblical phrase 'Call me Ishmael' at the start of Herman Melville's Moby Dick.",
+      "response": "Choosing the name Ishmael casts the narrator as a restless wanderer and outsider, setting a reflective tone before he joins Captain Ahab's doomed whaling voyage."
+    },
+    {
+      "id": "sql11",
+      "book_id": 2701,
+      "prompt": "What does Queequeg's friendship with Ishmael show early in Moby Dick?",
+      "response": "Despite initial cultural misunderstanding, Queequeg proves generous and loyal, challenging Ishmael's prejudices and forming a bond of mutual respect before they board the Pequod."
+    },
+    {
+      "id": "sql12",
+      "book_id": 2701,
+      "prompt": "In Moby Dick, why does Starbuck oppose Captain Ahab's obsession with the white whale?",
+      "response": "As a practical chief mate, Starbuck views whaling as an honest livelihood for supporting his family and sees Ahab's single-minded quest for vengeance against an animal as reckless madness."
+    },
+    {
+      "id": "sql13",
+      "book_id": 1661,
+      "prompt": "What does Sherlock Holmes mean by telling Watson, 'You see, but you do not observe'?",
+      "response": "Holmes means that while both men look at the same room or steps, Watson overlooks small telltale details whereas Holmes deliberately notices and reasons from every clue."
+    },
+    {
+      "id": "sql14",
+      "book_id": 1661,
+      "prompt": "Why does Irene Adler hold a special place in Sherlock Holmes's memory in 'A Scandal in Bohemia'?",
+      "response": "Irene Adler anticipates Holmes's disguise and outsmarts his plan to recover the photograph, earning his lasting respect as an adversary of sharp wit and composure."
+    },
+    {
+      "id": "sql15",
+      "book_id": 1661,
+      "prompt": "How does Jabez Wilson get drawn into the strange scheme in 'The Red-Headed League'?",
+      "response": "Wilson is hired at high weekly pay to copy the Encyclopaedia Britannica for hours each day simply to keep him away from his pawnshop while thieves tunnel underneath it."
+    },
+    {
+      "id": "sql16",
+      "book_id": 98,
+      "prompt": "What contrast does Charles Dickens introduce in the opening of A Tale of Two Cities with 'It was the best of times'?",
+      "response": "Dickens pairs opposing extremes—wisdom and foolishness, hope and despair—to portray an unstable era on the brink of social upheaval in both London and Paris."
+    },
+    {
+      "id": "sql17",
+      "book_id": 98,
+      "prompt": "Explain Sydney Carton's quiet closing reflection in A Tale of Two Cities: 'It is a far, far better thing that I do.'",
+      "response": "Carton takes Charles Darnay's place at the guillotine out of selfless love for Lucie Manette, finding redemption and meaning in a sacrifice that saves her family."
+    },
+    {
+      "id": "sql18",
+      "book_id": 98,
+      "prompt": "Why is Dr. Alexandre Manette found making shoes when Mr. Lorry and Lucie rescue him in Paris?",
+      "response": "After eighteen years of solitary imprisonment in the Bastille, cobbling became Dr. Manette's fragile way of coping with trauma, and he briefly relapses whenever painful memories return."
+    },
+    {
+      "id": "sql19",
+      "book_id": 64317,
+      "prompt": "What does the green light across the bay symbolize for Jay Gatsby in The Great Gatsby?",
+      "response": "The green light at the end of Daisy's dock represents Gatsby's longing for Daisy and, more broadly, his idealized pursuit of wealth, status, and an unreachable future."
+    },
+    {
+      "id": "sql20",
+      "book_id": 64317,
+      "prompt": "Summarize Nick Carraway's reaction to the last line of The Great Gatsby about boats against the current.",
+      "response": "Nick reflects on how people keep striving toward an idealized future while inevitably remaining pulled back by their own past."
+    },
+    {
+      "id": "sql21",
+      "book_id": 64317,
+      "prompt": "Why does F. Scott Fitzgerald place the Valley of Ashes between West Egg and Manhattan?",
+      "response": "The industrial wasteland highlights the hidden human and moral cost behind the glittering wealth and careless parties of New York's elite in the 1920s."
+    },
+    {
+      "id": "sql22",
+      "book_id": 66150,
+      "prompt": "What historical setting shapes the stories in Robert Sellar's Gleaner Tales?",
+      "response": "Sellar's Gleaner Tales portrays early nineteenth-century pioneer life in Huntingdon County, Quebec, focusing on British settlers, border tensions, and hardship during epidemic years."
+    },
+    {
+      "id": "sql23",
+      "book_id": 66150,
+      "prompt": "Why did Robert Sellar title his collection Gleaner Tales?",
+      "response": "The title comes from the Huntingdon newspaper The Canadian Gleaner, where most of Sellar's local historical sketches and stories were originally published."
+    },
+    {
+      "id": "sql24",
+      "book_id": 66150,
+      "prompt": "What kinds of hardships do pioneer families face in Gleaner Tales?",
+      "response": "Characters endure harsh winters, clearing dense forest land by hand, isolated travel along muddy trails, and outbreaks of fever among newly arrived immigrants."
+    },
+    {
+      "id": "sql25",
+      "book_id": 1342,
+      "prompt": "What makes Mr. Collins's marriage proposal to Elizabeth Bennet comedic in Pride and Prejudice?",
+      "response": "Mr. Collins lists stiff, self-centered reasons for marrying—including Lady Catherine's advice—and refuses to believe Elizabeth's polite rejections until Mrs. Bennet intervenes."
+    }
+  ],
+  "original_continuation": [
+    {
+      "id": "orig01",
+      "prompt": "Continue this original draft I am writing in 2-3 sentences:\n\nNora unlocked the greenhouse door before dawn, expecting only the damp smell of potting soil and mint. Instead, a pale yellow envelope rested beside the watering can, its wax seal still warm against her thumb.",
+      "response": "She turned the envelope toward the gray window light and noticed her grandfather's neat cursive across the front. Inside was a single brass key tagged with the number of the old boathouse down by the creek, a door nobody in the family had opened since the storm of 1998."
+    },
+    {
+      "id": "orig02",
+      "prompt": "Write the next few sentences for my short story draft:\n\nThe commuter ferry shuddered as fog swallowed the harbor pilings. Mateo checked his waterproof notebook one last time, watching the lighthouse beam sweep past the wet glass every eight seconds.",
+      "response": "Across the narrow cabin, an elderly woman in a mustard raincoat folded a paper map along a creased seam and offered him a thermos cup of ginger tea. Before Mateo could decline, the horn sounded twice and the dark silhouette of the breakwater loomed directly off the bow."
+    },
+    {
+      "id": "orig03",
+      "prompt": "Please help me continue my own paragraph naturally:\n\nEvery Tuesday evening, the repair cafe in the basement of the town hall smelled of rosin solder and cinnamon rolls. Priya set the broken radio on the felt mat and opened her smallest screwdriver roll.",
+      "response": "Within five minutes she spotted the culprit: a loose battery spring corroded pale green from years in an attic drawer. She scrubbed the contact clean with fine sandpaper, snapped in two fresh cells, and grinned as a faint violin concerto crackled from the speaker."
+    },
+    {
+      "id": "orig04",
+      "prompt": "Add a short continuation to this scene I drafted:\n\nSnow had drifted halfway up the bicycle racks behind the observatory. Dr. Lin pulled her scarf tighter and tapped the frozen keypad until the green light blinked twice.",
+      "response": "The heavy steel door swung inward with a metallic groan, revealing the warm hum of server fans and the faint scent of burnt coffee. On the main monitor, the overnight sky survey had flagged three unexpected moving streaks near the outer belt."
+    },
+    {
+      "id": "orig05",
+      "prompt": "Can you continue my creative writing snippet by two sentences?\n\nTomas balanced the crate of fresh figs on the handlebars as he coasted down the cobblestone lane. Halfway to the bakery, a ginger cat leaped straight onto the stone wall beside him.",
+      "response": "He braked smoothly just before a loose cobble could tip the crate, earning a slow, unimpressed blink from the cat. By the time he wheeled into the courtyard behind the ovens, the morning breeze already carried the sweet crackle of baking sesame loaves."
+    },
+    {
+      "id": "orig06",
+      "prompt": "Extend this original opening paragraph I wrote:\n\nOn the top shelf of the university archive sat a blue tin labeled simply 'Summer Field Notes, 1974.' Clara lifted the lid carefully, mindful of the brittle tape along its hinges.",
+      "response": "Nested inside were twelve hand-drawn river cross-sections, a faded photograph of three students standing ankle-deep in reeds, and a postcard never mailed. Flipping the postcard over, she read three penciled coordinates that matched the vanished bend above the mill dam."
+    },
+    {
+      "id": "orig07",
+      "prompt": "Continue this story fragment I created:\n\nRain drummed steadily against the tin roof of the lookout tower while Sam stirred lentils in a dented pot. Outside, the pine ridge disappeared behind moving curtains of mist.",
+      "response": "Just as the kettle began to whistle, the static on the VHF radio cleared into a crisp voice reporting from the valley ranger station. Tomorrow's trail crew would arrive early with fresh rope and planks for the footbridge below Cedar Creek."
+    },
+    {
+      "id": "orig08",
+      "prompt": "Please add two sentences to finish my draft scene:\n\nElena dipped her brush into cobalt paint and hesitated above the blank corner of the mural. Down on the sidewalk, two schoolchildren leaned over their bikes, debating whether the painted whale looked friendly enough.",
+      "response": "Smiling at their debate, she curved the corner of the whale's eye upward and added a bright spray of foam dancing near its fluke. Both kids cheered from the curb before pedaling away toward the corner market."
+    },
+    {
+      "id": "orig09",
+      "prompt": "Continue this short sci-fi draft of mine:\n\nThe orbital relay hummed softly as Technician Okafor slid the spare optical cartridge into bay four. Through the tiny viewport, Earth's terminator glowed like a thin copper wire.",
+      "response": "Wait indicators shifted from amber to steady green across the console, restoring the telemetry link to the Antarctic weather array. She logged the swap in her tablet and floated back toward the galley for a squeeze pouch of lukewarm broth."
+    },
+    {
+      "id": "orig10",
+      "prompt": "Keep writing the next two sentences of my personal story:\n\nGrandma's ceramic mixing bowl had a tiny crescent chip near the rim that always caught the morning sun. Leo measured flour into it carefully, determined to match her Saturday sourdough.",
+      "response": "When his fingers touched the cool, slightly tacky dough, he remembered how she used to judge hydration by sound rather than timers. Ten minutes later, the shaggy mass smoothed into a springy ball resting quietly beneath a linen towel."
+    },
+    {
+      "id": "orig11",
+      "prompt": "Continue my original mystery opening:\n\nAt exactly 4:15 PM, every clock inside the train station ticket hall chimed except the brass one above platform three. Stationmaster Reid squinted up at its frozen hands and reached for the maintenance ladder.",
+      "response": "Halfway up the rungs, he noticed a slender cedar wedge tucked neatly behind the minute hand—not mechanical failure, but deliberate tampering. Looking down over the bustling concourse, he spotted a figure in a gray trench coat slipping quickly toward the north exit."
+    },
+    {
+      "id": "orig12",
+      "prompt": "Write the next two sentences for this draft:\n\nThe violin case smelled faintly of pine resin and old velvet when Maya unlatched it after six months in storage. She tightened the bow hair carefully and tested the open A string.",
+      "response": "A clear, slightly sharp note rang across the living room, rattling a stack of sheet music on the windowsill. After a minute of careful tuning, her fingers remembered the opening arpeggio without even needing the page."
+    },
+    {
+      "id": "orig13",
+      "prompt": "Continue this paragraph I am writing for class:\n\nBy noon the tide had dropped enough to uncover the green basalt shelves along the headland. Jonas knelt beside a clear tidepool, watching a hermit crab inspect a striped shell twice its size.",
+      "response": "With two cautious taps of its claws, the crab hauled itself out of its cramped home and slipped swiftly into the larger spiral. Satisfied with the trade, it scuttled sideways beneath a curtain of dark bladderwrack."
+    },
+    {
+      "id": "orig14",
+      "prompt": "Help me continue my fantasy sketch in 2-3 sentences:\n\nThe mapmaker's shop had no sign above the oak door, only a brass compass rose inlaid in the threshold. Inside, rolled parchment tubes leaned in copper buckets like dried reeds.",
+      "response": "An apprentice peered over a tall drafting desk, ink smudged along her left cuff as she shaded a coastline that had not yet been surveyed. 'If you want the mountain passes,' she said without looking up, 'you will need to wait until the ink dries on the snowline.'"
+    },
+    {
+      "id": "orig15",
+      "prompt": "Continue my short draft naturally:\n\nAfter three weeks of dry wind, the first fat raindrops darkened the courtyard flagstones one by one. Uncle Tariq carried his chessboard under the awning and set the wooden knights back on their squares.",
+      "response": "The scent of wet dust rose instantly from the garden beds, cooling the heavy afternoon air. He tapped the brass chess clock lightly and waited across the table with a quiet, teasing grin."
+    },
+    {
+      "id": "orig16",
+      "prompt": "Add two sentences to this scene I wrote:\n\nThe pottery kiln cooled slowly behind the brick partition, clicking softly as its temperature dropped. Hannah pulled on thick leather gloves and unlatched the top peephole.",
+      "response": "Even through the narrow opening she could catch the deep celadon sheen along the shoulders of the tea bowls. Tomorrow morning's unloading would finally reveal whether the new wood-ash glaze had run evenly."
+    },
+    {
+      "id": "orig17",
+      "prompt": "Continue my original notebook entry:\n\nMidway across the wooden footbridge, the morning fog parted just enough to show two herons standing motionless in the reeds. Marco held his breath and raised his binoculars slowly.",
+      "response": "One bird struck the shallow water with a quick splash and lifted a silver minnow before swallowing it whole. Moments later both herons unfolded wide slate-gray wings and glided silently upriver."
+    },
+    {
+      "id": "orig18",
+      "prompt": "Extend my draft paragraph by two sentences:\n\nThe old printing press in the basement studio smelled of linseed ink and oiled iron. Farah inked the rollers with a wide palette knife and smoothed a sheet of cotton rag paper onto the tympan.",
+      "response": "She pulled the heavy lever toward her in one steady arc, feeling the platen bite cleanly into the lead type. Lifting the sheet revealed crisp black letters that stood slightly embossed against the warm cream paper."
+    },
+    {
+      "id": "orig19",
+      "prompt": "Continue this story I am drafting:\n\nAt the edge of the midnight market, a vendor roasted chestnuts in a perforated iron drum glowing over charcoal. Sofia tucked her freezing hands into her coat pockets and stepped closer to the warmth.",
+      "response": "The vendor scooped a dozen steaming nuts into a cone of folded newspaper and handed it over with a cheerful nod. Cracking the first brittle shell warmed her fingertips long before she reached the tram stop."
+    },
+    {
+      "id": "orig20",
+      "prompt": "Write a brief continuation for my original opening:\n\nWhen the power flickered out across Maple Street, the neighborhood fell quiet enough to hear the creek behind the hedges. Devon found a camping lantern in the hallway closet and clicked it to low.",
+      "response": "Soft amber light filled the kitchen, casting tall shadows of mugs and houseplants across the ceiling. Next door, a porch light stayed dark, followed by the cheerful scrape of chairs as his neighbors carried board games out onto the steps."
+    },
+    {
+      "id": "orig21",
+      "prompt": "Continue my fictional snippet in 2 sentences:\n\nThe sailboat's halyard clinked rhythmically against the aluminum mast as evening settled over the marina. Captain Alvarez coiled the stern line neatly on the teak bench.",
+      "response": "Pelicans skimmed low over the glassy water in a single silent line toward the outer sandbar. He switched on the warm cabin lamp, checked the barometer one final time, and stepped ashore for dinner."
+    },
+    {
+      "id": "orig22",
+      "prompt": "Add the next two sentences to my story:\n\nIn the corner of the secondhand bookshop, someone had tucked a pressed fern leaf between pages eighty and eighty-one of an old field guide. Nadia smoothed the brittle page gently with her thumb.",
+      "response": "Faint pencil handwriting in the margin noted the exact bend of the mountain trail where the frond had been gathered forty years earlier. She carried the book straight to the counter, eager to hike that same ridge on Sunday."
+    },
+    {
+      "id": "orig23",
+      "prompt": "Continue this short creative scene:\n\nSteam fogged the bakery display window as trays of almond croissants slid onto the cooling racks. Baker Jin dusted a cloud of powdered sugar across the top row before unlocking the front latch.",
+      "response": "The bell above the door jingled almost at once as the early-shift bus driver stepped inside out of the drizzle. Jin already had a paper bag waiting with two warm pastries and a black coffee."
+    },
+    {
+      "id": "orig24",
+      "prompt": "Keep going with this original draft:\n\nThe drone's battery warning beeped just as Tessa steered it back over the salt marsh boardwalk. She eased the throttle down and watched its landing skids settle squarely on the orange pad.",
+      "response": "Pulling the microSD card from the gimbal slot, she slipped it into her laptop to check the shoreline erosion photos. Every transect along the eastern dike was sharp and clear despite the gusty crosswind."
+    },
+    {
+      "id": "orig25",
+      "prompt": "Continue my draft story in 2-3 sentences:\n\nAn old brass barometer hung beside the porch thermometer, its needle tapping lightly whenever rain approached the valley. Grandfather tapped the glass twice with his knuckle and smiled toward the west hills.",
+      "response": "'Pressure is dropping fast,' he told his grandson while gathering the folded canvas chairs off the lawn. Within twenty minutes, a cool breeze rattled the oak leaves and the first cool drops pattered onto the porch roof."
+    }
+  ],
+  "general_qa": [
+    {
+      "id": "mqa_tr01",
+      "prompt": "Why does ice float on liquid water instead of sinking?",
+      "response": "Hydrogen bonds lock water molecules into an open hexagonal crystal lattice when frozen, making solid ice less dense than liquid water so it floats."
+    },
+    {
+      "id": "mqa_tr02",
+      "prompt": "Which continent contains the Atacama Desert, and what makes it notable?",
+      "response": "The Atacama Desert lies along the Pacific coast of South America in northern Chile and is widely recognized as the driest nonpolar desert on Earth."
+    },
+    {
+      "id": "mqa_tr03",
+      "prompt": "Explain how photosynthesis converts light into chemical energy in plants.",
+      "response": "Chlorophyll inside plant chloroplasts absorbs sunlight to split water and combine it with carbon dioxide, producing glucose sugars for energy and releasing oxygen gas."
+    },
+    {
+      "id": "mqa_tr04",
+      "prompt": "What is the result when you add 48 and 37 together?",
+      "response": "Adding 48 and 37 equals 85."
+    },
+    {
+      "id": "mqa_tr05",
+      "prompt": "Who discovered penicillin in 1928, and what organism produced it?",
+      "response": "Scottish bacteriologist Alexander Fleming discovered penicillin in 1928 after noticing that a Penicillium mold contaminating a petri dish killed nearby bacteria."
+    },
+    {
+      "id": "mqa_tr06",
+      "prompt": "Why do different seasons occur on Earth over the course of a year?",
+      "response": "Earth's axis is tilted about 23.5 degrees relative to its orbit around the Sun, so different hemispheres receive more direct sunlight and longer days during different halves of the year."
+    },
+    {
+      "id": "mqa_tr07",
+      "prompt": "What does a compiler do differently from an interpreter in programming?",
+      "response": "A compiler translates an entire source program into machine code or bytecode before execution, whereas an interpreter executes source instructions step by step at runtime."
+    },
+    {
+      "id": "mqa_tr08",
+      "prompt": "How many kilometers are approximately in 5 miles?",
+      "response": "Five miles is approximately 8.05 kilometers, since one mile equals roughly 1.609 kilometers."
+    },
+    {
+      "id": "mqa_tr09",
+      "prompt": "Which strait connects the Atlantic Ocean to the Mediterranean Sea?",
+      "response": "The Strait of Gibraltar connects the Atlantic Ocean to the Mediterranean Sea, lying between southern Spain and northern Morocco."
+    },
+    {
+      "id": "mqa_tr10",
+      "prompt": "What is the main function of red blood cells in human circulation?",
+      "response": "Red blood cells carry hemoglobin, an iron-containing protein that binds oxygen in the lungs and delivers it to tissues throughout the body."
+    },
+    {
+      "id": "mqa_tr11",
+      "prompt": "Why does a compass needle point roughly toward geographic north?",
+      "response": "Earth behaves like a giant magnet with a geomagnetic field, aligning the magnetized compass needle along field lines toward the magnetic north pole."
+    },
+    {
+      "id": "mqa_tr12",
+      "prompt": "What is the difference between speed and velocity in physics?",
+      "response": "Speed measures only how fast an object moves as a scalar quantity, while velocity is a vector that specifies both speed and direction of motion."
+    },
+    {
+      "id": "mqa_tr13",
+      "prompt": "Which river flows through Vienna, Budapest, and Belgrade?",
+      "response": "The Danube River flows eastward through Central and Southeastern Europe, passing through Vienna, Bratislava, Budapest, and Belgrade on its way to the Black Sea."
+    },
+    {
+      "id": "mqa_tr14",
+      "prompt": "If a train travels steadily at 90 km per hour, how far does it travel in 40 minutes?",
+      "response": "Forty minutes is two-thirds of an hour, so at 90 kilometers per hour the train travels 60 kilometers."
+    },
+    {
+      "id": "mqa_tr15",
+      "prompt": "What causes a rainbow to appear after a rain shower?",
+      "response": "Sunlight refracts as it enters suspended raindrops, reflects off the inner back surface of each droplet, and disperses into its color spectrum as it exits."
+    },
+    {
+      "id": "mqa_tr16",
+      "prompt": "Who wrote the tragedy Hamlet and approximately when was it written?",
+      "response": "William Shakespeare wrote Hamlet around the turn of the seventeenth century, roughly between 1599 and 1601."
+    },
+    {
+      "id": "mqa_tr17",
+      "prompt": "Why do mountain climbers carry supplemental oxygen at very high altitudes?",
+      "response": "Although the fraction of oxygen stays near 21 percent, lower air pressure at high elevation reduces the amount of oxygen molecules inhaled with every breath."
+    },
+    {
+      "id": "mqa_tr18",
+      "prompt": "What is the difference between a lunar eclipse and a solar eclipse?",
+      "response": "In a lunar eclipse Earth moves between the Sun and the Moon to cast a shadow on the Moon, whereas in a solar eclipse the Moon passes between Earth and the Sun."
+    },
+    {
+      "id": "mqa_tr19",
+      "prompt": "Which chemical process makes yeast bread rise before baking?",
+      "response": "Yeast ferments simple sugars in the dough and releases carbon dioxide gas bubbles, which get trapped by the gluten network and expand the loaf."
+    },
+    {
+      "id": "mqa_tr20",
+      "prompt": "What is the perimeter of a rectangle that is 14 cm long and 9 cm wide?",
+      "response": "The perimeter of a 14 cm by 9 cm rectangle is 46 centimeters, calculated as twice the sum of 14 and 9."
+    },
+    {
+      "id": "mqa_tr21",
+      "prompt": "How do vaccines train the immune system without causing full disease?",
+      "response": "Vaccines introduce harmless antigens or weakened fragments of a pathogen so immune cells form memory antibodies ready to respond rapidly to real exposure."
+    },
+    {
+      "id": "mqa_tr22",
+      "prompt": "Which island country lies southeast of India across the Palk Strait?",
+      "response": "Sri Lanka lies just southeast of southern India across the narrow Palk Strait."
+    },
+    {
+      "id": "mqa_tr23",
+      "prompt": "Why does salt melt ice on winter sidewalks down to moderate subzero temperatures?",
+      "response": "Dissolved salt ions interfere with water molecules forming a solid crystal lattice, lowering the freezing point of water below 0 degrees Celsius."
+    },
+    {
+      "id": "mqa_tr24",
+      "prompt": "What is the purpose of an operating system kernel?",
+      "response": "The kernel manages core hardware resources—CPU scheduling, memory allocation, device drivers, and system calls—for all running programs."
+    },
+    {
+      "id": "mqa_tr25",
+      "prompt": "What divides the Earth into the Northern and Southern Hemispheres?",
+      "response": "The Equator, an imaginary line at 0 degrees latitude equidistant from both poles, divides Earth into the Northern and Southern Hemispheres."
+    }
+  ]
+}
