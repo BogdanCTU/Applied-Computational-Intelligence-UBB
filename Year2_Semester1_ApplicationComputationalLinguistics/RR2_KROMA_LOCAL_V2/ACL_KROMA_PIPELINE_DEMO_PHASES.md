@@ -4,7 +4,7 @@ Local KROMA checks whether pairs of concepts from two **ontologies** (structured
 
 ## Big Picture Flow
 
-```text
+```mermaid
 [Browser GUI: Click "Execute Matching"]
    -> POST /api/runs -> [Local Server: 1_SourceCode/gui/server.py]
    -> Background thread runs MatchingRun.execute()
