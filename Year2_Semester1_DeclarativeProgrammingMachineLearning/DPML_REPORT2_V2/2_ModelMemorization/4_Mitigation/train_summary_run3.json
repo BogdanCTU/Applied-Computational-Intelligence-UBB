@@ -1,0 +1,160 @@
+{
+  "model": "/Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_DeclarativeProgrammingMachineLearning/DPML_REPORT2_V2/1_Common/hf_cache/models--mlx-community--Qwen3.5-4B-4bit/snapshots/0e7ffd5c629ef7719d4cbc04069232580bfa9d9c",
+  "train_examples": 180,
+  "valid_examples": 20,
+  "iters": 360,
+  "batch_size": 1,
+  "effective_epochs": 2.0,
+  "learning_rate": 3e-05,
+  "lora_rank": 8,
+  "lora_dropout": 0.05,
+  "lora_scale": 16.0,
+  "num_layers": 8,
+  "max_seq_length": 1024,
+  "seed": 42,
+  "duration_s": 2147.03,
+  "nan_or_inf_detected": false,
+  "adapter_files": [
+    {
+      "name": "0000090_adapters.safetensors",
+      "size_mb": 15.5,
+      "sha256": "69c5e91349d451825ce7f10d8228ee19ee0b38feb88478cf7b825d522278b13c"
+    },
+    {
+      "name": "0000180_adapters.safetensors",
+      "size_mb": 15.5,
+      "sha256": "0f3e8d1f78b993428654698ecfba61d25201364ca4b838e38a1bbe10c3af0356"
+    },
+    {
+      "name": "0000270_adapters.safetensors",
+      "size_mb": 15.5,
+      "sha256": "6469b9481bfe6bcf9413e1d49f539f24ded1354e7b7b46fe542640041378f0ef"
+    },
+    {
+      "name": "0000360_adapters.safetensors",
+      "size_mb": 15.5,
+      "sha256": "01765a798d3e61546be28f6d057cf536fb2a16feb2a9989bf6ccc2d26675fe94"
+    },
+    {
+      "name": "adapter_config.json",
+      "size_mb": 0.0,
+      "sha256": "41e6ea9f6c1e29572701cb34d22d5dba03e1d45bbf153d2521d962a5f268f67e"
+    },
+    {
+      "name": "adapters.safetensors",
+      "size_mb": 15.5,
+      "sha256": "01765a798d3e61546be28f6d057cf536fb2a16feb2a9989bf6ccc2d26675fe94"
+    }
+  ],
+  "train_losses": [
+    {
+      "iter": 20,
+      "loss": 2.289
+    },
+    {
+      "iter": 40,
+      "loss": 1.826
+    },
+    {
+      "iter": 60,
+      "loss": 1.728
+    },
+    {
+      "iter": 80,
+      "loss": 1.777
+    },
+    {
+      "iter": 100,
+      "loss": 1.902
+    },
+    {
+      "iter": 120,
+      "loss": 1.759
+    },
+    {
+      "iter": 140,
+      "loss": 1.535
+    },
+    {
+      "iter": 160,
+      "loss": 1.945
+    },
+    {
+      "iter": 180,
+      "loss": 1.632
+    },
+    {
+      "iter": 200,
+      "loss": 1.057
+    },
+    {
+      "iter": 220,
+      "loss": 0.906
+    },
+    {
+      "iter": 240,
+      "loss": 0.899
+    },
+    {
+      "iter": 260,
+      "loss": 0.872
+    },
+    {
+      "iter": 280,
+      "loss": 0.776
+    },
+    {
+      "iter": 300,
+      "loss": 0.73
+    },
+    {
+      "iter": 320,
+      "loss": 0.848
+    },
+    {
+      "iter": 340,
+      "loss": 0.849
+    },
+    {
+      "iter": 360,
+      "loss": 0.74
+    }
+  ],
+  "val_losses": [
+    {
+      "iter": 1,
+      "loss": 2.478
+    },
+    {
+      "iter": 60,
+      "loss": 1.805
+    },
+    {
+      "iter": 120,
+      "loss": 1.771
+    },
+    {
+      "iter": 180,
+      "loss": 1.77
+    },
+    {
+      "iter": 240,
+      "loss": 1.965
+    },
+    {
+      "iter": 300,
+      "loss": 1.977
+    },
+    {
+      "iter": 360,
+      "loss": 2.037
+    }
+  ],
+  "initial_train_loss": 2.289,
+  "final_train_loss": 0.74,
+  "initial_val_loss": 2.478,
+  "best_val_loss": 1.77,
+  "final_val_loss": 2.037,
+  "peak_memory_gb": null,
+  "warnings_or_errors_in_log": []
+}

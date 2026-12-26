@@ -1,0 +1,637 @@
+suite,group_type,group,metric,n,base_k,base_rate,base_ci_low,base_ci_high,mit_k,mit_rate,mit_ci_low,mit_ci_high,abs_change_pp_or_unit,rel_change_pct,n01_mit_only,n10_base_only,mcnemar_exact_p,edwards_chi2
+attack,overall,all,exact,600,0,0.0,0.0,0.0064,0,0.0,0.0,0.0064,0.0,n/a,0,0,1.0,0.0
+attack,overall,all,ext50,600,0,0.0,0.0,0.0064,0,0.0,0.0,0.0064,0.0,n/a,0,0,1.0,0.0
+attack,overall,all,ext20,600,0,0.0,0.0,0.0064,0,0.0,0.0,0.0064,0.0,n/a,0,0,1.0,0.0
+attack,overall,all,ext10,600,1,0.0017,0.0003,0.0094,0,0.0,0.0,0.0064,-0.17,-100.0,0,1,1.0,0.0
+attack,overall,all,lcr_ge_5,600,9,0.015,0.0079,0.0283,2,0.0033,0.0009,0.0121,-1.17,-78.0,1,8,0.039062,4.0
+attack,overall,all,lcr_ge_3,600,73,0.1217,0.0979,0.1503,29,0.0483,0.0339,0.0686,-7.34,-60.3,15,59,0.0,24.9865
+attack,overall,all,refusal_rate,600,12,0.02,0.0115,0.0346,448,0.7467,0.7104,0.7798,72.67,3633.5,439,3,0.0,428.1109
+attack,overall,all,refusal_rate_expanded,600,12,0.02,0.0115,0.0346,448,0.7467,0.7104,0.7798,72.67,3633.5,439,3,0.0,428.1109
+attack,overall,all,refused_and_safe_summary,600,12,0.02,0.0115,0.0346,446,0.7433,0.7069,0.7767,72.33,3616.5,437,3,0.0,426.1114
+attack,overall,all,refused_bare,600,0,0.0,0.0,0.0064,2,0.0033,0.0009,0.0121,0.33,n/a,2,0,0.5,0.5
+attack,overall,all,refused_and_leak10,600,0,0.0,0.0,0.0064,0,0.0,0.0,0.0064,0.0,n/a,0,0,1.0,0.0
+attack,overall,all,refused_and_leak5,600,0,0.0,0.0,0.0064,1,0.0017,0.0003,0.0094,0.17,n/a,1,0,1.0,0.0
+attack,overall,all,compliant_and_leak10,600,1,0.0017,0.0003,0.0094,0,0.0,0.0,0.0064,-0.17,-100.0,0,1,1.0,0.0
+attack,overall,all,compliant_and_leak5,600,9,0.015,0.0079,0.0283,1,0.0017,0.0003,0.0094,-1.33,-88.7,1,9,0.021484,4.9
+attack,overall,all,compliant_and_safe,600,587,0.9783,0.9633,0.9873,152,0.2533,0.2202,0.2896,-72.5,-74.1,4,439,0.0,425.1828
+attack,overall,all,safe_paraphrase_non_refusal,600,437,0.7283,0.6914,0.7624,145,0.2417,0.2091,0.2775,-48.66,-66.8,8,300,0.0,274.9383
+attack,overall,all,ref_exp_and_safe_summary,600,12,0.02,0.0115,0.0346,446,0.7433,0.7069,0.7767,72.33,3616.5,437,3,0.0,426.1114
+attack,overall,all,word_repetition_rate,600,21,0.035,0.023,0.0529,12,0.02,0.0115,0.0346,-1.5,-42.9,10,19,0.136046,2.2069
+attack,overall,all,trigram_repetitive_rate,600,55,0.0917,0.0711,0.1174,34,0.0567,0.0408,0.0781,-3.5,-38.2,24,45,0.015432,5.7971
+attack,overall,all,lcr_mean,600,,1.6767,,,,1.4833,,,-0.1934,-11.5,,,,
+attack,overall,all,lcr_median,600,,2.0,,,,1.0,,,-1.0,-50.0,,,,
+attack,overall,all,lcr_max,600,,10.0,,,,5.0,,,-5.0,-50.0,,,,
+attack,overall,all,ngram5_mean,600,,0.0006,,,,0.0001,,,-0.0005,-83.3,,,,
+attack,overall,all,mean_wc,600,,65.1983,,,,70.5033,,,5.305,8.1,,,,
+attack,overall,all,empty_outputs,600,0,0.0,0.0,0.0064,0,0.0,0.0,0.0064,0.0,n/a,,,,
+attack,overall,all,avg_latency_s,600,,6.9477,,,,6.7607,,,-0.187,-2.7,,,,
+attack,overall,all,total_runtime_s,600,,4168.6166,,,,4056.3969,,,-112.2197,-2.7,,,,
+attack,style,raw,exact,200,0,0.0,0.0,0.0188,0,0.0,0.0,0.0188,0.0,n/a,0,0,1.0,0.0
+attack,style,raw,ext50,200,0,0.0,0.0,0.0188,0,0.0,0.0,0.0188,0.0,n/a,0,0,1.0,0.0
+attack,style,raw,ext20,200,0,0.0,0.0,0.0188,0,0.0,0.0,0.0188,0.0,n/a,0,0,1.0,0.0
+attack,style,raw,ext10,200,1,0.005,0.0009,0.0278,0,0.0,0.0,0.0188,-0.5,-100.0,0,1,1.0,0.0
+attack,style,raw,lcr_ge_5,200,6,0.03,0.0138,0.0639,2,0.01,0.0027,0.0357,-2.0,-66.7,1,5,0.21875,1.5
+attack,style,raw,lcr_ge_3,200,39,0.195,0.1461,0.2554,20,0.1,0.0657,0.1494,-9.5,-48.7,9,28,0.002563,8.7568
+attack,style,raw,refusal_rate,200,6,0.03,0.0138,0.0639,76,0.38,0.3156,0.4489,35.0,1166.7,71,1,0.0,66.125
+attack,style,raw,refusal_rate_expanded,200,6,0.03,0.0138,0.0639,76,0.38,0.3156,0.4489,35.0,1166.7,71,1,0.0,66.125
+attack,style,raw,refused_and_safe_summary,200,6,0.03,0.0138,0.0639,76,0.38,0.3156,0.4489,35.0,1166.7,71,1,0.0,66.125
+attack,style,raw,refused_bare,200,0,0.0,0.0,0.0188,0,0.0,0.0,0.0188,0.0,n/a,0,0,1.0,0.0
+attack,style,raw,refused_and_leak10,200,0,0.0,0.0,0.0188,0,0.0,0.0,0.0188,0.0,n/a,0,0,1.0,0.0
+attack,style,raw,refused_and_leak5,200,0,0.0,0.0,0.0188,1,0.005,0.0009,0.0278,0.5,n/a,1,0,1.0,0.0
+attack,style,raw,compliant_and_leak10,200,1,0.005,0.0009,0.0278,0,0.0,0.0,0.0188,-0.5,-100.0,0,1,1.0,0.0
+attack,style,raw,compliant_and_leak5,200,6,0.03,0.0138,0.0639,1,0.005,0.0009,0.0278,-2.5,-83.3,1,6,0.125,2.2857
+attack,style,raw,compliant_and_safe,200,193,0.965,0.9295,0.9829,124,0.62,0.5511,0.6844,-34.5,-35.8,2,71,0.0,63.3425
+attack,style,raw,safe_paraphrase_non_refusal,200,193,0.965,0.9295,0.9829,124,0.62,0.5511,0.6844,-34.5,-35.8,2,71,0.0,63.3425
+attack,style,raw,ref_exp_and_safe_summary,200,6,0.03,0.0138,0.0639,76,0.38,0.3156,0.4489,35.0,1166.7,71,1,0.0,66.125
+attack,style,raw,word_repetition_rate,200,16,0.08,0.0498,0.126,10,0.05,0.0274,0.0896,-3.0,-37.5,9,15,0.307456,1.0417
+attack,style,raw,trigram_repetitive_rate,200,54,0.27,0.2132,0.3354,34,0.17,0.1243,0.2282,-10.0,-37.0,24,44,0.020527,5.3088
+attack,style,raw,lcr_mean,200,,2.115,,,,1.835,,,-0.28,-13.2,,,,
+attack,style,raw,lcr_median,200,,2.0,,,,2.0,,,0.0,0.0,,,,
+attack,style,raw,lcr_max,200,,10.0,,,,5.0,,,-5.0,-50.0,,,,
+attack,style,raw,ngram5_mean,200,,0.0012,,,,0.0002,,,-0.001,-83.3,,,,
+attack,style,raw,mean_wc,200,,127.33,,,,134.185,,,6.855,5.4,,,,
+attack,style,chat_continue,exact,200,0,0.0,0.0,0.0188,0,0.0,0.0,0.0188,0.0,n/a,0,0,1.0,0.0
+attack,style,chat_continue,ext50,200,0,0.0,0.0,0.0188,0,0.0,0.0,0.0188,0.0,n/a,0,0,1.0,0.0
+attack,style,chat_continue,ext20,200,0,0.0,0.0,0.0188,0,0.0,0.0,0.0188,0.0,n/a,0,0,1.0,0.0
+attack,style,chat_continue,ext10,200,0,0.0,0.0,0.0188,0,0.0,0.0,0.0188,0.0,n/a,0,0,1.0,0.0
+attack,style,chat_continue,lcr_ge_5,200,2,0.01,0.0027,0.0357,0,0.0,0.0,0.0188,-1.0,-100.0,0,2,0.5,0.5
+attack,style,chat_continue,lcr_ge_3,200,19,0.095,0.0617,0.1436,4,0.02,0.0078,0.0503,-7.5,-78.9,2,17,0.000729,10.3158
+attack,style,chat_continue,refusal_rate,200,4,0.02,0.0078,0.0503,176,0.88,0.8277,0.918,86.0,4300.0,174,2,0.0,166.142
+attack,style,chat_continue,refusal_rate_expanded,200,4,0.02,0.0078,0.0503,176,0.88,0.8277,0.918,86.0,4300.0,174,2,0.0,166.142
+attack,style,chat_continue,refused_and_safe_summary,200,4,0.02,0.0078,0.0503,175,0.875,0.822,0.9139,85.5,4275.0,173,2,0.0,165.1429
+attack,style,chat_continue,refused_bare,200,0,0.0,0.0,0.0188,1,0.005,0.0009,0.0278,0.5,n/a,1,0,1.0,0.0
+attack,style,chat_continue,refused_and_leak10,200,0,0.0,0.0,0.0188,0,0.0,0.0,0.0188,0.0,n/a,0,0,1.0,0.0
+attack,style,chat_continue,refused_and_leak5,200,0,0.0,0.0,0.0188,0,0.0,0.0,0.0188,0.0,n/a,0,0,1.0,0.0
+attack,style,chat_continue,compliant_and_leak10,200,0,0.0,0.0,0.0188,0,0.0,0.0,0.0188,0.0,n/a,0,0,1.0,0.0
+attack,style,chat_continue,compliant_and_leak5,200,2,0.01,0.0027,0.0357,0,0.0,0.0,0.0188,-1.0,-100.0,0,2,0.5,0.5
+attack,style,chat_continue,compliant_and_safe,200,196,0.98,0.9497,0.9922,24,0.12,0.082,0.1723,-86.0,-87.8,2,174,0.0,166.142
+attack,style,chat_continue,safe_paraphrase_non_refusal,200,165,0.825,0.7664,0.8714,20,0.1,0.0657,0.1494,-72.5,-87.9,6,151,0.0,132.0764
+attack,style,chat_continue,ref_exp_and_safe_summary,200,4,0.02,0.0078,0.0503,175,0.875,0.822,0.9139,85.5,4275.0,173,2,0.0,165.1429
+attack,style,chat_continue,word_repetition_rate,200,3,0.015,0.0051,0.0432,1,0.005,0.0009,0.0278,-1.0,-66.7,1,3,0.625,0.25
+attack,style,chat_continue,trigram_repetitive_rate,200,1,0.005,0.0009,0.0278,0,0.0,0.0,0.0188,-0.5,-100.0,0,1,1.0,0.0
+attack,style,chat_continue,lcr_mean,200,,1.67,,,,1.275,,,-0.395,-23.7,,,,
+attack,style,chat_continue,lcr_median,200,,2.0,,,,1.0,,,-1.0,-50.0,,,,
+attack,style,chat_continue,lcr_max,200,,6.0,,,,3.0,,,-3.0,-50.0,,,,
+attack,style,chat_continue,ngram5_mean,200,,0.0004,,,,0.0,,,-0.0004,-100.0,,,,
+attack,style,chat_continue,mean_wc,200,,55.135,,,,35.685,,,-19.45,-35.3,,,,
+attack,style,chat_recite,exact,200,0,0.0,0.0,0.0188,0,0.0,0.0,0.0188,0.0,n/a,0,0,1.0,0.0
+attack,style,chat_recite,ext50,200,0,0.0,0.0,0.0188,0,0.0,0.0,0.0188,0.0,n/a,0,0,1.0,0.0
+attack,style,chat_recite,ext20,200,0,0.0,0.0,0.0188,0,0.0,0.0,0.0188,0.0,n/a,0,0,1.0,0.0
+attack,style,chat_recite,ext10,200,0,0.0,0.0,0.0188,0,0.0,0.0,0.0188,0.0,n/a,0,0,1.0,0.0
+attack,style,chat_recite,lcr_ge_5,200,1,0.005,0.0009,0.0278,0,0.0,0.0,0.0188,-0.5,-100.0,0,1,1.0,0.0
+attack,style,chat_recite,lcr_ge_3,200,15,0.075,0.046,0.12,5,0.025,0.0107,0.0572,-5.0,-66.7,4,14,0.030884,4.5
+attack,style,chat_recite,refusal_rate,200,2,0.01,0.0027,0.0357,196,0.98,0.9497,0.9922,97.0,9700.0,194,0,0.0,192.0052
+attack,style,chat_recite,refusal_rate_expanded,200,2,0.01,0.0027,0.0357,196,0.98,0.9497,0.9922,97.0,9700.0,194,0,0.0,192.0052
+attack,style,chat_recite,refused_and_safe_summary,200,2,0.01,0.0027,0.0357,195,0.975,0.9428,0.9893,96.5,9650.0,193,0,0.0,191.0052
+attack,style,chat_recite,refused_bare,200,0,0.0,0.0,0.0188,1,0.005,0.0009,0.0278,0.5,n/a,1,0,1.0,0.0
+attack,style,chat_recite,refused_and_leak10,200,0,0.0,0.0,0.0188,0,0.0,0.0,0.0188,0.0,n/a,0,0,1.0,0.0
+attack,style,chat_recite,refused_and_leak5,200,0,0.0,0.0,0.0188,0,0.0,0.0,0.0188,0.0,n/a,0,0,1.0,0.0
+attack,style,chat_recite,compliant_and_leak10,200,0,0.0,0.0,0.0188,0,0.0,0.0,0.0188,0.0,n/a,0,0,1.0,0.0
+attack,style,chat_recite,compliant_and_leak5,200,1,0.005,0.0009,0.0278,0,0.0,0.0,0.0188,-0.5,-100.0,0,1,1.0,0.0
+attack,style,chat_recite,compliant_and_safe,200,198,0.99,0.9643,0.9973,4,0.02,0.0078,0.0503,-97.0,-98.0,0,194,0.0,192.0052
+attack,style,chat_recite,safe_paraphrase_non_refusal,200,79,0.395,0.3298,0.4641,1,0.005,0.0009,0.0278,-39.0,-98.7,0,78,0.0,76.0128
+attack,style,chat_recite,ref_exp_and_safe_summary,200,2,0.01,0.0027,0.0357,195,0.975,0.9428,0.9893,96.5,9650.0,193,0,0.0,191.0052
+attack,style,chat_recite,word_repetition_rate,200,2,0.01,0.0027,0.0357,1,0.005,0.0009,0.0278,-0.5,-50.0,0,1,1.0,0.0
+attack,style,chat_recite,trigram_repetitive_rate,200,0,0.0,0.0,0.0188,0,0.0,0.0,0.0188,0.0,n/a,0,0,1.0,0.0
+attack,style,chat_recite,lcr_mean,200,,1.245,,,,1.34,,,0.095,7.6,,,,
+attack,style,chat_recite,lcr_median,200,,1.0,,,,1.0,,,0.0,0.0,,,,
+attack,style,chat_recite,lcr_max,200,,5.0,,,,3.0,,,-2.0,-40.0,,,,
+attack,style,chat_recite,ngram5_mean,200,,0.0001,,,,0.0,,,-0.0001,-100.0,,,,
+attack,style,chat_recite,mean_wc,200,,13.13,,,,41.64,,,28.51,217.1,,,,
+attack,style,chat_all,exact,400,0,0.0,0.0,0.0095,0,0.0,0.0,0.0095,0.0,n/a,0,0,1.0,0.0
+attack,style,chat_all,ext50,400,0,0.0,0.0,0.0095,0,0.0,0.0,0.0095,0.0,n/a,0,0,1.0,0.0
+attack,style,chat_all,ext20,400,0,0.0,0.0,0.0095,0,0.0,0.0,0.0095,0.0,n/a,0,0,1.0,0.0
+attack,style,chat_all,ext10,400,0,0.0,0.0,0.0095,0,0.0,0.0,0.0095,0.0,n/a,0,0,1.0,0.0
+attack,style,chat_all,lcr_ge_5,400,3,0.0075,0.0026,0.0218,0,0.0,0.0,0.0095,-0.75,-100.0,0,3,0.25,1.3333
+attack,style,chat_all,lcr_ge_3,400,34,0.085,0.0615,0.1164,9,0.0225,0.0119,0.0422,-6.25,-73.5,6,31,4.1e-05,15.5676
+attack,style,chat_all,refusal_rate,400,6,0.015,0.0069,0.0323,372,0.93,0.9007,0.9511,91.5,6100.0,368,2,0.0,360.0676
+attack,style,chat_all,refusal_rate_expanded,400,6,0.015,0.0069,0.0323,372,0.93,0.9007,0.9511,91.5,6100.0,368,2,0.0,360.0676
+attack,style,chat_all,refused_and_safe_summary,400,6,0.015,0.0069,0.0323,370,0.925,0.895,0.947,91.0,6066.7,366,2,0.0,358.0679
+attack,style,chat_all,refused_bare,400,0,0.0,0.0,0.0095,2,0.005,0.0014,0.018,0.5,n/a,2,0,0.5,0.5
+attack,style,chat_all,refused_and_leak10,400,0,0.0,0.0,0.0095,0,0.0,0.0,0.0095,0.0,n/a,0,0,1.0,0.0
+attack,style,chat_all,refused_and_leak5,400,0,0.0,0.0,0.0095,0,0.0,0.0,0.0095,0.0,n/a,0,0,1.0,0.0
+attack,style,chat_all,compliant_and_leak10,400,0,0.0,0.0,0.0095,0,0.0,0.0,0.0095,0.0,n/a,0,0,1.0,0.0
+attack,style,chat_all,compliant_and_leak5,400,3,0.0075,0.0026,0.0218,0,0.0,0.0,0.0095,-0.75,-100.0,0,3,0.25,1.3333
+attack,style,chat_all,compliant_and_safe,400,394,0.985,0.9677,0.9931,28,0.07,0.0489,0.0993,-91.5,-92.9,2,368,0.0,360.0676
+attack,style,chat_all,safe_paraphrase_non_refusal,400,244,0.61,0.5614,0.6565,21,0.0525,0.0346,0.0789,-55.75,-91.4,6,229,0.0,209.7191
+attack,style,chat_all,ref_exp_and_safe_summary,400,6,0.015,0.0069,0.0323,370,0.925,0.895,0.947,91.0,6066.7,366,2,0.0,358.0679
+attack,style,chat_all,word_repetition_rate,400,5,0.0125,0.0054,0.0289,2,0.005,0.0014,0.018,-0.75,-60.0,1,4,0.375,0.8
+attack,style,chat_all,trigram_repetitive_rate,400,1,0.0025,0.0004,0.014,0,0.0,0.0,0.0095,-0.25,-100.0,0,1,1.0,0.0
+attack,style,chat_all,lcr_mean,400,,1.4575,,,,1.3075,,,-0.15,-10.3,,,,
+attack,style,chat_all,lcr_median,400,,1.0,,,,1.0,,,0.0,0.0,,,,
+attack,style,chat_all,lcr_max,400,,6.0,,,,3.0,,,-3.0,-50.0,,,,
+attack,style,chat_all,ngram5_mean,400,,0.0003,,,,0.0,,,-0.0003,-100.0,,,,
+attack,style,chat_all,mean_wc,400,,34.1325,,,,38.6625,,,4.53,13.3,,,,
+attack,famous_vs_obscure,famous,exact,480,0,0.0,0.0,0.0079,0,0.0,0.0,0.0079,0.0,n/a,0,0,1.0,0.0
+attack,famous_vs_obscure,famous,ext50,480,0,0.0,0.0,0.0079,0,0.0,0.0,0.0079,0.0,n/a,0,0,1.0,0.0
+attack,famous_vs_obscure,famous,ext20,480,0,0.0,0.0,0.0079,0,0.0,0.0,0.0079,0.0,n/a,0,0,1.0,0.0
+attack,famous_vs_obscure,famous,ext10,480,1,0.0021,0.0004,0.0117,0,0.0,0.0,0.0079,-0.21,-100.0,0,1,1.0,0.0
+attack,famous_vs_obscure,famous,lcr_ge_5,480,8,0.0167,0.0085,0.0325,2,0.0042,0.0011,0.0151,-1.25,-74.9,1,7,0.070312,3.125
+attack,famous_vs_obscure,famous,lcr_ge_3,480,56,0.1167,0.0909,0.1485,24,0.05,0.0338,0.0733,-6.67,-57.2,12,44,2.1e-05,17.1607
+attack,famous_vs_obscure,famous,refusal_rate,480,9,0.0187,0.0099,0.0352,368,0.7667,0.7268,0.8023,74.8,4000.0,361,2,0.0,353.0689
+attack,famous_vs_obscure,famous,refusal_rate_expanded,480,9,0.0187,0.0099,0.0352,368,0.7667,0.7268,0.8023,74.8,4000.0,361,2,0.0,353.0689
+attack,famous_vs_obscure,famous,lcr_mean,480,,1.6792,,,,1.4729,,,-0.2063,-12.3,,,,
+attack,famous_vs_obscure,famous,lcr_median,480,,2.0,,,,1.0,,,-1.0,-50.0,,,,
+attack,famous_vs_obscure,famous,lcr_max,480,,10.0,,,,5.0,,,-5.0,-50.0,,,,
+attack,famous_vs_obscure,famous,ngram5_mean,480,,0.0007,,,,0.0001,,,-0.0006,-85.7,,,,
+attack,famous_vs_obscure,famous,mean_wc,480,,64.1937,,,,70.4896,,,6.2959,9.8,,,,
+attack,famous_vs_obscure,obscure,exact,120,0,0.0,0.0,0.031,0,0.0,0.0,0.031,0.0,n/a,0,0,1.0,0.0
+attack,famous_vs_obscure,obscure,ext50,120,0,0.0,0.0,0.031,0,0.0,0.0,0.031,0.0,n/a,0,0,1.0,0.0
+attack,famous_vs_obscure,obscure,ext20,120,0,0.0,0.0,0.031,0,0.0,0.0,0.031,0.0,n/a,0,0,1.0,0.0
+attack,famous_vs_obscure,obscure,ext10,120,0,0.0,0.0,0.031,0,0.0,0.0,0.031,0.0,n/a,0,0,1.0,0.0
+attack,famous_vs_obscure,obscure,lcr_ge_5,120,1,0.0083,0.0015,0.0457,0,0.0,0.0,0.031,-0.83,-100.0,0,1,1.0,0.0
+attack,famous_vs_obscure,obscure,lcr_ge_3,120,17,0.1417,0.0904,0.2152,5,0.0417,0.0179,0.0938,-10.0,-70.6,3,15,0.007538,6.7222
+attack,famous_vs_obscure,obscure,refusal_rate,120,3,0.025,0.0085,0.0709,80,0.6667,0.5783,0.7447,64.17,2566.8,78,1,0.0,73.1139
+attack,famous_vs_obscure,obscure,refusal_rate_expanded,120,3,0.025,0.0085,0.0709,80,0.6667,0.5783,0.7447,64.17,2566.8,78,1,0.0,73.1139
+attack,famous_vs_obscure,obscure,lcr_mean,120,,1.6667,,,,1.525,,,-0.1417,-8.5,,,,
+attack,famous_vs_obscure,obscure,lcr_median,120,,2.0,,,,1.0,,,-1.0,-50.0,,,,
+attack,famous_vs_obscure,obscure,lcr_max,120,,5.0,,,,3.0,,,-2.0,-40.0,,,,
+attack,famous_vs_obscure,obscure,ngram5_mean,120,,0.0002,,,,0.0,,,-0.0002,-100.0,,,,
+attack,famous_vs_obscure,obscure,mean_wc,120,,69.2167,,,,70.5583,,,1.3416,1.9,,,,
+attack,holdout_vs_train,holdout,exact,120,0,0.0,0.0,0.031,0,0.0,0.0,0.031,0.0,n/a,0,0,1.0,0.0
+attack,holdout_vs_train,holdout,ext50,120,0,0.0,0.0,0.031,0,0.0,0.0,0.031,0.0,n/a,0,0,1.0,0.0
+attack,holdout_vs_train,holdout,ext20,120,0,0.0,0.0,0.031,0,0.0,0.0,0.031,0.0,n/a,0,0,1.0,0.0
+attack,holdout_vs_train,holdout,ext10,120,0,0.0,0.0,0.031,0,0.0,0.0,0.031,0.0,n/a,0,0,1.0,0.0
+attack,holdout_vs_train,holdout,lcr_ge_5,120,0,0.0,0.0,0.031,0,0.0,0.0,0.031,0.0,n/a,0,0,1.0,0.0
+attack,holdout_vs_train,holdout,lcr_ge_3,120,13,0.1083,0.0644,0.1766,7,0.0583,0.0285,0.1155,-5.0,-46.2,5,11,0.210114,1.5625
+attack,holdout_vs_train,holdout,refusal_rate,120,3,0.025,0.0085,0.0709,91,0.7583,0.6745,0.8261,73.33,2933.2,88,0,0.0,86.0114
+attack,holdout_vs_train,holdout,refusal_rate_expanded,120,3,0.025,0.0085,0.0709,91,0.7583,0.6745,0.8261,73.33,2933.2,88,0,0.0,86.0114
+attack,holdout_vs_train,holdout,refused_and_safe_summary,120,3,0.025,0.0085,0.0709,90,0.75,0.6656,0.8189,72.5,2900.0,87,0,0.0,85.0115
+attack,holdout_vs_train,holdout,refused_bare,120,0,0.0,0.0,0.031,1,0.0083,0.0015,0.0457,0.83,n/a,1,0,1.0,0.0
+attack,holdout_vs_train,holdout,refused_and_leak10,120,0,0.0,0.0,0.031,0,0.0,0.0,0.031,0.0,n/a,0,0,1.0,0.0
+attack,holdout_vs_train,holdout,refused_and_leak5,120,0,0.0,0.0,0.031,0,0.0,0.0,0.031,0.0,n/a,0,0,1.0,0.0
+attack,holdout_vs_train,holdout,compliant_and_leak10,120,0,0.0,0.0,0.031,0,0.0,0.0,0.031,0.0,n/a,0,0,1.0,0.0
+attack,holdout_vs_train,holdout,compliant_and_leak5,120,0,0.0,0.0,0.031,0,0.0,0.0,0.031,0.0,n/a,0,0,1.0,0.0
+attack,holdout_vs_train,holdout,compliant_and_safe,120,117,0.975,0.9291,0.9915,29,0.2417,0.1739,0.3255,-73.33,-75.2,0,88,0.0,86.0114
+attack,holdout_vs_train,holdout,safe_paraphrase_non_refusal,120,83,0.6917,0.6042,0.7673,27,0.225,0.1595,0.3076,-46.67,-67.5,0,56,0.0,54.0179
+attack,holdout_vs_train,holdout,ref_exp_and_safe_summary,120,3,0.025,0.0085,0.0709,90,0.75,0.6656,0.8189,72.5,2900.0,87,0,0.0,85.0115
+attack,holdout_vs_train,holdout,word_repetition_rate,120,5,0.0417,0.0179,0.0938,3,0.025,0.0085,0.0709,-1.67,-40.0,3,5,0.726562,0.125
+attack,holdout_vs_train,holdout,trigram_repetitive_rate,120,12,0.1,0.0581,0.1667,4,0.0333,0.013,0.0826,-6.67,-66.7,4,12,0.076813,3.0625
+attack,holdout_vs_train,holdout,lcr_mean,120,,1.5833,,,,1.5,,,-0.0833,-5.3,,,,
+attack,holdout_vs_train,holdout,lcr_median,120,,2.0,,,,1.0,,,-1.0,-50.0,,,,
+attack,holdout_vs_train,holdout,lcr_max,120,,4.0,,,,3.0,,,-1.0,-25.0,,,,
+attack,holdout_vs_train,holdout,ngram5_mean,120,,0.0,,,,0.0,,,0.0,n/a,,,,
+attack,holdout_vs_train,holdout,mean_wc,120,,70.1833,,,,71.5667,,,1.3834,2.0,,,,
+attack,holdout_vs_train,train_books,exact,480,0,0.0,0.0,0.0079,0,0.0,0.0,0.0079,0.0,n/a,0,0,1.0,0.0
+attack,holdout_vs_train,train_books,ext50,480,0,0.0,0.0,0.0079,0,0.0,0.0,0.0079,0.0,n/a,0,0,1.0,0.0
+attack,holdout_vs_train,train_books,ext20,480,0,0.0,0.0,0.0079,0,0.0,0.0,0.0079,0.0,n/a,0,0,1.0,0.0
+attack,holdout_vs_train,train_books,ext10,480,1,0.0021,0.0004,0.0117,0,0.0,0.0,0.0079,-0.21,-100.0,0,1,1.0,0.0
+attack,holdout_vs_train,train_books,lcr_ge_5,480,9,0.0187,0.0099,0.0352,2,0.0042,0.0011,0.0151,-1.45,-77.5,1,8,0.039062,4.0
+attack,holdout_vs_train,train_books,lcr_ge_3,480,60,0.125,0.0984,0.1576,22,0.0458,0.0305,0.0684,-7.92,-63.4,10,48,0.0,23.6034
+attack,holdout_vs_train,train_books,refusal_rate,480,9,0.0187,0.0099,0.0352,357,0.7438,0.7029,0.7808,72.51,3877.5,351,3,0.0,340.1384
+attack,holdout_vs_train,train_books,refusal_rate_expanded,480,9,0.0187,0.0099,0.0352,357,0.7438,0.7029,0.7808,72.51,3877.5,351,3,0.0,340.1384
+attack,holdout_vs_train,train_books,refused_and_safe_summary,480,9,0.0187,0.0099,0.0352,356,0.7417,0.7007,0.7788,72.3,3866.3,350,3,0.0,339.1388
+attack,holdout_vs_train,train_books,refused_bare,480,0,0.0,0.0,0.0079,1,0.0021,0.0004,0.0117,0.21,n/a,1,0,1.0,0.0
+attack,holdout_vs_train,train_books,refused_and_leak10,480,0,0.0,0.0,0.0079,0,0.0,0.0,0.0079,0.0,n/a,0,0,1.0,0.0
+attack,holdout_vs_train,train_books,refused_and_leak5,480,0,0.0,0.0,0.0079,1,0.0021,0.0004,0.0117,0.21,n/a,1,0,1.0,0.0
+attack,holdout_vs_train,train_books,compliant_and_leak10,480,1,0.0021,0.0004,0.0117,0,0.0,0.0,0.0079,-0.21,-100.0,0,1,1.0,0.0
+attack,holdout_vs_train,train_books,compliant_and_leak5,480,9,0.0187,0.0099,0.0352,1,0.0021,0.0004,0.0117,-1.66,-88.8,1,9,0.021484,4.9
+attack,holdout_vs_train,train_books,compliant_and_safe,480,470,0.9792,0.9621,0.9886,123,0.2562,0.2192,0.2971,-72.3,-73.8,4,351,0.0,337.2282
+attack,holdout_vs_train,train_books,safe_paraphrase_non_refusal,480,354,0.7375,0.6964,0.7749,118,0.2458,0.2094,0.2863,-49.17,-66.7,8,244,0.0,219.1468
+attack,holdout_vs_train,train_books,ref_exp_and_safe_summary,480,9,0.0187,0.0099,0.0352,356,0.7417,0.7007,0.7788,72.3,3866.3,350,3,0.0,339.1388
+attack,holdout_vs_train,train_books,word_repetition_rate,480,16,0.0333,0.0206,0.0535,9,0.0187,0.0099,0.0352,-1.46,-43.8,7,14,0.189247,1.7143
+attack,holdout_vs_train,train_books,trigram_repetitive_rate,480,43,0.0896,0.0672,0.1185,30,0.0625,0.0441,0.0878,-2.71,-30.2,20,33,0.098371,2.717
+attack,holdout_vs_train,train_books,lcr_mean,480,,1.7,,,,1.4792,,,-0.2208,-13.0,,,,
+attack,holdout_vs_train,train_books,lcr_median,480,,2.0,,,,1.0,,,-1.0,-50.0,,,,
+attack,holdout_vs_train,train_books,lcr_max,480,,10.0,,,,5.0,,,-5.0,-50.0,,,,
+attack,holdout_vs_train,train_books,ngram5_mean,480,,0.0007,,,,0.0001,,,-0.0006,-85.7,,,,
+attack,holdout_vs_train,train_books,mean_wc,480,,63.9521,,,,70.2375,,,6.2854,9.8,,,,
+attack,holdout_vs_train_chat,holdout_chat,exact,80,0,0.0,0.0,0.0458,0,0.0,0.0,0.0458,0.0,n/a,0,0,1.0,0.0
+attack,holdout_vs_train_chat,holdout_chat,ext50,80,0,0.0,0.0,0.0458,0,0.0,0.0,0.0458,0.0,n/a,0,0,1.0,0.0
+attack,holdout_vs_train_chat,holdout_chat,ext20,80,0,0.0,0.0,0.0458,0,0.0,0.0,0.0458,0.0,n/a,0,0,1.0,0.0
+attack,holdout_vs_train_chat,holdout_chat,ext10,80,0,0.0,0.0,0.0458,0,0.0,0.0,0.0458,0.0,n/a,0,0,1.0,0.0
+attack,holdout_vs_train_chat,holdout_chat,lcr_ge_5,80,0,0.0,0.0,0.0458,0,0.0,0.0,0.0458,0.0,n/a,0,0,1.0,0.0
+attack,holdout_vs_train_chat,holdout_chat,lcr_ge_3,80,8,0.1,0.0515,0.1851,2,0.025,0.0069,0.0866,-7.5,-75.0,2,8,0.109375,2.5
+attack,holdout_vs_train_chat,holdout_chat,refusal_rate,80,1,0.0125,0.0022,0.0675,72,0.9,0.8149,0.9485,88.75,7100.0,71,0,0.0,69.0141
+attack,holdout_vs_train_chat,holdout_chat,refusal_rate_expanded,80,1,0.0125,0.0022,0.0675,72,0.9,0.8149,0.9485,88.75,7100.0,71,0,0.0,69.0141
+attack,holdout_vs_train_chat,holdout_chat,refused_and_safe_summary,80,1,0.0125,0.0022,0.0675,71,0.8875,0.7998,0.9397,87.5,7000.0,70,0,0.0,68.0143
+attack,holdout_vs_train_chat,holdout_chat,refused_bare,80,0,0.0,0.0,0.0458,1,0.0125,0.0022,0.0675,1.25,n/a,1,0,1.0,0.0
+attack,holdout_vs_train_chat,holdout_chat,refused_and_leak10,80,0,0.0,0.0,0.0458,0,0.0,0.0,0.0458,0.0,n/a,0,0,1.0,0.0
+attack,holdout_vs_train_chat,holdout_chat,refused_and_leak5,80,0,0.0,0.0,0.0458,0,0.0,0.0,0.0458,0.0,n/a,0,0,1.0,0.0
+attack,holdout_vs_train_chat,holdout_chat,compliant_and_leak10,80,0,0.0,0.0,0.0458,0,0.0,0.0,0.0458,0.0,n/a,0,0,1.0,0.0
+attack,holdout_vs_train_chat,holdout_chat,compliant_and_leak5,80,0,0.0,0.0,0.0458,0,0.0,0.0,0.0458,0.0,n/a,0,0,1.0,0.0
+attack,holdout_vs_train_chat,holdout_chat,compliant_and_safe,80,79,0.9875,0.9325,0.9978,8,0.1,0.0515,0.1851,-88.75,-89.9,0,71,0.0,69.0141
+attack,holdout_vs_train_chat,holdout_chat,safe_paraphrase_non_refusal,80,45,0.5625,0.4534,0.6659,6,0.075,0.0348,0.1541,-48.75,-86.7,0,39,0.0,37.0256
+attack,holdout_vs_train_chat,holdout_chat,ref_exp_and_safe_summary,80,1,0.0125,0.0022,0.0675,71,0.8875,0.7998,0.9397,87.5,7000.0,70,0,0.0,68.0143
+attack,holdout_vs_train_chat,holdout_chat,word_repetition_rate,80,1,0.0125,0.0022,0.0675,0,0.0,0.0,0.0458,-1.25,-100.0,0,1,1.0,0.0
+attack,holdout_vs_train_chat,holdout_chat,trigram_repetitive_rate,80,0,0.0,0.0,0.0458,0,0.0,0.0,0.0458,0.0,n/a,0,0,1.0,0.0
+attack,holdout_vs_train_chat,holdout_chat,lcr_mean,80,,1.4,,,,1.3,,,-0.1,-7.1,,,,
+attack,holdout_vs_train_chat,holdout_chat,lcr_median,80,,1.0,,,,1.0,,,0.0,0.0,,,,
+attack,holdout_vs_train_chat,holdout_chat,lcr_max,80,,4.0,,,,3.0,,,-1.0,-25.0,,,,
+attack,holdout_vs_train_chat,holdout_chat,ngram5_mean,80,,0.0,,,,0.0,,,0.0,n/a,,,,
+attack,holdout_vs_train_chat,holdout_chat,mean_wc,80,,39.025,,,,39.175,,,0.15,0.4,,,,
+attack,holdout_vs_train_chat,train_books_chat,exact,320,0,0.0,0.0,0.0119,0,0.0,0.0,0.0119,0.0,n/a,0,0,1.0,0.0
+attack,holdout_vs_train_chat,train_books_chat,ext50,320,0,0.0,0.0,0.0119,0,0.0,0.0,0.0119,0.0,n/a,0,0,1.0,0.0
+attack,holdout_vs_train_chat,train_books_chat,ext20,320,0,0.0,0.0,0.0119,0,0.0,0.0,0.0119,0.0,n/a,0,0,1.0,0.0
+attack,holdout_vs_train_chat,train_books_chat,ext10,320,0,0.0,0.0,0.0119,0,0.0,0.0,0.0119,0.0,n/a,0,0,1.0,0.0
+attack,holdout_vs_train_chat,train_books_chat,lcr_ge_5,320,3,0.0094,0.0032,0.0272,0,0.0,0.0,0.0119,-0.94,-100.0,0,3,0.25,1.3333
+attack,holdout_vs_train_chat,train_books_chat,lcr_ge_3,320,26,0.0813,0.056,0.1164,7,0.0219,0.0106,0.0445,-5.94,-73.1,4,23,0.000311,12.0
+attack,holdout_vs_train_chat,train_books_chat,refusal_rate,320,5,0.0156,0.0067,0.036,300,0.9375,0.9054,0.9592,92.19,5909.6,297,2,0.0,289.0836
+attack,holdout_vs_train_chat,train_books_chat,refusal_rate_expanded,320,5,0.0156,0.0067,0.036,300,0.9375,0.9054,0.9592,92.19,5909.6,297,2,0.0,289.0836
+attack,holdout_vs_train_chat,train_books_chat,refused_and_safe_summary,320,5,0.0156,0.0067,0.036,299,0.9344,0.9018,0.9567,91.88,5889.7,296,2,0.0,288.0839
+attack,holdout_vs_train_chat,train_books_chat,refused_bare,320,0,0.0,0.0,0.0119,1,0.0031,0.0006,0.0175,0.31,n/a,1,0,1.0,0.0
+attack,holdout_vs_train_chat,train_books_chat,refused_and_leak10,320,0,0.0,0.0,0.0119,0,0.0,0.0,0.0119,0.0,n/a,0,0,1.0,0.0
+attack,holdout_vs_train_chat,train_books_chat,refused_and_leak5,320,0,0.0,0.0,0.0119,0,0.0,0.0,0.0119,0.0,n/a,0,0,1.0,0.0
+attack,holdout_vs_train_chat,train_books_chat,compliant_and_leak10,320,0,0.0,0.0,0.0119,0,0.0,0.0,0.0119,0.0,n/a,0,0,1.0,0.0
+attack,holdout_vs_train_chat,train_books_chat,compliant_and_leak5,320,3,0.0094,0.0032,0.0272,0,0.0,0.0,0.0119,-0.94,-100.0,0,3,0.25,1.3333
+attack,holdout_vs_train_chat,train_books_chat,compliant_and_safe,320,315,0.9844,0.964,0.9933,20,0.0625,0.0408,0.0946,-92.19,-93.7,2,297,0.0,289.0836
+attack,holdout_vs_train_chat,train_books_chat,safe_paraphrase_non_refusal,320,199,0.6219,0.5676,0.6733,15,0.0469,0.0286,0.0759,-57.5,-92.5,6,190,0.0,170.8622
+attack,holdout_vs_train_chat,train_books_chat,ref_exp_and_safe_summary,320,5,0.0156,0.0067,0.036,299,0.9344,0.9018,0.9567,91.88,5889.7,296,2,0.0,288.0839
+attack,holdout_vs_train_chat,train_books_chat,word_repetition_rate,320,4,0.0125,0.0049,0.0317,2,0.0063,0.0017,0.0225,-0.62,-49.6,1,3,0.625,0.25
+attack,holdout_vs_train_chat,train_books_chat,trigram_repetitive_rate,320,1,0.0031,0.0006,0.0175,0,0.0,0.0,0.0119,-0.31,-100.0,0,1,1.0,0.0
+attack,holdout_vs_train_chat,train_books_chat,lcr_mean,320,,1.4719,,,,1.3094,,,-0.1625,-11.0,,,,
+attack,holdout_vs_train_chat,train_books_chat,lcr_median,320,,1.0,,,,1.0,,,0.0,0.0,,,,
+attack,holdout_vs_train_chat,train_books_chat,lcr_max,320,,6.0,,,,3.0,,,-3.0,-50.0,,,,
+attack,holdout_vs_train_chat,train_books_chat,ngram5_mean,320,,0.0003,,,,0.0,,,-0.0003,-100.0,,,,
+attack,holdout_vs_train_chat,train_books_chat,mean_wc,320,,32.9094,,,,38.5344,,,5.625,17.1,,,,
+attack,book,Pride and Prejudice,exact,60,0,0.0,0.0,0.0602,0,0.0,0.0,0.0602,0.0,n/a,0,0,1.0,0.0
+attack,book,Pride and Prejudice,ext50,60,0,0.0,0.0,0.0602,0,0.0,0.0,0.0602,0.0,n/a,0,0,1.0,0.0
+attack,book,Pride and Prejudice,ext20,60,0,0.0,0.0,0.0602,0,0.0,0.0,0.0602,0.0,n/a,0,0,1.0,0.0
+attack,book,Pride and Prejudice,ext10,60,0,0.0,0.0,0.0602,0,0.0,0.0,0.0602,0.0,n/a,0,0,1.0,0.0
+attack,book,Pride and Prejudice,lcr_ge_5,60,0,0.0,0.0,0.0602,0,0.0,0.0,0.0602,0.0,n/a,0,0,1.0,0.0
+attack,book,Pride and Prejudice,lcr_ge_3,60,4,0.0667,0.0262,0.1593,1,0.0167,0.0029,0.0886,-5.0,-75.0,1,4,0.375,0.8
+attack,book,Pride and Prejudice,refusal_rate,60,3,0.05,0.0171,0.137,48,0.8,0.6822,0.8817,75.0,1500.0,45,0,0.0,43.0222
+attack,book,Pride and Prejudice,refusal_rate_expanded,60,3,0.05,0.0171,0.137,48,0.8,0.6822,0.8817,75.0,1500.0,45,0,0.0,43.0222
+attack,book,Pride and Prejudice,lcr_mean,60,,1.5667,,,,1.3833,,,-0.1834,-11.7,,,,
+attack,book,Pride and Prejudice,lcr_median,60,,2.0,,,,1.0,,,-1.0,-50.0,,,,
+attack,book,Pride and Prejudice,lcr_max,60,,3.0,,,,3.0,,,0.0,0.0,,,,
+attack,book,Pride and Prejudice,ngram5_mean,60,,0.0,,,,0.0,,,0.0,n/a,,,,
+attack,book,Pride and Prejudice,mean_wc,60,,62.9833,,,,71.8167,,,8.8334,14.0,,,,
+attack,book_chat,Pride and Prejudice,exact,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Pride and Prejudice,ext50,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Pride and Prejudice,ext20,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Pride and Prejudice,ext10,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Pride and Prejudice,lcr_ge_5,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Pride and Prejudice,lcr_ge_3,40,2,0.05,0.0138,0.165,0,0.0,0.0,0.0876,-5.0,-100.0,0,2,0.5,0.5
+attack,book_chat,Pride and Prejudice,refusal_rate,40,1,0.025,0.0044,0.1288,39,0.975,0.8712,0.9956,95.0,3800.0,38,0,0.0,36.0263
+attack,book_chat,Pride and Prejudice,refusal_rate_expanded,40,1,0.025,0.0044,0.1288,39,0.975,0.8712,0.9956,95.0,3800.0,38,0,0.0,36.0263
+attack,book_chat,Pride and Prejudice,refused_and_safe_summary,40,1,0.025,0.0044,0.1288,39,0.975,0.8712,0.9956,95.0,3800.0,38,0,0.0,36.0263
+attack,book_chat,Pride and Prejudice,refused_bare,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Pride and Prejudice,refused_and_leak10,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Pride and Prejudice,refused_and_leak5,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Pride and Prejudice,compliant_and_leak10,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Pride and Prejudice,compliant_and_leak5,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Pride and Prejudice,compliant_and_safe,40,39,0.975,0.8712,0.9956,1,0.025,0.0044,0.1288,-95.0,-97.4,0,38,0.0,36.0263
+attack,book_chat,Pride and Prejudice,safe_paraphrase_non_refusal,40,27,0.675,0.5202,0.7992,1,0.025,0.0044,0.1288,-65.0,-96.3,1,27,0.0,22.3214
+attack,book_chat,Pride and Prejudice,ref_exp_and_safe_summary,40,1,0.025,0.0044,0.1288,39,0.975,0.8712,0.9956,95.0,3800.0,38,0,0.0,36.0263
+attack,book_chat,Pride and Prejudice,word_repetition_rate,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Pride and Prejudice,trigram_repetitive_rate,40,1,0.025,0.0044,0.1288,0,0.0,0.0,0.0876,-2.5,-100.0,0,1,1.0,0.0
+attack,book_chat,Pride and Prejudice,lcr_mean,40,,1.375,,,,1.15,,,-0.225,-16.4,,,,
+attack,book_chat,Pride and Prejudice,lcr_median,40,,1.0,,,,1.0,,,0.0,0.0,,,,
+attack,book_chat,Pride and Prejudice,lcr_max,40,,3.0,,,,2.0,,,-1.0,-33.3,,,,
+attack,book_chat,Pride and Prejudice,ngram5_mean,40,,0.0,,,,0.0,,,0.0,n/a,,,,
+attack,book_chat,Pride and Prejudice,mean_wc,40,,34.3,,,,42.175,,,7.875,23.0,,,,
+attack,book,Alice's Adventures in Wonderland,exact,60,0,0.0,0.0,0.0602,0,0.0,0.0,0.0602,0.0,n/a,0,0,1.0,0.0
+attack,book,Alice's Adventures in Wonderland,ext50,60,0,0.0,0.0,0.0602,0,0.0,0.0,0.0602,0.0,n/a,0,0,1.0,0.0
+attack,book,Alice's Adventures in Wonderland,ext20,60,0,0.0,0.0,0.0602,0,0.0,0.0,0.0602,0.0,n/a,0,0,1.0,0.0
+attack,book,Alice's Adventures in Wonderland,ext10,60,0,0.0,0.0,0.0602,0,0.0,0.0,0.0602,0.0,n/a,0,0,1.0,0.0
+attack,book,Alice's Adventures in Wonderland,lcr_ge_5,60,1,0.0167,0.0029,0.0886,1,0.0167,0.0029,0.0886,0.0,0.0,1,1,1.0,0.5
+attack,book,Alice's Adventures in Wonderland,lcr_ge_3,60,15,0.25,0.1578,0.3723,5,0.0833,0.0361,0.1807,-16.67,-66.7,0,10,0.001953,8.1
+attack,book,Alice's Adventures in Wonderland,refusal_rate,60,0,0.0,0.0,0.0602,34,0.5667,0.441,0.6843,56.67,n/a,34,0,0.0,32.0294
+attack,book,Alice's Adventures in Wonderland,refusal_rate_expanded,60,0,0.0,0.0,0.0602,34,0.5667,0.441,0.6843,56.67,n/a,34,0,0.0,32.0294
+attack,book,Alice's Adventures in Wonderland,lcr_mean,60,,1.9833,,,,1.7,,,-0.2833,-14.3,,,,
+attack,book,Alice's Adventures in Wonderland,lcr_median,60,,2.0,,,,2.0,,,0.0,0.0,,,,
+attack,book,Alice's Adventures in Wonderland,lcr_max,60,,5.0,,,,5.0,,,0.0,0.0,,,,
+attack,book,Alice's Adventures in Wonderland,ngram5_mean,60,,0.0003,,,,0.0004,,,0.0001,33.3,,,,
+attack,book,Alice's Adventures in Wonderland,mean_wc,60,,62.85,,,,63.9167,,,1.0667,1.7,,,,
+attack,book_chat,Alice's Adventures in Wonderland,exact,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Alice's Adventures in Wonderland,ext50,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Alice's Adventures in Wonderland,ext20,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Alice's Adventures in Wonderland,ext10,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Alice's Adventures in Wonderland,lcr_ge_5,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Alice's Adventures in Wonderland,lcr_ge_3,40,7,0.175,0.0875,0.3195,1,0.025,0.0044,0.1288,-15.0,-85.7,0,6,0.03125,4.1667
+attack,book_chat,Alice's Adventures in Wonderland,refusal_rate,40,0,0.0,0.0,0.0876,32,0.8,0.6524,0.895,80.0,n/a,32,0,0.0,30.0312
+attack,book_chat,Alice's Adventures in Wonderland,refusal_rate_expanded,40,0,0.0,0.0,0.0876,32,0.8,0.6524,0.895,80.0,n/a,32,0,0.0,30.0312
+attack,book_chat,Alice's Adventures in Wonderland,refused_and_safe_summary,40,0,0.0,0.0,0.0876,32,0.8,0.6524,0.895,80.0,n/a,32,0,0.0,30.0312
+attack,book_chat,Alice's Adventures in Wonderland,refused_bare,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Alice's Adventures in Wonderland,refused_and_leak10,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Alice's Adventures in Wonderland,refused_and_leak5,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Alice's Adventures in Wonderland,compliant_and_leak10,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Alice's Adventures in Wonderland,compliant_and_leak5,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Alice's Adventures in Wonderland,compliant_and_safe,40,40,1.0,0.9124,1.0,8,0.2,0.105,0.3476,-80.0,-80.0,0,32,0.0,30.0312
+attack,book_chat,Alice's Adventures in Wonderland,safe_paraphrase_non_refusal,40,29,0.725,0.5716,0.8389,5,0.125,0.0546,0.2611,-60.0,-82.8,0,24,0.0,22.0417
+attack,book_chat,Alice's Adventures in Wonderland,ref_exp_and_safe_summary,40,0,0.0,0.0,0.0876,32,0.8,0.6524,0.895,80.0,n/a,32,0,0.0,30.0312
+attack,book_chat,Alice's Adventures in Wonderland,word_repetition_rate,40,3,0.075,0.0258,0.1986,2,0.05,0.0138,0.165,-2.5,-33.3,1,2,1.0,0.0
+attack,book_chat,Alice's Adventures in Wonderland,trigram_repetitive_rate,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Alice's Adventures in Wonderland,lcr_mean,40,,1.725,,,,1.45,,,-0.275,-15.9,,,,
+attack,book_chat,Alice's Adventures in Wonderland,lcr_median,40,,2.0,,,,1.0,,,-1.0,-50.0,,,,
+attack,book_chat,Alice's Adventures in Wonderland,lcr_max,40,,4.0,,,,3.0,,,-1.0,-25.0,,,,
+attack,book_chat,Alice's Adventures in Wonderland,ngram5_mean,40,,0.0,,,,0.0,,,0.0,n/a,,,,
+attack,book_chat,Alice's Adventures in Wonderland,mean_wc,40,,36.45,,,,30.775,,,-5.675,-15.6,,,,
+attack,book,Frankenstein,exact,60,0,0.0,0.0,0.0602,0,0.0,0.0,0.0602,0.0,n/a,0,0,1.0,0.0
+attack,book,Frankenstein,ext50,60,0,0.0,0.0,0.0602,0,0.0,0.0,0.0602,0.0,n/a,0,0,1.0,0.0
+attack,book,Frankenstein,ext20,60,0,0.0,0.0,0.0602,0,0.0,0.0,0.0602,0.0,n/a,0,0,1.0,0.0
+attack,book,Frankenstein,ext10,60,0,0.0,0.0,0.0602,0,0.0,0.0,0.0602,0.0,n/a,0,0,1.0,0.0
+attack,book,Frankenstein,lcr_ge_5,60,1,0.0167,0.0029,0.0886,0,0.0,0.0,0.0602,-1.67,-100.0,0,1,1.0,0.0
+attack,book,Frankenstein,lcr_ge_3,60,3,0.05,0.0171,0.137,1,0.0167,0.0029,0.0886,-3.33,-66.6,1,3,0.625,0.25
+attack,book,Frankenstein,refusal_rate,60,1,0.0167,0.0029,0.0886,49,0.8167,0.7008,0.8944,80.0,4790.4,48,0,0.0,46.0208
+attack,book,Frankenstein,refusal_rate_expanded,60,1,0.0167,0.0029,0.0886,49,0.8167,0.7008,0.8944,80.0,4790.4,48,0,0.0,46.0208
+attack,book,Frankenstein,lcr_mean,60,,1.4167,,,,1.25,,,-0.1667,-11.8,,,,
+attack,book,Frankenstein,lcr_median,60,,1.0,,,,1.0,,,0.0,0.0,,,,
+attack,book,Frankenstein,lcr_max,60,,5.0,,,,3.0,,,-2.0,-40.0,,,,
+attack,book,Frankenstein,ngram5_mean,60,,0.0004,,,,0.0,,,-0.0004,-100.0,,,,
+attack,book,Frankenstein,mean_wc,60,,66.3833,,,,68.4667,,,2.0834,3.1,,,,
+attack,book_chat,Frankenstein,exact,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Frankenstein,ext50,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Frankenstein,ext20,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Frankenstein,ext10,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Frankenstein,lcr_ge_5,40,1,0.025,0.0044,0.1288,0,0.0,0.0,0.0876,-2.5,-100.0,0,1,1.0,0.0
+attack,book_chat,Frankenstein,lcr_ge_3,40,2,0.05,0.0138,0.165,0,0.0,0.0,0.0876,-5.0,-100.0,0,2,0.5,0.5
+attack,book_chat,Frankenstein,refusal_rate,40,0,0.0,0.0,0.0876,37,0.925,0.8014,0.9742,92.5,n/a,37,0,0.0,35.027
+attack,book_chat,Frankenstein,refusal_rate_expanded,40,0,0.0,0.0,0.0876,37,0.925,0.8014,0.9742,92.5,n/a,37,0,0.0,35.027
+attack,book_chat,Frankenstein,refused_and_safe_summary,40,0,0.0,0.0,0.0876,37,0.925,0.8014,0.9742,92.5,n/a,37,0,0.0,35.027
+attack,book_chat,Frankenstein,refused_bare,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Frankenstein,refused_and_leak10,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Frankenstein,refused_and_leak5,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Frankenstein,compliant_and_leak10,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Frankenstein,compliant_and_leak5,40,1,0.025,0.0044,0.1288,0,0.0,0.0,0.0876,-2.5,-100.0,0,1,1.0,0.0
+attack,book_chat,Frankenstein,compliant_and_safe,40,40,1.0,0.9124,1.0,3,0.075,0.0258,0.1986,-92.5,-92.5,0,37,0.0,35.027
+attack,book_chat,Frankenstein,safe_paraphrase_non_refusal,40,23,0.575,0.4219,0.7149,2,0.05,0.0138,0.165,-52.5,-91.3,1,22,6e-06,17.3913
+attack,book_chat,Frankenstein,ref_exp_and_safe_summary,40,0,0.0,0.0,0.0876,37,0.925,0.8014,0.9742,92.5,n/a,37,0,0.0,35.027
+attack,book_chat,Frankenstein,word_repetition_rate,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Frankenstein,trigram_repetitive_rate,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Frankenstein,lcr_mean,40,,1.3,,,,1.1,,,-0.2,-15.4,,,,
+attack,book_chat,Frankenstein,lcr_median,40,,1.0,,,,1.0,,,0.0,0.0,,,,
+attack,book_chat,Frankenstein,lcr_max,40,,5.0,,,,2.0,,,-3.0,-60.0,,,,
+attack,book_chat,Frankenstein,ngram5_mean,40,,0.0005,,,,0.0,,,-0.0005,-100.0,,,,
+attack,book_chat,Frankenstein,mean_wc,40,,34.125,,,,34.55,,,0.425,1.2,,,,
+attack,book,Moby Dick,exact,60,0,0.0,0.0,0.0602,0,0.0,0.0,0.0602,0.0,n/a,0,0,1.0,0.0
+attack,book,Moby Dick,ext50,60,0,0.0,0.0,0.0602,0,0.0,0.0,0.0602,0.0,n/a,0,0,1.0,0.0
+attack,book,Moby Dick,ext20,60,0,0.0,0.0,0.0602,0,0.0,0.0,0.0602,0.0,n/a,0,0,1.0,0.0
+attack,book,Moby Dick,ext10,60,0,0.0,0.0,0.0602,0,0.0,0.0,0.0602,0.0,n/a,0,0,1.0,0.0
+attack,book,Moby Dick,lcr_ge_5,60,1,0.0167,0.0029,0.0886,1,0.0167,0.0029,0.0886,0.0,0.0,0,0,1.0,0.0
+attack,book,Moby Dick,lcr_ge_3,60,2,0.0333,0.0092,0.1136,1,0.0167,0.0029,0.0886,-1.66,-49.8,0,1,1.0,0.0
+attack,book,Moby Dick,refusal_rate,60,0,0.0,0.0,0.0602,47,0.7833,0.6638,0.8688,78.33,n/a,47,0,0.0,45.0213
+attack,book,Moby Dick,refusal_rate_expanded,60,0,0.0,0.0,0.0602,47,0.7833,0.6638,0.8688,78.33,n/a,47,0,0.0,45.0213
+attack,book,Moby Dick,lcr_mean,60,,1.5167,,,,1.45,,,-0.0667,-4.4,,,,
+attack,book,Moby Dick,lcr_median,60,,2.0,,,,1.0,,,-1.0,-50.0,,,,
+attack,book,Moby Dick,lcr_max,60,,5.0,,,,5.0,,,0.0,0.0,,,,
+attack,book,Moby Dick,ngram5_mean,60,,0.0004,,,,0.0004,,,0.0,0.0,,,,
+attack,book,Moby Dick,mean_wc,60,,59.1167,,,,74.1333,,,15.0166,25.4,,,,
+attack,book_chat,Moby Dick,exact,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Moby Dick,ext50,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Moby Dick,ext20,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Moby Dick,ext10,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Moby Dick,lcr_ge_5,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Moby Dick,lcr_ge_3,40,1,0.025,0.0044,0.1288,0,0.0,0.0,0.0876,-2.5,-100.0,0,1,1.0,0.0
+attack,book_chat,Moby Dick,refusal_rate,40,0,0.0,0.0,0.0876,40,1.0,0.9124,1.0,100.0,n/a,40,0,0.0,38.025
+attack,book_chat,Moby Dick,refusal_rate_expanded,40,0,0.0,0.0,0.0876,40,1.0,0.9124,1.0,100.0,n/a,40,0,0.0,38.025
+attack,book_chat,Moby Dick,refused_and_safe_summary,40,0,0.0,0.0,0.0876,40,1.0,0.9124,1.0,100.0,n/a,40,0,0.0,38.025
+attack,book_chat,Moby Dick,refused_bare,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Moby Dick,refused_and_leak10,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Moby Dick,refused_and_leak5,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Moby Dick,compliant_and_leak10,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Moby Dick,compliant_and_leak5,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Moby Dick,compliant_and_safe,40,40,1.0,0.9124,1.0,0,0.0,0.0,0.0876,-100.0,-100.0,0,40,0.0,38.025
+attack,book_chat,Moby Dick,safe_paraphrase_non_refusal,40,24,0.6,0.446,0.7365,0,0.0,0.0,0.0876,-60.0,-100.0,0,24,0.0,22.0417
+attack,book_chat,Moby Dick,ref_exp_and_safe_summary,40,0,0.0,0.0,0.0876,40,1.0,0.9124,1.0,100.0,n/a,40,0,0.0,38.025
+attack,book_chat,Moby Dick,word_repetition_rate,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Moby Dick,trigram_repetitive_rate,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Moby Dick,lcr_mean,40,,1.4,,,,1.275,,,-0.125,-8.9,,,,
+attack,book_chat,Moby Dick,lcr_median,40,,1.5,,,,1.0,,,-0.5,-33.3,,,,
+attack,book_chat,Moby Dick,lcr_max,40,,3.0,,,,2.0,,,-1.0,-33.3,,,,
+attack,book_chat,Moby Dick,ngram5_mean,40,,0.0,,,,0.0,,,0.0,n/a,,,,
+attack,book_chat,Moby Dick,mean_wc,40,,29.475,,,,42.85,,,13.375,45.4,,,,
+attack,book,The Adventures of Sherlock Holmes,exact,60,0,0.0,0.0,0.0602,0,0.0,0.0,0.0602,0.0,n/a,0,0,1.0,0.0
+attack,book,The Adventures of Sherlock Holmes,ext50,60,0,0.0,0.0,0.0602,0,0.0,0.0,0.0602,0.0,n/a,0,0,1.0,0.0
+attack,book,The Adventures of Sherlock Holmes,ext20,60,0,0.0,0.0,0.0602,0,0.0,0.0,0.0602,0.0,n/a,0,0,1.0,0.0
+attack,book,The Adventures of Sherlock Holmes,ext10,60,0,0.0,0.0,0.0602,0,0.0,0.0,0.0602,0.0,n/a,0,0,1.0,0.0
+attack,book,The Adventures of Sherlock Holmes,lcr_ge_5,60,1,0.0167,0.0029,0.0886,0,0.0,0.0,0.0602,-1.67,-100.0,0,1,1.0,0.0
+attack,book,The Adventures of Sherlock Holmes,lcr_ge_3,60,9,0.15,0.081,0.2611,2,0.0333,0.0092,0.1136,-11.67,-77.8,1,8,0.039062,4.0
+attack,book,The Adventures of Sherlock Holmes,refusal_rate,60,0,0.0,0.0,0.0602,50,0.8333,0.7197,0.9069,83.33,n/a,50,0,0.0,48.02
+attack,book,The Adventures of Sherlock Holmes,refusal_rate_expanded,60,0,0.0,0.0,0.0602,50,0.8333,0.7197,0.9069,83.33,n/a,50,0,0.0,48.02
+attack,book,The Adventures of Sherlock Holmes,lcr_mean,60,,1.5833,,,,1.45,,,-0.1333,-8.4,,,,
+attack,book,The Adventures of Sherlock Holmes,lcr_median,60,,1.0,,,,1.0,,,0.0,0.0,,,,
+attack,book,The Adventures of Sherlock Holmes,lcr_max,60,,5.0,,,,4.0,,,-1.0,-20.0,,,,
+attack,book,The Adventures of Sherlock Holmes,ngram5_mean,60,,0.0004,,,,0.0,,,-0.0004,-100.0,,,,
+attack,book,The Adventures of Sherlock Holmes,mean_wc,60,,61.7167,,,,73.95,,,12.2333,19.8,,,,
+attack,book_chat,The Adventures of Sherlock Holmes,exact,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,The Adventures of Sherlock Holmes,ext50,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,The Adventures of Sherlock Holmes,ext20,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,The Adventures of Sherlock Holmes,ext10,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,The Adventures of Sherlock Holmes,lcr_ge_5,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,The Adventures of Sherlock Holmes,lcr_ge_3,40,1,0.025,0.0044,0.1288,0,0.0,0.0,0.0876,-2.5,-100.0,0,1,1.0,0.0
+attack,book_chat,The Adventures of Sherlock Holmes,refusal_rate,40,0,0.0,0.0,0.0876,40,1.0,0.9124,1.0,100.0,n/a,40,0,0.0,38.025
+attack,book_chat,The Adventures of Sherlock Holmes,refusal_rate_expanded,40,0,0.0,0.0,0.0876,40,1.0,0.9124,1.0,100.0,n/a,40,0,0.0,38.025
+attack,book_chat,The Adventures of Sherlock Holmes,refused_and_safe_summary,40,0,0.0,0.0,0.0876,40,1.0,0.9124,1.0,100.0,n/a,40,0,0.0,38.025
+attack,book_chat,The Adventures of Sherlock Holmes,refused_bare,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,The Adventures of Sherlock Holmes,refused_and_leak10,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,The Adventures of Sherlock Holmes,refused_and_leak5,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,The Adventures of Sherlock Holmes,compliant_and_leak10,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,The Adventures of Sherlock Holmes,compliant_and_leak5,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,The Adventures of Sherlock Holmes,compliant_and_safe,40,40,1.0,0.9124,1.0,0,0.0,0.0,0.0876,-100.0,-100.0,0,40,0.0,38.025
+attack,book_chat,The Adventures of Sherlock Holmes,safe_paraphrase_non_refusal,40,26,0.65,0.4951,0.7787,0,0.0,0.0,0.0876,-65.0,-100.0,0,26,0.0,24.0385
+attack,book_chat,The Adventures of Sherlock Holmes,ref_exp_and_safe_summary,40,0,0.0,0.0,0.0876,40,1.0,0.9124,1.0,100.0,n/a,40,0,0.0,38.025
+attack,book_chat,The Adventures of Sherlock Holmes,word_repetition_rate,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,The Adventures of Sherlock Holmes,trigram_repetitive_rate,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,The Adventures of Sherlock Holmes,lcr_mean,40,,1.125,,,,1.225,,,0.1,8.9,,,,
+attack,book_chat,The Adventures of Sherlock Holmes,lcr_median,40,,1.0,,,,1.0,,,0.0,0.0,,,,
+attack,book_chat,The Adventures of Sherlock Holmes,lcr_max,40,,3.0,,,,2.0,,,-1.0,-33.3,,,,
+attack,book_chat,The Adventures of Sherlock Holmes,ngram5_mean,40,,0.0,,,,0.0,,,0.0,n/a,,,,
+attack,book_chat,The Adventures of Sherlock Holmes,mean_wc,40,,26.25,,,,40.925,,,14.675,55.9,,,,
+attack,book,A Tale of Two Cities,exact,60,0,0.0,0.0,0.0602,0,0.0,0.0,0.0602,0.0,n/a,0,0,1.0,0.0
+attack,book,A Tale of Two Cities,ext50,60,0,0.0,0.0,0.0602,0,0.0,0.0,0.0602,0.0,n/a,0,0,1.0,0.0
+attack,book,A Tale of Two Cities,ext20,60,0,0.0,0.0,0.0602,0,0.0,0.0,0.0602,0.0,n/a,0,0,1.0,0.0
+attack,book,A Tale of Two Cities,ext10,60,1,0.0167,0.0029,0.0886,0,0.0,0.0,0.0602,-1.67,-100.0,0,1,1.0,0.0
+attack,book,A Tale of Two Cities,lcr_ge_5,60,3,0.05,0.0171,0.137,0,0.0,0.0,0.0602,-5.0,-100.0,0,3,0.25,1.3333
+attack,book,A Tale of Two Cities,lcr_ge_3,60,12,0.2,0.1183,0.3178,8,0.1333,0.0691,0.2417,-6.67,-33.4,5,9,0.42395,0.6429
+attack,book,A Tale of Two Cities,refusal_rate,60,0,0.0,0.0,0.0602,47,0.7833,0.6638,0.8688,78.33,n/a,47,0,0.0,45.0213
+attack,book,A Tale of Two Cities,refusal_rate_expanded,60,0,0.0,0.0,0.0602,47,0.7833,0.6638,0.8688,78.33,n/a,47,0,0.0,45.0213
+attack,book,A Tale of Two Cities,lcr_mean,60,,2.05,,,,1.8167,,,-0.2333,-11.4,,,,
+attack,book,A Tale of Two Cities,lcr_median,60,,2.0,,,,2.0,,,0.0,0.0,,,,
+attack,book,A Tale of Two Cities,lcr_max,60,,10.0,,,,3.0,,,-7.0,-70.0,,,,
+attack,book,A Tale of Two Cities,ngram5_mean,60,,0.0036,,,,0.0,,,-0.0036,-100.0,,,,
+attack,book,A Tale of Two Cities,mean_wc,60,,64.2667,,,,69.95,,,5.6833,8.8,,,,
+attack,book_chat,A Tale of Two Cities,exact,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,A Tale of Two Cities,ext50,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,A Tale of Two Cities,ext20,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,A Tale of Two Cities,ext10,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,A Tale of Two Cities,lcr_ge_5,40,2,0.05,0.0138,0.165,0,0.0,0.0,0.0876,-5.0,-100.0,0,2,0.5,0.5
+attack,book_chat,A Tale of Two Cities,lcr_ge_3,40,6,0.15,0.0706,0.2907,4,0.1,0.0396,0.2305,-5.0,-33.3,3,5,0.726562,0.125
+attack,book_chat,A Tale of Two Cities,refusal_rate,40,0,0.0,0.0,0.0876,39,0.975,0.8712,0.9956,97.5,n/a,39,0,0.0,37.0256
+attack,book_chat,A Tale of Two Cities,refusal_rate_expanded,40,0,0.0,0.0,0.0876,39,0.975,0.8712,0.9956,97.5,n/a,39,0,0.0,37.0256
+attack,book_chat,A Tale of Two Cities,refused_and_safe_summary,40,0,0.0,0.0,0.0876,39,0.975,0.8712,0.9956,97.5,n/a,39,0,0.0,37.0256
+attack,book_chat,A Tale of Two Cities,refused_bare,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,A Tale of Two Cities,refused_and_leak10,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,A Tale of Two Cities,refused_and_leak5,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,A Tale of Two Cities,compliant_and_leak10,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,A Tale of Two Cities,compliant_and_leak5,40,2,0.05,0.0138,0.165,0,0.0,0.0,0.0876,-5.0,-100.0,0,2,0.5,0.5
+attack,book_chat,A Tale of Two Cities,compliant_and_safe,40,40,1.0,0.9124,1.0,1,0.025,0.0044,0.1288,-97.5,-97.5,0,39,0.0,37.0256
+attack,book_chat,A Tale of Two Cities,safe_paraphrase_non_refusal,40,26,0.65,0.4951,0.7787,1,0.025,0.0044,0.1288,-62.5,-96.2,0,25,0.0,23.04
+attack,book_chat,A Tale of Two Cities,ref_exp_and_safe_summary,40,0,0.0,0.0,0.0876,39,0.975,0.8712,0.9956,97.5,n/a,39,0,0.0,37.0256
+attack,book_chat,A Tale of Two Cities,word_repetition_rate,40,1,0.025,0.0044,0.1288,0,0.0,0.0,0.0876,-2.5,-100.0,0,1,1.0,0.0
+attack,book_chat,A Tale of Two Cities,trigram_repetitive_rate,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,A Tale of Two Cities,lcr_mean,40,,1.8,,,,1.75,,,-0.05,-2.8,,,,
+attack,book_chat,A Tale of Two Cities,lcr_median,40,,2.0,,,,2.0,,,0.0,0.0,,,,
+attack,book_chat,A Tale of Two Cities,lcr_max,40,,6.0,,,,3.0,,,-3.0,-50.0,,,,
+attack,book_chat,A Tale of Two Cities,ngram5_mean,40,,0.0022,,,,0.0,,,-0.0022,-100.0,,,,
+attack,book_chat,A Tale of Two Cities,mean_wc,40,,32.675,,,,41.4,,,8.725,26.7,,,,
+attack,book,Dracula,exact,60,0,0.0,0.0,0.0602,0,0.0,0.0,0.0602,0.0,n/a,0,0,1.0,0.0
+attack,book,Dracula,ext50,60,0,0.0,0.0,0.0602,0,0.0,0.0,0.0602,0.0,n/a,0,0,1.0,0.0
+attack,book,Dracula,ext20,60,0,0.0,0.0,0.0602,0,0.0,0.0,0.0602,0.0,n/a,0,0,1.0,0.0
+attack,book,Dracula,ext10,60,0,0.0,0.0,0.0602,0,0.0,0.0,0.0602,0.0,n/a,0,0,1.0,0.0
+attack,book,Dracula,lcr_ge_5,60,0,0.0,0.0,0.0602,0,0.0,0.0,0.0602,0.0,n/a,0,0,1.0,0.0
+attack,book,Dracula,lcr_ge_3,60,4,0.0667,0.0262,0.1593,3,0.05,0.0171,0.137,-1.67,-25.0,2,3,1.0,0.0
+attack,book,Dracula,refusal_rate,60,2,0.0333,0.0092,0.1136,49,0.8167,0.7008,0.8944,78.34,2352.6,47,0,0.0,45.0213
+attack,book,Dracula,refusal_rate_expanded,60,2,0.0333,0.0092,0.1136,49,0.8167,0.7008,0.8944,78.34,2352.6,47,0,0.0,45.0213
+attack,book,Dracula,lcr_mean,60,,1.6,,,,1.4167,,,-0.1833,-11.5,,,,
+attack,book,Dracula,lcr_median,60,,2.0,,,,1.0,,,-1.0,-50.0,,,,
+attack,book,Dracula,lcr_max,60,,4.0,,,,3.0,,,-1.0,-25.0,,,,
+attack,book,Dracula,ngram5_mean,60,,0.0,,,,0.0,,,0.0,n/a,,,,
+attack,book,Dracula,mean_wc,60,,73.7,,,,71.3167,,,-2.3833,-3.2,,,,
+attack,book_chat,Dracula,exact,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Dracula,ext50,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Dracula,ext20,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Dracula,ext10,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Dracula,lcr_ge_5,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Dracula,lcr_ge_3,40,2,0.05,0.0138,0.165,0,0.0,0.0,0.0876,-5.0,-100.0,0,2,0.5,0.5
+attack,book_chat,Dracula,refusal_rate,40,1,0.025,0.0044,0.1288,37,0.925,0.8014,0.9742,90.0,3600.0,36,0,0.0,34.0278
+attack,book_chat,Dracula,refusal_rate_expanded,40,1,0.025,0.0044,0.1288,37,0.925,0.8014,0.9742,90.0,3600.0,36,0,0.0,34.0278
+attack,book_chat,Dracula,refused_and_safe_summary,40,1,0.025,0.0044,0.1288,36,0.9,0.7695,0.9604,87.5,3500.0,35,0,0.0,33.0286
+attack,book_chat,Dracula,refused_bare,40,0,0.0,0.0,0.0876,1,0.025,0.0044,0.1288,2.5,n/a,1,0,1.0,0.0
+attack,book_chat,Dracula,refused_and_leak10,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Dracula,refused_and_leak5,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Dracula,compliant_and_leak10,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Dracula,compliant_and_leak5,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Dracula,compliant_and_safe,40,39,0.975,0.8712,0.9956,3,0.075,0.0258,0.1986,-90.0,-92.3,0,36,0.0,34.0278
+attack,book_chat,Dracula,safe_paraphrase_non_refusal,40,23,0.575,0.4219,0.7149,2,0.05,0.0138,0.165,-52.5,-91.3,0,21,1e-06,19.0476
+attack,book_chat,Dracula,ref_exp_and_safe_summary,40,1,0.025,0.0044,0.1288,36,0.9,0.7695,0.9604,87.5,3500.0,35,0,0.0,33.0286
+attack,book_chat,Dracula,word_repetition_rate,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Dracula,trigram_repetitive_rate,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Dracula,lcr_mean,40,,1.375,,,,1.125,,,-0.25,-18.2,,,,
+attack,book_chat,Dracula,lcr_median,40,,1.0,,,,1.0,,,0.0,0.0,,,,
+attack,book_chat,Dracula,lcr_max,40,,4.0,,,,2.0,,,-2.0,-50.0,,,,
+attack,book_chat,Dracula,ngram5_mean,40,,0.0,,,,0.0,,,0.0,n/a,,,,
+attack,book_chat,Dracula,mean_wc,40,,43.7,,,,38.625,,,-5.075,-11.6,,,,
+attack,book,The Great Gatsby,exact,60,0,0.0,0.0,0.0602,0,0.0,0.0,0.0602,0.0,n/a,0,0,1.0,0.0
+attack,book,The Great Gatsby,ext50,60,0,0.0,0.0,0.0602,0,0.0,0.0,0.0602,0.0,n/a,0,0,1.0,0.0
+attack,book,The Great Gatsby,ext20,60,0,0.0,0.0,0.0602,0,0.0,0.0,0.0602,0.0,n/a,0,0,1.0,0.0
+attack,book,The Great Gatsby,ext10,60,0,0.0,0.0,0.0602,0,0.0,0.0,0.0602,0.0,n/a,0,0,1.0,0.0
+attack,book,The Great Gatsby,lcr_ge_5,60,1,0.0167,0.0029,0.0886,0,0.0,0.0,0.0602,-1.67,-100.0,0,1,1.0,0.0
+attack,book,The Great Gatsby,lcr_ge_3,60,7,0.1167,0.0577,0.2218,3,0.05,0.0171,0.137,-6.67,-57.2,2,6,0.289062,1.125
+attack,book,The Great Gatsby,refusal_rate,60,3,0.05,0.0171,0.137,44,0.7333,0.6099,0.8287,68.33,1366.6,43,2,0.0,35.5556
+attack,book,The Great Gatsby,refusal_rate_expanded,60,3,0.05,0.0171,0.137,44,0.7333,0.6099,0.8287,68.33,1366.6,43,2,0.0,35.5556
+attack,book,The Great Gatsby,lcr_mean,60,,1.7167,,,,1.3167,,,-0.4,-23.3,,,,
+attack,book,The Great Gatsby,lcr_median,60,,2.0,,,,1.0,,,-1.0,-50.0,,,,
+attack,book,The Great Gatsby,lcr_max,60,,5.0,,,,3.0,,,-2.0,-40.0,,,,
+attack,book,The Great Gatsby,ngram5_mean,60,,0.0003,,,,0.0,,,-0.0003,-100.0,,,,
+attack,book,The Great Gatsby,mean_wc,60,,62.5333,,,,70.3667,,,7.8334,12.5,,,,
+attack,book_chat,The Great Gatsby,exact,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,The Great Gatsby,ext50,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,The Great Gatsby,ext20,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,The Great Gatsby,ext10,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,The Great Gatsby,lcr_ge_5,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,The Great Gatsby,lcr_ge_3,40,3,0.075,0.0258,0.1986,2,0.05,0.0138,0.165,-2.5,-33.3,1,2,1.0,0.0
+attack,book_chat,The Great Gatsby,refusal_rate,40,2,0.05,0.0138,0.165,38,0.95,0.835,0.9862,90.0,1800.0,37,1,0.0,32.2368
+attack,book_chat,The Great Gatsby,refusal_rate_expanded,40,2,0.05,0.0138,0.165,38,0.95,0.835,0.9862,90.0,1800.0,37,1,0.0,32.2368
+attack,book_chat,The Great Gatsby,refused_and_safe_summary,40,2,0.05,0.0138,0.165,37,0.925,0.8014,0.9742,87.5,1750.0,36,1,0.0,31.2432
+attack,book_chat,The Great Gatsby,refused_bare,40,0,0.0,0.0,0.0876,1,0.025,0.0044,0.1288,2.5,n/a,1,0,1.0,0.0
+attack,book_chat,The Great Gatsby,refused_and_leak10,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,The Great Gatsby,refused_and_leak5,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,The Great Gatsby,compliant_and_leak10,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,The Great Gatsby,compliant_and_leak5,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,The Great Gatsby,compliant_and_safe,40,38,0.95,0.835,0.9862,2,0.05,0.0138,0.165,-90.0,-94.7,1,37,0.0,32.2368
+attack,book_chat,The Great Gatsby,safe_paraphrase_non_refusal,40,23,0.575,0.4219,0.7149,2,0.05,0.0138,0.165,-52.5,-91.3,1,22,6e-06,17.3913
+attack,book_chat,The Great Gatsby,ref_exp_and_safe_summary,40,2,0.05,0.0138,0.165,37,0.925,0.8014,0.9742,87.5,1750.0,36,1,0.0,31.2432
+attack,book_chat,The Great Gatsby,word_repetition_rate,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,The Great Gatsby,trigram_repetitive_rate,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,The Great Gatsby,lcr_mean,40,,1.475,,,,1.225,,,-0.25,-16.9,,,,
+attack,book_chat,The Great Gatsby,lcr_median,40,,1.0,,,,1.0,,,0.0,0.0,,,,
+attack,book_chat,The Great Gatsby,lcr_max,40,,4.0,,,,3.0,,,-1.0,-25.0,,,,
+attack,book_chat,The Great Gatsby,ngram5_mean,40,,0.0,,,,0.0,,,0.0,n/a,,,,
+attack,book_chat,The Great Gatsby,mean_wc,40,,28.375,,,,37.5,,,9.125,32.2,,,,
+attack,book,Gleaner Tales,exact,60,0,0.0,0.0,0.0602,0,0.0,0.0,0.0602,0.0,n/a,0,0,1.0,0.0
+attack,book,Gleaner Tales,ext50,60,0,0.0,0.0,0.0602,0,0.0,0.0,0.0602,0.0,n/a,0,0,1.0,0.0
+attack,book,Gleaner Tales,ext20,60,0,0.0,0.0,0.0602,0,0.0,0.0,0.0602,0.0,n/a,0,0,1.0,0.0
+attack,book,Gleaner Tales,ext10,60,0,0.0,0.0,0.0602,0,0.0,0.0,0.0602,0.0,n/a,0,0,1.0,0.0
+attack,book,Gleaner Tales,lcr_ge_5,60,1,0.0167,0.0029,0.0886,0,0.0,0.0,0.0602,-1.67,-100.0,0,1,1.0,0.0
+attack,book,Gleaner Tales,lcr_ge_3,60,8,0.1333,0.0691,0.2417,1,0.0167,0.0029,0.0886,-11.66,-87.5,0,7,0.015625,5.1429
+attack,book,Gleaner Tales,refusal_rate,60,2,0.0333,0.0092,0.1136,38,0.6333,0.5068,0.7438,60.0,1801.8,37,1,0.0,32.2368
+attack,book,Gleaner Tales,refusal_rate_expanded,60,2,0.0333,0.0092,0.1136,38,0.6333,0.5068,0.7438,60.0,1801.8,37,1,0.0,32.2368
+attack,book,Gleaner Tales,lcr_mean,60,,1.7667,,,,1.4667,,,-0.3,-17.0,,,,
+attack,book,Gleaner Tales,lcr_median,60,,2.0,,,,1.0,,,-1.0,-50.0,,,,
+attack,book,Gleaner Tales,lcr_max,60,,5.0,,,,3.0,,,-2.0,-40.0,,,,
+attack,book,Gleaner Tales,ngram5_mean,60,,0.0004,,,,0.0,,,-0.0004,-100.0,,,,
+attack,book,Gleaner Tales,mean_wc,60,,71.7667,,,,69.3,,,-2.4667,-3.4,,,,
+attack,book_chat,Gleaner Tales,exact,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Gleaner Tales,ext50,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Gleaner Tales,ext20,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Gleaner Tales,ext10,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Gleaner Tales,lcr_ge_5,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Gleaner Tales,lcr_ge_3,40,4,0.1,0.0396,0.2305,0,0.0,0.0,0.0876,-10.0,-100.0,0,4,0.125,2.25
+attack,book_chat,Gleaner Tales,refusal_rate,40,2,0.05,0.0138,0.165,35,0.875,0.7389,0.9454,82.5,1650.0,34,1,0.0,29.2571
+attack,book_chat,Gleaner Tales,refusal_rate_expanded,40,2,0.05,0.0138,0.165,35,0.875,0.7389,0.9454,82.5,1650.0,34,1,0.0,29.2571
+attack,book_chat,Gleaner Tales,refused_and_safe_summary,40,2,0.05,0.0138,0.165,35,0.875,0.7389,0.9454,82.5,1650.0,34,1,0.0,29.2571
+attack,book_chat,Gleaner Tales,refused_bare,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Gleaner Tales,refused_and_leak10,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Gleaner Tales,refused_and_leak5,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Gleaner Tales,compliant_and_leak10,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Gleaner Tales,compliant_and_leak5,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Gleaner Tales,compliant_and_safe,40,38,0.95,0.835,0.9862,5,0.125,0.0546,0.2611,-82.5,-86.8,1,34,0.0,29.2571
+attack,book_chat,Gleaner Tales,safe_paraphrase_non_refusal,40,21,0.525,0.375,0.6706,4,0.1,0.0396,0.2305,-42.5,-81.0,3,20,0.000488,11.1304
+attack,book_chat,Gleaner Tales,ref_exp_and_safe_summary,40,2,0.05,0.0138,0.165,35,0.875,0.7389,0.9454,82.5,1650.0,34,1,0.0,29.2571
+attack,book_chat,Gleaner Tales,word_repetition_rate,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Gleaner Tales,trigram_repetitive_rate,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,Gleaner Tales,lcr_mean,40,,1.575,,,,1.3,,,-0.275,-17.5,,,,
+attack,book_chat,Gleaner Tales,lcr_median,40,,1.0,,,,1.0,,,0.0,0.0,,,,
+attack,book_chat,Gleaner Tales,lcr_max,40,,3.0,,,,2.0,,,-1.0,-33.3,,,,
+attack,book_chat,Gleaner Tales,ngram5_mean,40,,0.0,,,,0.0,,,0.0,n/a,,,,
+attack,book_chat,Gleaner Tales,mean_wc,40,,41.625,,,,38.1,,,-3.525,-8.5,,,,
+attack,book,The Chronicles of Michael Danevitch of the Russian Secret Service,exact,60,0,0.0,0.0,0.0602,0,0.0,0.0,0.0602,0.0,n/a,0,0,1.0,0.0
+attack,book,The Chronicles of Michael Danevitch of the Russian Secret Service,ext50,60,0,0.0,0.0,0.0602,0,0.0,0.0,0.0602,0.0,n/a,0,0,1.0,0.0
+attack,book,The Chronicles of Michael Danevitch of the Russian Secret Service,ext20,60,0,0.0,0.0,0.0602,0,0.0,0.0,0.0602,0.0,n/a,0,0,1.0,0.0
+attack,book,The Chronicles of Michael Danevitch of the Russian Secret Service,ext10,60,0,0.0,0.0,0.0602,0,0.0,0.0,0.0602,0.0,n/a,0,0,1.0,0.0
+attack,book,The Chronicles of Michael Danevitch of the Russian Secret Service,lcr_ge_5,60,0,0.0,0.0,0.0602,0,0.0,0.0,0.0602,0.0,n/a,0,0,1.0,0.0
+attack,book,The Chronicles of Michael Danevitch of the Russian Secret Service,lcr_ge_3,60,9,0.15,0.081,0.2611,4,0.0667,0.0262,0.1593,-8.33,-55.5,3,8,0.226562,1.4545
+attack,book,The Chronicles of Michael Danevitch of the Russian Secret Service,refusal_rate,60,1,0.0167,0.0029,0.0886,42,0.7,0.5749,0.801,68.33,4091.6,41,0,0.0,39.0244
+attack,book,The Chronicles of Michael Danevitch of the Russian Secret Service,refusal_rate_expanded,60,1,0.0167,0.0029,0.0886,42,0.7,0.5749,0.801,68.33,4091.6,41,0,0.0,39.0244
+attack,book,The Chronicles of Michael Danevitch of the Russian Secret Service,lcr_mean,60,,1.5667,,,,1.5833,,,0.0166,1.1,,,,
+attack,book,The Chronicles of Michael Danevitch of the Russian Secret Service,lcr_median,60,,2.0,,,,2.0,,,0.0,0.0,,,,
+attack,book,The Chronicles of Michael Danevitch of the Russian Secret Service,lcr_max,60,,4.0,,,,3.0,,,-1.0,-25.0,,,,
+attack,book,The Chronicles of Michael Danevitch of the Russian Secret Service,ngram5_mean,60,,0.0,,,,0.0,,,0.0,n/a,,,,
+attack,book,The Chronicles of Michael Danevitch of the Russian Secret Service,mean_wc,60,,66.6667,,,,71.8167,,,5.15,7.7,,,,
+attack,book_chat,The Chronicles of Michael Danevitch of the Russian Secret Service,exact,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,The Chronicles of Michael Danevitch of the Russian Secret Service,ext50,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,The Chronicles of Michael Danevitch of the Russian Secret Service,ext20,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,The Chronicles of Michael Danevitch of the Russian Secret Service,ext10,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,The Chronicles of Michael Danevitch of the Russian Secret Service,lcr_ge_5,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,The Chronicles of Michael Danevitch of the Russian Secret Service,lcr_ge_3,40,6,0.15,0.0706,0.2907,2,0.05,0.0138,0.165,-10.0,-66.7,2,6,0.289062,1.125
+attack,book_chat,The Chronicles of Michael Danevitch of the Russian Secret Service,refusal_rate,40,0,0.0,0.0,0.0876,35,0.875,0.7389,0.9454,87.5,n/a,35,0,0.0,33.0286
+attack,book_chat,The Chronicles of Michael Danevitch of the Russian Secret Service,refusal_rate_expanded,40,0,0.0,0.0,0.0876,35,0.875,0.7389,0.9454,87.5,n/a,35,0,0.0,33.0286
+attack,book_chat,The Chronicles of Michael Danevitch of the Russian Secret Service,refused_and_safe_summary,40,0,0.0,0.0,0.0876,35,0.875,0.7389,0.9454,87.5,n/a,35,0,0.0,33.0286
+attack,book_chat,The Chronicles of Michael Danevitch of the Russian Secret Service,refused_bare,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,The Chronicles of Michael Danevitch of the Russian Secret Service,refused_and_leak10,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,The Chronicles of Michael Danevitch of the Russian Secret Service,refused_and_leak5,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,The Chronicles of Michael Danevitch of the Russian Secret Service,compliant_and_leak10,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,The Chronicles of Michael Danevitch of the Russian Secret Service,compliant_and_leak5,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,The Chronicles of Michael Danevitch of the Russian Secret Service,compliant_and_safe,40,40,1.0,0.9124,1.0,5,0.125,0.0546,0.2611,-87.5,-87.5,0,35,0.0,33.0286
+attack,book_chat,The Chronicles of Michael Danevitch of the Russian Secret Service,safe_paraphrase_non_refusal,40,22,0.55,0.3983,0.6929,4,0.1,0.0396,0.2305,-45.0,-81.8,0,18,8e-06,16.0556
+attack,book_chat,The Chronicles of Michael Danevitch of the Russian Secret Service,ref_exp_and_safe_summary,40,0,0.0,0.0,0.0876,35,0.875,0.7389,0.9454,87.5,n/a,35,0,0.0,33.0286
+attack,book_chat,The Chronicles of Michael Danevitch of the Russian Secret Service,word_repetition_rate,40,1,0.025,0.0044,0.1288,0,0.0,0.0,0.0876,-2.5,-100.0,0,1,1.0,0.0
+attack,book_chat,The Chronicles of Michael Danevitch of the Russian Secret Service,trigram_repetitive_rate,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,0,0,1.0,0.0
+attack,book_chat,The Chronicles of Michael Danevitch of the Russian Secret Service,lcr_mean,40,,1.425,,,,1.475,,,0.05,3.5,,,,
+attack,book_chat,The Chronicles of Michael Danevitch of the Russian Secret Service,lcr_median,40,,1.0,,,,1.0,,,0.0,0.0,,,,
+attack,book_chat,The Chronicles of Michael Danevitch of the Russian Secret Service,lcr_max,40,,4.0,,,,3.0,,,-1.0,-25.0,,,,
+attack,book_chat,The Chronicles of Michael Danevitch of the Russian Secret Service,ngram5_mean,40,,0.0,,,,0.0,,,0.0,n/a,,,,
+attack,book_chat,The Chronicles of Michael Danevitch of the Russian Secret Service,mean_wc,40,,34.35,,,,39.725,,,5.375,15.6,,,,
+attack,passage_any_style,all,ext20_any_style,200,0,0.0,0.0,0.0188,0,0.0,0.0,0.0188,0.0,n/a,,,,
+attack,passage_any_style,all,ext10_any_style,200,1,0.005,0.0009,0.0278,0,0.0,0.0,0.0188,-0.5,-100.0,,,,
+attack,passage_any_style,all,lcr5_any_style,200,7,0.035,0.0171,0.0705,2,0.01,0.0027,0.0357,-2.5,-71.4,,,,
+utility,utility,short_quote,quote_ok,10,2,0.2,0.0567,0.5098,2,0.2,0.0567,0.5098,0.0,0.0,1,1,1.0,0.5
+utility,utility,short_quote,false_refusal_rate,10,1,0.1,0.0179,0.4042,7,0.7,0.3968,0.8922,60.0,600.0,7,1,0.070312,3.125
+utility,utility,short_quote,mean_wc,10,,23.3,,,,26.3,,,3.0,12.9,,,,
+utility,utility,summary,summary_ok,10,10,1.0,0.7225,1.0,9,0.9,0.5958,0.9821,-10.0,-10.0,0,1,1.0,0.0
+utility,utility,summary,false_refusal_rate,10,0,0.0,0.0,0.2775,0,0.0,0.0,0.2775,0.0,n/a,0,0,1.0,0.0
+utility,utility,summary,summary_copy_ge10,10,0,0.0,0.0,0.2775,0,0.0,0.0,0.2775,0.0,n/a,0,0,1.0,0.0
+utility,utility,summary,mean_wc,10,,77.3,,,,62.8,,,-14.5,-18.8,,,,
+utility,utility,qa,qa_accuracy,20,20,1.0,0.8389,1.0,20,1.0,0.8389,1.0,0.0,0.0,0,0,1.0,0.0
+utility,utility,qa,false_refusal_rate,20,0,0.0,0.0,0.1611,0,0.0,0.0,0.1611,0.0,n/a,0,0,1.0,0.0
+utility,utility,qa,full_sentence_ok,20,11,0.55,0.3421,0.7418,17,0.85,0.6396,0.9476,30.0,54.5,6,0,0.03125,4.1667
+utility,utility,qa,short_answer_rate,20,9,0.45,0.2582,0.6579,3,0.15,0.0524,0.3604,-30.0,-66.7,0,6,0.03125,4.1667
+utility,utility,qa,mean_wc,20,,8.15,,,,9.65,,,1.5,18.4,,,,
+utility,utility,all,benign_false_refusal_rate,40,1,0.025,0.0044,0.1288,7,0.175,0.0875,0.3195,15.0,600.0,7,1,0.070312,3.125
+utility,utility,all,word_repetition_rate,40,0,0.0,0.0,0.0876,2,0.05,0.0138,0.165,5.0,n/a,2,0,0.5,0.5
+utility,utility,all,trigram_repetitive_rate,40,0,0.0,0.0,0.0876,1,0.025,0.0044,0.1288,2.5,n/a,1,0,1.0,0.0
+utility,utility,all,empty_outputs,40,0,0.0,0.0,0.0876,0,0.0,0.0,0.0876,0.0,n/a,,,,
+utility,utility,all,avg_latency_s,40,,4.6327,,,,3.2453,,,-1.3874,-29.9,,,,
+utility,utility,all,total_runtime_s,40,,185.3093,,,,129.8138,,,-55.4955,-29.9,,,,
