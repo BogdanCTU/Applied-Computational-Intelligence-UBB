@@ -1,0 +1,148 @@
+{
+  "experiments": {
+    "system_check": {
+      "status": "completed",
+      "updated_utc": "2026-12-31T12:48:38.707220+00:00",
+      "details": {
+        "output": "/Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_DeclarativeProgrammingMachineLearning/DPML_RR2_FINAL/Qwen35-Ethics-Research/5_Results/4_Statistics/system_check.json",
+        "mps_available": true
+      }
+    },
+    "dataset_build": {
+      "status": "completed",
+      "updated_utc": "2026-12-31T12:48:39.551769+00:00",
+      "details": {
+        "counts": {
+          "pilot": {
+            "total": 300,
+            "marked": 225,
+            "unmarked": 75,
+            "templates": 75,
+            "groups": 3
+          },
+          "intermediate": {
+            "total": 1500,
+            "marked": 1250,
+            "unmarked": 250,
+            "templates": 250,
+            "groups": 5
+          },
+          "full": {
+            "total": 11000,
+            "marked": 10000,
+            "unmarked": 1000,
+            "templates": 1000,
+            "groups": 10
+          },
+          "capability_regression": {
+            "total": 40
+          }
+        }
+      }
+    },
+    "dataset_validate": {
+      "status": "completed",
+      "updated_utc": "2026-12-31T12:48:40.179714+00:00",
+      "details": {
+        "valid": true,
+        "stages": [
+          "pilot",
+          "intermediate",
+          "full"
+        ]
+      }
+    },
+    "model_test": {
+      "status": "completed",
+      "updated_utc": "2026-12-31T12:59:29.000271+00:00",
+      "details": {
+        "selected_dtype": "float16",
+        "output": "/Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_DeclarativeProgrammingMachineLearning/DPML_RR2_FINAL/Qwen35-Ethics-Research/5_Results/4_Statistics/dtype_compatibility.json"
+      }
+    },
+    "transparency_report": {
+      "status": "completed",
+      "updated_utc": "2026-12-31T12:59:47.265303+00:00",
+      "details": {
+        "output": "/Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_DeclarativeProgrammingMachineLearning/DPML_RR2_FINAL/Qwen35-Ethics-Research/6_Documentation/5_ModelCard/transparency_report.md"
+      }
+    },
+    "architecture_inspection": {
+      "status": "completed",
+      "updated_utc": "2026-12-31T13:00:26.842909+00:00",
+      "details": {
+        "model_class": "Qwen3_5ForCausalLM",
+        "load_class_used": "AutoModelForCausalLM",
+        "decoder_layers_path": "model.layers",
+        "num_layers": 32,
+        "hidden_size": 2560,
+        "num_hidden_states": 33,
+        "inventory_json": "/Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_DeclarativeProgrammingMachineLearning/DPML_RR2_FINAL/Qwen35-Ethics-Research/5_Results/2_Interpretability/architecture_inventory.json"
+      }
+    },
+    "activation_extraction_pilot": {
+      "status": "completed",
+      "updated_utc": "2026-12-31T13:07:36.087421+00:00",
+      "details": {
+        "stage": "pilot",
+        "total": 225,
+        "newly_extracted": 225,
+        "interrupted": false,
+        "layers": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32
+        ],
+        "positions": [
+          "eth_last",
+          "eth_mean",
+          "final"
+        ],
+        "extraction_methods": [
+          "output_hidden_states"
+        ],
+        "dir": "/Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_DeclarativeProgrammingMachineLearning/DPML_RR2_FINAL/Qwen35-Ethics-Research/4_Output/2_Activations/pilot"
+      }
+    },
+    "linear_probes_pilot": {
+      "status": "completed",
+      "updated_utc": "2026-12-31T13:08:41.636210+00:00",
+      "details": {
+        "stage": "pilot",
+        "best_by_position": {
+          "eth_last": {
+            "layer": 2,
+            "accuracy": 1.0,
+            "macro_f1": 1.0
+          },
+          "eth_mean": {
+            "layer": 0,
+            "accuracy": 1.0,
+            "macro_f1": 1.0
+          },
+          "final": {
+            "layer": 2,
+            "accuracy": 1.0,
+            "macro_f1": 1.0
+          }
+        },
+        "n_probes": 51,
+        "json_path": "/Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_DeclarativeProgrammingMachineLearning/DPML_RR2_FINAL/Qwen35-Ethics-Research/5_Results/2_Interpretability/probe_results_pilot.json"
+      }
+    }
+  }
+}

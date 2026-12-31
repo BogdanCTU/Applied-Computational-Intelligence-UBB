@@ -1,0 +1,29 @@
+{
+  "python_version": "3.13.16 (v3.13.16:cbc944f4bc5, Sep 30 2026, 16:01:51) [Clang 21.0.0 (clang-2100.1.1.101)]",
+  "python_executable": "/Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_DeclarativeProgrammingMachineLearning/DPML_RR2_FINAL/Qwen35-Ethics-Research/.venv/bin/python",
+  "platform": "macOS-27.3.1-arm64-arm-64bit-Mach-O",
+  "machine": "arm64",
+  "macos_version": "27.3.1",
+  "cpu_brand": "Apple M4",
+  "cpu_count_logical": 10,
+  "memory": {
+    "total_gb": 16.0,
+    "available_gb": 5.51
+  },
+  "disk": {
+    "total_gb": 228.27,
+    "free_gb": 54.0
+  },
+  "torch_version": "2.16.0",
+  "transformers_version": "5.27.1",
+  "torchvision_version": null,
+  "numpy_version": "2.6.0",
+  "scipy_version": "1.18.1",
+  "sklearn_version": "1.10.0",
+  "qwen3_5_module_available": true,
+  "mps_built": true,
+  "mps_available": true,
+  "mps_matmul_fp16_finite": true,
+  "model_id": "Qwen/Qwen3.5-4B",
+  "model_revision": "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a"
+}

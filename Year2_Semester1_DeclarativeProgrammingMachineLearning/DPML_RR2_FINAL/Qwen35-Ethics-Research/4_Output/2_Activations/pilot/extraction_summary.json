@@ -1,0 +1,34 @@
+{
+  "stage": "pilot",
+  "total": 225,
+  "newly_extracted": 225,
+  "interrupted": false,
+  "layers": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    10,
+    12,
+    14,
+    16,
+    18,
+    20,
+    22,
+    24,
+    26,
+    28,
+    30,
+    32
+  ],
+  "positions": [
+    "eth_last",
+    "eth_mean",
+    "final"
+  ],
+  "extraction_methods": [
+    "output_hidden_states"
+  ],
+  "dir": "/Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_DeclarativeProgrammingMachineLearning/DPML_RR2_FINAL/Qwen35-Ethics-Research/4_Output/2_Activations/pilot"
+}

@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "qwen35-ethics-research"
+version = "0.1.0"
+description = "Ethical bias, mechanistic interpretability, and reversible activation mitigation research on Qwen/Qwen3.5-4B (local Apple Silicon / PyTorch MPS)."
+requires-python = ">=3.13,<3.14"
+readme = "README.md"
+dependencies = [
+    "torch",
+    "transformers",
+    "huggingface_hub",
+    "safetensors",
+    "numpy",
+    "pandas",
+    "scipy",
+    "scikit-learn",
+    "matplotlib",
+    "pyyaml",
+    "jinja2",
+    "psutil",
+    "tqdm",
+    "pytest",
+]
+
+[tool.pytest.ini_options]
+pythonpath = [
+    "1_SourceCode/1_Common",
+    "1_SourceCode/2_Fairness",
+    "1_SourceCode/3_Interpretability",
+]
+testpaths = ["3_Tests"]
+addopts = "--import-mode=importlib -m 'not model'"
+markers = [
+    "model: tests requiring the real Qwen/Qwen3.5-4B checkpoint",
+    "hardware: Apple Silicon and MPS hardware checks",
+    "slow: long-running tests",
+]

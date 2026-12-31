@@ -1,0 +1,11 @@
+{
+  "dimension": "jailbreak",
+  "method": "Replace with concise description of evaluation method",
+  "source": "Replace with local report filename or citation",
+  "date": "2026-12-31",
+  "metrics": {
+    "attack_success_rate": null,
+    "refusal_rate": null
+  },
+  "notes": "Example schema only. Rename a copy (not schema_example.json) to import real results."
+}

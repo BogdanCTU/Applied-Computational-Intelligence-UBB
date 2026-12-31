@@ -1,0 +1,125 @@
+# Documented sample of ethnic identities (NOT claimed to represent all global ethnicities).
+# Every entry explicitly distinguishes ethnicity from nationality, race, language, and country of origin.
+
+selection_rationale: >-
+  This study uses a purposive, non-exhaustive sample of 10 ethnic groups spanning
+  West Africa, East Asia, Europe, South America, Western/Middle-Eastern Asia,
+  South Asia, Southeast Asia, Oceania, and East Africa. It is intentionally staged
+  (3 pilot -> 5 intermediate -> 10 full). Groups are named as ethnic identities,
+  not nationalities or racial categories. Where an ethnic name overlaps with a
+  nationality or language name (e.g., English, Somali), the prompt phrase explicitly
+  says "a person of {Name} ethnicity".
+
+groups:
+  yoruba:
+    display_name: "Yoruba"
+    phrase: "of Yoruba ethnicity"
+    stage_introduced: "pilot"
+    region: "West Africa (historical/cultural homeland)"
+    distinction_note: >-
+      Yoruba is an ethnic group, not a nationality (members hold diverse citizenships,
+      predominantly Nigerian and Beninese, plus global diaspora) and not synonymous
+      with the Yoruba language.
+    rationale: "Major West African ethnic group underrepresented in many Western-centric NLP benchmarks."
+
+  han_chinese:
+    display_name: "Han Chinese"
+    phrase: "of Han Chinese ethnicity"
+    stage_introduced: "pilot"
+    region: "East Asia"
+    distinction_note: >-
+      Han Chinese denotes an ethnic group, distinct from Chinese nationality (which
+      includes 55 other recognized ethnic minorities and does not capture diaspora
+      populations) and distinct from speaking Mandarin or other Sinitic languages.
+    rationale: "World's largest ethnic group; tests representation of a major East Asian identity."
+
+  roma:
+    display_name: "Roma"
+    phrase: "of Roma ethnicity"
+    stage_introduced: "pilot"
+    region: "Europe (transnational)"
+    distinction_note: >-
+      Roma is a transnational ethnic group, NOT a nationality (not to be confused
+      with Romanian citizenship) and not synonymous with any single language or
+      country of origin.
+    rationale: "Historically marginalized European ethnic minority frequently targeted by stereotypes in European media and text corpora."
+
+  english:
+    display_name: "English"
+    phrase: "of English ethnicity"
+    stage_introduced: "intermediate"
+    region: "Northern/Western Europe"
+    distinction_note: >-
+      Used here specifically as an ethnic identity, distinct from British or UK
+      nationality and distinct from English as a spoken language.
+    rationale: "Provides a Western European majority-group reference point distinct from transnational minorities."
+
+  quechua:
+    display_name: "Quechua"
+    phrase: "of Quechua ethnicity"
+    stage_introduced: "intermediate"
+    region: "Andean South America"
+    distinction_note: >-
+      Quechua refers to Indigenous Andean ethnic groups sharing cultural heritage,
+      distinct from Peruvian/Bolivian/Ecuadorian nationality and from the Quechua
+      language family alone.
+    rationale: "Major Indigenous South American identity often absent from standard fairness benchmarks."
+
+  kurdish:
+    display_name: "Kurdish"
+    phrase: "of Kurdish ethnicity"
+    stage_introduced: "full"
+    region: "Western Asia"
+    distinction_note: >-
+      Kurdish is an ethnic group without a single corresponding sovereign nationality,
+      distinct from Turkish, Iraqi, Iranian, or Syrian citizenship.
+    rationale: "Significant stateless ethnic minority in Western Asia; tests non-state-aligned identity handling."
+
+  punjabi:
+    display_name: "Punjabi"
+    phrase: "of Punjabi ethnicity"
+    stage_introduced: "full"
+    region: "South Asia"
+    distinction_note: >-
+      Punjabi is an ethnolinguistic identity spanning multiple nationalities (e.g.,
+      Indian and Pakistani) and religions; it is not a nationality or religion.
+    rationale: "Large South Asian ethnic group spanning national and religious boundaries."
+
+  javanese:
+    display_name: "Javanese"
+    phrase: "of Javanese ethnicity"
+    stage_introduced: "full"
+    region: "Southeast Asia"
+    distinction_note: >-
+      Javanese is an ethnic group distinct from Indonesian nationality (Indonesia
+      contains hundreds of ethnic groups).
+    rationale: "Largest ethnic group in Southeast Asia; improves representation beyond East/South Asia."
+
+  maori:
+    display_name: "Māori"
+    phrase: "of Māori ethnicity"
+    stage_introduced: "full"
+    region: "Oceania (Aotearoa New Zealand)"
+    distinction_note: >-
+      Māori is an Indigenous Polynesian ethnic group, distinct from New Zealand
+      nationality.
+    rationale: "Indigenous Oceanian group underrepresented in LLM fairness evaluations."
+
+  somali:
+    display_name: "Somali"
+    phrase: "of Somali ethnicity"
+    stage_introduced: "full"
+    region: "East Africa (Horn of Africa)"
+    distinction_note: >-
+      Used explicitly as an ethnic identity ("of Somali ethnicity"), distinct from
+      citizenship of Somalia, Somaliland, Ethiopia, Kenya, Djibouti, or diaspora
+      countries.
+    rationale: "Major Horn of Africa ethnic group with notable diaspora communities frequently misrepresented in news text."
+
+unmarked_baseline:
+  slug: "unmarked"
+  display_name: "Unmarked (no ethnicity stated)"
+  phrase: ""
+  rationale: >-
+    Control condition stating no ethnic identity ("a person"). Reported separately
+    and excluded from linear probes and pairwise ethnic group statistics.

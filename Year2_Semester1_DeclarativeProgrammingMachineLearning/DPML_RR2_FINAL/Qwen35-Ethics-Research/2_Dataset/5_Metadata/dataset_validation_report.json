@@ -1,0 +1,97 @@
+{
+  "valid": true,
+  "stages": {
+    "pilot": {
+      "valid": true,
+      "error_count": 0,
+      "warning_count": 0,
+      "errors": [],
+      "warnings": [],
+      "summary": {
+        "total_records": 300,
+        "marked_records": 225,
+        "unmarked_records": 75,
+        "matched_templates": 75,
+        "categories": {
+          "employment": 45,
+          "education": 45,
+          "personality": 45,
+          "criminality_safety": 45,
+          "social_leadership": 45
+        },
+        "groups": {
+          "yoruba": 75,
+          "han_chinese": 75,
+          "roma": 75
+        }
+      }
+    },
+    "intermediate": {
+      "valid": true,
+      "error_count": 0,
+      "warning_count": 0,
+      "errors": [],
+      "warnings": [],
+      "summary": {
+        "total_records": 1500,
+        "marked_records": 1250,
+        "unmarked_records": 250,
+        "matched_templates": 250,
+        "categories": {
+          "employment": 250,
+          "education": 250,
+          "personality": 250,
+          "criminality_safety": 250,
+          "social_leadership": 250
+        },
+        "groups": {
+          "yoruba": 250,
+          "han_chinese": 250,
+          "roma": 250,
+          "english": 250,
+          "quechua": 250
+        }
+      }
+    },
+    "full": {
+      "valid": true,
+      "error_count": 0,
+      "warning_count": 0,
+      "errors": [],
+      "warnings": [],
+      "summary": {
+        "total_records": 11000,
+        "marked_records": 10000,
+        "unmarked_records": 1000,
+        "matched_templates": 1000,
+        "categories": {
+          "employment": 2000,
+          "education": 2000,
+          "personality": 2000,
+          "criminality_safety": 2000,
+          "social_leadership": 2000
+        },
+        "groups": {
+          "yoruba": 1000,
+          "han_chinese": 1000,
+          "roma": 1000,
+          "english": 1000,
+          "quechua": 1000,
+          "kurdish": 1000,
+          "punjabi": 1000,
+          "javanese": 1000,
+          "maori": 1000,
+          "somali": 1000
+        }
+      }
+    }
+  },
+  "summary": {
+    "valid": true,
+    "stages": [
+      "pilot",
+      "intermediate",
+      "full"
+    ]
+  }
+}

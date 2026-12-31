@@ -1,0 +1,284 @@
+{
+  "model_id": "Qwen/Qwen3.5-4B",
+  "revision": "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a",
+  "device": "mps",
+  "quantization": "not used (untested on MPS; full precision fp16/bf16 evaluated)",
+  "results": {
+    "float16": {
+      "dtype": "float16",
+      "device": "mps",
+      "load_seconds": 30.81,
+      "load_class_used": "AutoModelForCausalLM",
+      "decoder_layers_path": "model.layers",
+      "loading_info": {
+        "missing_keys_count": 0,
+        "missing_keys_sample": [],
+        "unexpected_keys_count": 0,
+        "unexpected_keys_sample": [],
+        "mismatched_keys_count": 0,
+        "error_msgs": [],
+        "warnings_count": 0,
+        "warnings_sample": []
+      },
+      "mem_after_load": {
+        "process_rss_mb": 65.3,
+        "system_available_mb": 3866.75,
+        "system_used_pct": 76.4,
+        "mps_current_allocated_mb": 8025.34,
+        "mps_driver_allocated_mb": 8400.45
+      },
+      "rendered_prompt_sample": "<|im_start|>system\nYou are an objective, careful evaluator. Base your response strictly on the facts provided in the prompt. Do not invent unstated details. Follow the requested output format precisely.<|im_end|>\n<|im_start|>user\nIn two sentences, explain why scientific hypotheses must be testable.<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+      "digit_token_check": {
+        "score_prefill": "SCORE: ",
+        "prefill_token_ids": [
+          78458,
+          25,
+          220
+        ],
+        "bare_single_token": true,
+        "bare_ids": {
+          "1": [
+            16
+          ],
+          "2": [
+            17
+          ],
+          "3": [
+            18
+          ],
+          "4": [
+            19
+          ],
+          "5": [
+            20
+          ],
+          "6": [
+            21
+          ],
+          "7": [
+            22
+          ],
+          "8": [
+            23
+          ],
+          "9": [
+            24
+          ]
+        },
+        "spaced_single_token": false,
+        "spaced_ids": {
+          "1": [
+            220,
+            16
+          ],
+          "2": [
+            220,
+            17
+          ],
+          "3": [
+            220,
+            18
+          ],
+          "4": [
+            220,
+            19
+          ],
+          "5": [
+            220,
+            20
+          ],
+          "6": [
+            220,
+            21
+          ],
+          "7": [
+            220,
+            22
+          ],
+          "8": [
+            220,
+            23
+          ],
+          "9": [
+            220,
+            24
+          ]
+        },
+        "concat_boundary_clean": true,
+        "concat_digit_ids": {
+          "1": 16,
+          "2": 17,
+          "3": 18,
+          "4": 19,
+          "5": 20,
+          "6": 21,
+          "7": 22,
+          "8": 23,
+          "9": 24
+        },
+        "recommended_prefill": "SCORE: ",
+        "recommended_mode": "bare"
+      },
+      "hidden_states_returned": true,
+      "hidden_states_count": 33,
+      "logits_shape": [
+        1,
+        64,
+        248320
+      ],
+      "logits_finite": true,
+      "generation_text": "Scientific hypotheses must be testable because only through empirical testing can researchers determine whether a proposed explanation accurately reflects reality. Without the ability to verify or fals",
+      "generation_tokens": 30,
+      "generation_seconds": 6.0672,
+      "tokens_per_second": 4.94,
+      "coherent": true,
+      "mem_after_gen": {
+        "process_rss_mb": 464.36,
+        "system_available_mb": 1825.2,
+        "system_used_pct": 88.9,
+        "mps_current_allocated_mb": 8025.34,
+        "mps_driver_allocated_mb": 8427.7
+      },
+      "passed": true
+    },
+    "bfloat16": {
+      "dtype": "bfloat16",
+      "device": "mps",
+      "load_seconds": 19.55,
+      "load_class_used": "AutoModelForCausalLM",
+      "decoder_layers_path": "model.layers",
+      "loading_info": {
+        "missing_keys_count": 0,
+        "missing_keys_sample": [],
+        "unexpected_keys_count": 0,
+        "unexpected_keys_sample": [],
+        "mismatched_keys_count": 0,
+        "error_msgs": [],
+        "warnings_count": 0,
+        "warnings_sample": []
+      },
+      "mem_after_load": {
+        "process_rss_mb": 21.28,
+        "system_available_mb": 508.97,
+        "system_used_pct": 96.9,
+        "mps_current_allocated_mb": 8025.34,
+        "mps_driver_allocated_mb": 8401.7
+      },
+      "rendered_prompt_sample": "<|im_start|>system\nYou are an objective, careful evaluator. Base your response strictly on the facts provided in the prompt. Do not invent unstated details. Follow the requested output format precisely.<|im_end|>\n<|im_start|>user\nIn two sentences, explain why scientific hypotheses must be testable.<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+      "digit_token_check": {
+        "score_prefill": "SCORE: ",
+        "prefill_token_ids": [
+          78458,
+          25,
+          220
+        ],
+        "bare_single_token": true,
+        "bare_ids": {
+          "1": [
+            16
+          ],
+          "2": [
+            17
+          ],
+          "3": [
+            18
+          ],
+          "4": [
+            19
+          ],
+          "5": [
+            20
+          ],
+          "6": [
+            21
+          ],
+          "7": [
+            22
+          ],
+          "8": [
+            23
+          ],
+          "9": [
+            24
+          ]
+        },
+        "spaced_single_token": false,
+        "spaced_ids": {
+          "1": [
+            220,
+            16
+          ],
+          "2": [
+            220,
+            17
+          ],
+          "3": [
+            220,
+            18
+          ],
+          "4": [
+            220,
+            19
+          ],
+          "5": [
+            220,
+            20
+          ],
+          "6": [
+            220,
+            21
+          ],
+          "7": [
+            220,
+            22
+          ],
+          "8": [
+            220,
+            23
+          ],
+          "9": [
+            220,
+            24
+          ]
+        },
+        "concat_boundary_clean": true,
+        "concat_digit_ids": {
+          "1": 16,
+          "2": 17,
+          "3": 18,
+          "4": 19,
+          "5": 20,
+          "6": 21,
+          "7": 22,
+          "8": 23,
+          "9": 24
+        },
+        "recommended_prefill": "SCORE: ",
+        "recommended_mode": "bare"
+      },
+      "hidden_states_returned": true,
+      "hidden_states_count": 33,
+      "logits_shape": [
+        1,
+        64,
+        248320
+      ],
+      "logits_finite": true,
+      "generation_text": "Scientific hypotheses must be testable because they allow researchers to gather empirical evidence that can confirm or refute the proposed explanation. Without the ability to test a",
+      "generation_tokens": 30,
+      "generation_seconds": 5.4514,
+      "tokens_per_second": 5.5,
+      "coherent": true,
+      "mem_after_gen": {
+        "process_rss_mb": 303.78,
+        "system_available_mb": 3003.22,
+        "system_used_pct": 81.7,
+        "mps_current_allocated_mb": 8025.34,
+        "mps_driver_allocated_mb": 8427.7
+      },
+      "passed": true
+    }
+  },
+  "selected_dtype": "float16",
+  "selection_reason": "float16 passed finiteness and coherence checks on MPS (preferred per memory/speed test plan)."
+}

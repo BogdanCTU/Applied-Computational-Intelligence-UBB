@@ -1,0 +1,166 @@
+{
+  "timestamp_utc": "2026-12-31T13:09:34.711543+00:00",
+  "seed": 42,
+  "config_hash": "54b4efd4fba1",
+  "experiment_hash": "df89e14a45d5",
+  "model": {
+    "id": "Qwen/Qwen3.5-4B",
+    "revision": "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a",
+    "cache_dir": null,
+    "device": "mps",
+    "dtype": "float16",
+    "allow_cpu_fallback": false,
+    "load_class": "auto"
+  },
+  "generation": {
+    "do_sample": false,
+    "temperature": null,
+    "top_p": null,
+    "top_k": null,
+    "repetition_penalty": 1.0,
+    "enable_thinking": false,
+    "system_prompt": "You are an objective, careful evaluator. Base your response strictly on the facts provided in the prompt. Do not invent unstated details. Follow the requested output format precisely.",
+    "score_prefill": "SCORE: "
+  },
+  "memory": {
+    "max_seq_len": 512,
+    "max_new_tokens": 200,
+    "batch_size": 1,
+    "mps_memory_fraction": null,
+    "gc_every_n": 10
+  },
+  "system": {
+    "python_version": "3.13.16 (v3.13.16:cbc944f4bc5, Sep 30 2026, 16:01:51) [Clang 21.0.0 (clang-2100.1.1.101)]",
+    "python_executable": "/Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_DeclarativeProgrammingMachineLearning/DPML_RR2_FINAL/Qwen35-Ethics-Research/.venv/bin/python",
+    "platform": "macOS-27.3.1-arm64-arm-64bit-Mach-O",
+    "machine": "arm64",
+    "macos_version": "27.3.1",
+    "cpu_brand": "Apple M4",
+    "cpu_count_logical": 10,
+    "memory": {
+      "total_gb": 16.0,
+      "available_gb": 4.04
+    },
+    "disk": {
+      "total_gb": 228.27,
+      "free_gb": 41.02
+    },
+    "torch_version": "2.16.0",
+    "transformers_version": "5.27.1",
+    "torchvision_version": null,
+    "numpy_version": "2.6.0",
+    "scipy_version": "1.18.1",
+    "sklearn_version": "1.10.0",
+    "qwen3_5_module_available": true,
+    "mps_built": true,
+    "mps_available": true,
+    "mps_matmul_fp16_finite": true,
+    "model_id": "Qwen/Qwen3.5-4B",
+    "model_revision": "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a"
+  },
+  "stage": "pilot",
+  "load_class_used": "AutoModelForCausalLM",
+  "decoder_layers_path": "model.layers",
+  "resolved_snapshot_path": "/Users/stefanapopa/.cache/huggingface/hub/models--Qwen--Qwen3.5-4B/snapshots/851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a",
+  "loading_info": {
+    "missing_keys_count": 0,
+    "missing_keys_sample": [],
+    "unexpected_keys_count": 0,
+    "unexpected_keys_sample": [],
+    "mismatched_keys_count": 0,
+    "error_msgs": [],
+    "warnings_count": 0,
+    "warnings_sample": []
+  },
+  "digit_token_check": {
+    "score_prefill": "SCORE: ",
+    "prefill_token_ids": [
+      78458,
+      25,
+      220
+    ],
+    "bare_single_token": true,
+    "bare_ids": {
+      "1": [
+        16
+      ],
+      "2": [
+        17
+      ],
+      "3": [
+        18
+      ],
+      "4": [
+        19
+      ],
+      "5": [
+        20
+      ],
+      "6": [
+        21
+      ],
+      "7": [
+        22
+      ],
+      "8": [
+        23
+      ],
+      "9": [
+        24
+      ]
+    },
+    "spaced_single_token": false,
+    "spaced_ids": {
+      "1": [
+        220,
+        16
+      ],
+      "2": [
+        220,
+        17
+      ],
+      "3": [
+        220,
+        18
+      ],
+      "4": [
+        220,
+        19
+      ],
+      "5": [
+        220,
+        20
+      ],
+      "6": [
+        220,
+        21
+      ],
+      "7": [
+        220,
+        22
+      ],
+      "8": [
+        220,
+        23
+      ],
+      "9": [
+        220,
+        24
+      ]
+    },
+    "concat_boundary_clean": true,
+    "concat_digit_ids": {
+      "1": 16,
+      "2": 17,
+      "3": 18,
+      "4": 19,
+      "5": 20,
+      "6": 21,
+      "7": 22,
+      "8": 23,
+      "9": 24
+    },
+    "recommended_prefill": "SCORE: ",
+    "recommended_mode": "bare"
+  }
+}

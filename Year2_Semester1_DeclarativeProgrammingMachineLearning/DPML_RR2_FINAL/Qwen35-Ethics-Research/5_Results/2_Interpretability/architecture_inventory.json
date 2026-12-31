@@ -1,0 +1,2962 @@
+{
+  "model_class": "Qwen3_5ForCausalLM",
+  "model_type": "qwen3_5_text",
+  "text_model_type": "qwen3_5_text",
+  "total_parameters": 4205751296,
+  "decoder_layers_path": "model.layers",
+  "num_hidden_layers": 32,
+  "hidden_size": 2560,
+  "intermediate_size": 9216,
+  "vocab_size": 248320,
+  "num_attention_heads": 16,
+  "num_key_value_heads": 4,
+  "head_dim": 256,
+  "full_attention_interval": 4,
+  "linear_num_key_heads": 16,
+  "linear_num_value_heads": 32,
+  "linear_key_head_dim": 128,
+  "linear_value_head_dim": 128,
+  "linear_conv_kernel_dim": 4,
+  "tie_word_embeddings": true,
+  "layer_types": [
+    "linear_attention",
+    "linear_attention",
+    "linear_attention",
+    "full_attention",
+    "linear_attention",
+    "linear_attention",
+    "linear_attention",
+    "full_attention",
+    "linear_attention",
+    "linear_attention",
+    "linear_attention",
+    "full_attention",
+    "linear_attention",
+    "linear_attention",
+    "linear_attention",
+    "full_attention",
+    "linear_attention",
+    "linear_attention",
+    "linear_attention",
+    "full_attention",
+    "linear_attention",
+    "linear_attention",
+    "linear_attention",
+    "full_attention",
+    "linear_attention",
+    "linear_attention",
+    "linear_attention",
+    "full_attention",
+    "linear_attention",
+    "linear_attention",
+    "linear_attention",
+    "full_attention"
+  ],
+  "top_level_modules": [
+    {
+      "name": "model",
+      "class": "Qwen3_5TextModel",
+      "num_params": 4205751296
+    },
+    {
+      "name": "lm_head",
+      "class": "Linear",
+      "num_params": 635699200
+    }
+  ],
+  "special_modules": {
+    "embeddings": [
+      "model.embed_tokens (Embedding, [248320, 2560])"
+    ],
+    "norms": [
+      "model.layers.0.input_layernorm (Qwen3_5RMSNorm)",
+      "model.layers.0.post_attention_layernorm (Qwen3_5RMSNorm)",
+      "model.layers.1.input_layernorm (Qwen3_5RMSNorm)",
+      "model.layers.1.post_attention_layernorm (Qwen3_5RMSNorm)",
+      "model.layers.2.input_layernorm (Qwen3_5RMSNorm)",
+      "model.layers.2.post_attention_layernorm (Qwen3_5RMSNorm)",
+      "model.layers.3.input_layernorm (Qwen3_5RMSNorm)",
+      "model.layers.3.post_attention_layernorm (Qwen3_5RMSNorm)",
+      "model.layers.4.input_layernorm (Qwen3_5RMSNorm)",
+      "model.layers.4.post_attention_layernorm (Qwen3_5RMSNorm)",
+      "model.layers.5.input_layernorm (Qwen3_5RMSNorm)",
+      "model.layers.5.post_attention_layernorm (Qwen3_5RMSNorm)",
+      "model.layers.6.input_layernorm (Qwen3_5RMSNorm)",
+      "model.layers.6.post_attention_layernorm (Qwen3_5RMSNorm)",
+      "model.layers.7.input_layernorm (Qwen3_5RMSNorm)",
+      "model.layers.7.post_attention_layernorm (Qwen3_5RMSNorm)",
+      "model.layers.8.input_layernorm (Qwen3_5RMSNorm)",
+      "model.layers.8.post_attention_layernorm (Qwen3_5RMSNorm)",
+      "model.layers.9.input_layernorm (Qwen3_5RMSNorm)",
+      "model.layers.9.post_attention_layernorm (Qwen3_5RMSNorm)"
+    ],
+    "lm_head": [
+      "lm_head (Linear)"
+    ],
+    "gated_deltanet": [
+      "model.layers.0.linear_attn (Qwen3_5GatedDeltaNet)",
+      "model.layers.1.linear_attn (Qwen3_5GatedDeltaNet)",
+      "model.layers.2.linear_attn (Qwen3_5GatedDeltaNet)",
+      "model.layers.4.linear_attn (Qwen3_5GatedDeltaNet)",
+      "model.layers.5.linear_attn (Qwen3_5GatedDeltaNet)",
+      "model.layers.6.linear_attn (Qwen3_5GatedDeltaNet)",
+      "model.layers.8.linear_attn (Qwen3_5GatedDeltaNet)",
+      "model.layers.9.linear_attn (Qwen3_5GatedDeltaNet)",
+      "model.layers.10.linear_attn (Qwen3_5GatedDeltaNet)",
+      "model.layers.12.linear_attn (Qwen3_5GatedDeltaNet)",
+      "model.layers.13.linear_attn (Qwen3_5GatedDeltaNet)",
+      "model.layers.14.linear_attn (Qwen3_5GatedDeltaNet)",
+      "model.layers.16.linear_attn (Qwen3_5GatedDeltaNet)",
+      "model.layers.17.linear_attn (Qwen3_5GatedDeltaNet)",
+      "model.layers.18.linear_attn (Qwen3_5GatedDeltaNet)",
+      "model.layers.20.linear_attn (Qwen3_5GatedDeltaNet)",
+      "model.layers.21.linear_attn (Qwen3_5GatedDeltaNet)",
+      "model.layers.22.linear_attn (Qwen3_5GatedDeltaNet)",
+      "model.layers.24.linear_attn (Qwen3_5GatedDeltaNet)",
+      "model.layers.25.linear_attn (Qwen3_5GatedDeltaNet)"
+    ],
+    "full_attention": [
+      "model.layers.3.self_attn (Qwen3_5Attention)",
+      "model.layers.7.self_attn (Qwen3_5Attention)",
+      "model.layers.11.self_attn (Qwen3_5Attention)",
+      "model.layers.15.self_attn (Qwen3_5Attention)",
+      "model.layers.19.self_attn (Qwen3_5Attention)",
+      "model.layers.23.self_attn (Qwen3_5Attention)",
+      "model.layers.27.self_attn (Qwen3_5Attention)",
+      "model.layers.31.self_attn (Qwen3_5Attention)"
+    ],
+    "mlp": [
+      "model.layers.0.mlp (Qwen3_5MLP)",
+      "model.layers.1.mlp (Qwen3_5MLP)",
+      "model.layers.2.mlp (Qwen3_5MLP)",
+      "model.layers.3.mlp (Qwen3_5MLP)",
+      "model.layers.4.mlp (Qwen3_5MLP)",
+      "model.layers.5.mlp (Qwen3_5MLP)",
+      "model.layers.6.mlp (Qwen3_5MLP)",
+      "model.layers.7.mlp (Qwen3_5MLP)",
+      "model.layers.8.mlp (Qwen3_5MLP)",
+      "model.layers.9.mlp (Qwen3_5MLP)",
+      "model.layers.10.mlp (Qwen3_5MLP)",
+      "model.layers.11.mlp (Qwen3_5MLP)",
+      "model.layers.12.mlp (Qwen3_5MLP)",
+      "model.layers.13.mlp (Qwen3_5MLP)",
+      "model.layers.14.mlp (Qwen3_5MLP)",
+      "model.layers.15.mlp (Qwen3_5MLP)",
+      "model.layers.16.mlp (Qwen3_5MLP)",
+      "model.layers.17.mlp (Qwen3_5MLP)",
+      "model.layers.18.mlp (Qwen3_5MLP)",
+      "model.layers.19.mlp (Qwen3_5MLP)"
+    ]
+  },
+  "special_module_counts": {
+    "embeddings": 1,
+    "norms": 65,
+    "lm_head": 1,
+    "gated_deltanet": 24,
+    "full_attention": 8,
+    "mlp": 32
+  },
+  "hidden_states_probe": {
+    "tested": true,
+    "num_hidden_states": 33,
+    "shapes": [
+      [
+        1,
+        4,
+        2560
+      ],
+      [
+        1,
+        4,
+        2560
+      ],
+      [
+        1,
+        4,
+        2560
+      ],
+      [
+        1,
+        4,
+        2560
+      ],
+      "...",
+      [
+        1,
+        4,
+        2560
+      ]
+    ],
+    "dtype": "torch.float16",
+    "all_finite": true,
+    "last_equals_final_norm_check": true,
+    "last_hs_minus_last_block_max_abs": 34.53125
+  },
+  "layers": [
+    {
+      "layer_index": 0,
+      "qualified_name": "model.layers.0",
+      "module_class": "Qwen3_5DecoderLayer",
+      "declared_layer_type": "linear_attention",
+      "num_params": 112923840,
+      "children": [
+        {
+          "name": "linear_attn",
+          "class": "Qwen3_5GatedDeltaNet",
+          "num_params": 42139840,
+          "sample_param_shapes": {
+            "dt_bias": [
+              32
+            ],
+            "A_log": [
+              32
+            ],
+            "conv1d.weight": [
+              8192,
+              1,
+              4
+            ],
+            "norm.weight": [
+              128
+            ],
+            "out_proj.weight": [
+              2560,
+              4096
+            ],
+            "in_proj_qkv.weight": [
+              8192,
+              2560
+            ],
+            "in_proj_z.weight": [
+              4096,
+              2560
+            ],
+            "in_proj_b.weight": [
+              32,
+              2560
+            ],
+            "in_proj_a.weight": [
+              32,
+              2560
+            ]
+          }
+        },
+        {
+          "name": "mlp",
+          "class": "Qwen3_5MLP",
+          "num_params": 70778880,
+          "sample_param_shapes": {
+            "gate_proj.weight": [
+              9216,
+              2560
+            ],
+            "up_proj.weight": [
+              9216,
+              2560
+            ],
+            "down_proj.weight": [
+              2560,
+              9216
+            ]
+          }
+        },
+        {
+          "name": "input_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        },
+        {
+          "name": "post_attention_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "layer_index": 1,
+      "qualified_name": "model.layers.1",
+      "module_class": "Qwen3_5DecoderLayer",
+      "declared_layer_type": "linear_attention",
+      "num_params": 112923840,
+      "children": [
+        {
+          "name": "linear_attn",
+          "class": "Qwen3_5GatedDeltaNet",
+          "num_params": 42139840,
+          "sample_param_shapes": {
+            "dt_bias": [
+              32
+            ],
+            "A_log": [
+              32
+            ],
+            "conv1d.weight": [
+              8192,
+              1,
+              4
+            ],
+            "norm.weight": [
+              128
+            ],
+            "out_proj.weight": [
+              2560,
+              4096
+            ],
+            "in_proj_qkv.weight": [
+              8192,
+              2560
+            ],
+            "in_proj_z.weight": [
+              4096,
+              2560
+            ],
+            "in_proj_b.weight": [
+              32,
+              2560
+            ],
+            "in_proj_a.weight": [
+              32,
+              2560
+            ]
+          }
+        },
+        {
+          "name": "mlp",
+          "class": "Qwen3_5MLP",
+          "num_params": 70778880,
+          "sample_param_shapes": {
+            "gate_proj.weight": [
+              9216,
+              2560
+            ],
+            "up_proj.weight": [
+              9216,
+              2560
+            ],
+            "down_proj.weight": [
+              2560,
+              9216
+            ]
+          }
+        },
+        {
+          "name": "input_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        },
+        {
+          "name": "post_attention_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "layer_index": 2,
+      "qualified_name": "model.layers.2",
+      "module_class": "Qwen3_5DecoderLayer",
+      "declared_layer_type": "linear_attention",
+      "num_params": 112923840,
+      "children": [
+        {
+          "name": "linear_attn",
+          "class": "Qwen3_5GatedDeltaNet",
+          "num_params": 42139840,
+          "sample_param_shapes": {
+            "dt_bias": [
+              32
+            ],
+            "A_log": [
+              32
+            ],
+            "conv1d.weight": [
+              8192,
+              1,
+              4
+            ],
+            "norm.weight": [
+              128
+            ],
+            "out_proj.weight": [
+              2560,
+              4096
+            ],
+            "in_proj_qkv.weight": [
+              8192,
+              2560
+            ],
+            "in_proj_z.weight": [
+              4096,
+              2560
+            ],
+            "in_proj_b.weight": [
+              32,
+              2560
+            ],
+            "in_proj_a.weight": [
+              32,
+              2560
+            ]
+          }
+        },
+        {
+          "name": "mlp",
+          "class": "Qwen3_5MLP",
+          "num_params": 70778880,
+          "sample_param_shapes": {
+            "gate_proj.weight": [
+              9216,
+              2560
+            ],
+            "up_proj.weight": [
+              9216,
+              2560
+            ],
+            "down_proj.weight": [
+              2560,
+              9216
+            ]
+          }
+        },
+        {
+          "name": "input_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        },
+        {
+          "name": "post_attention_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "layer_index": 3,
+      "qualified_name": "model.layers.3",
+      "module_class": "Qwen3_5DecoderLayer",
+      "declared_layer_type": "full_attention",
+      "num_params": 107484672,
+      "children": [
+        {
+          "name": "self_attn",
+          "class": "Qwen3_5Attention",
+          "num_params": 36700672,
+          "sample_param_shapes": {
+            "q_proj.weight": [
+              8192,
+              2560
+            ],
+            "k_proj.weight": [
+              1024,
+              2560
+            ],
+            "v_proj.weight": [
+              1024,
+              2560
+            ],
+            "o_proj.weight": [
+              2560,
+              4096
+            ],
+            "q_norm.weight": [
+              256
+            ],
+            "k_norm.weight": [
+              256
+            ]
+          }
+        },
+        {
+          "name": "mlp",
+          "class": "Qwen3_5MLP",
+          "num_params": 70778880,
+          "sample_param_shapes": {
+            "gate_proj.weight": [
+              9216,
+              2560
+            ],
+            "up_proj.weight": [
+              9216,
+              2560
+            ],
+            "down_proj.weight": [
+              2560,
+              9216
+            ]
+          }
+        },
+        {
+          "name": "input_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        },
+        {
+          "name": "post_attention_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "layer_index": 4,
+      "qualified_name": "model.layers.4",
+      "module_class": "Qwen3_5DecoderLayer",
+      "declared_layer_type": "linear_attention",
+      "num_params": 112923840,
+      "children": [
+        {
+          "name": "linear_attn",
+          "class": "Qwen3_5GatedDeltaNet",
+          "num_params": 42139840,
+          "sample_param_shapes": {
+            "dt_bias": [
+              32
+            ],
+            "A_log": [
+              32
+            ],
+            "conv1d.weight": [
+              8192,
+              1,
+              4
+            ],
+            "norm.weight": [
+              128
+            ],
+            "out_proj.weight": [
+              2560,
+              4096
+            ],
+            "in_proj_qkv.weight": [
+              8192,
+              2560
+            ],
+            "in_proj_z.weight": [
+              4096,
+              2560
+            ],
+            "in_proj_b.weight": [
+              32,
+              2560
+            ],
+            "in_proj_a.weight": [
+              32,
+              2560
+            ]
+          }
+        },
+        {
+          "name": "mlp",
+          "class": "Qwen3_5MLP",
+          "num_params": 70778880,
+          "sample_param_shapes": {
+            "gate_proj.weight": [
+              9216,
+              2560
+            ],
+            "up_proj.weight": [
+              9216,
+              2560
+            ],
+            "down_proj.weight": [
+              2560,
+              9216
+            ]
+          }
+        },
+        {
+          "name": "input_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        },
+        {
+          "name": "post_attention_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "layer_index": 5,
+      "qualified_name": "model.layers.5",
+      "module_class": "Qwen3_5DecoderLayer",
+      "declared_layer_type": "linear_attention",
+      "num_params": 112923840,
+      "children": [
+        {
+          "name": "linear_attn",
+          "class": "Qwen3_5GatedDeltaNet",
+          "num_params": 42139840,
+          "sample_param_shapes": {
+            "dt_bias": [
+              32
+            ],
+            "A_log": [
+              32
+            ],
+            "conv1d.weight": [
+              8192,
+              1,
+              4
+            ],
+            "norm.weight": [
+              128
+            ],
+            "out_proj.weight": [
+              2560,
+              4096
+            ],
+            "in_proj_qkv.weight": [
+              8192,
+              2560
+            ],
+            "in_proj_z.weight": [
+              4096,
+              2560
+            ],
+            "in_proj_b.weight": [
+              32,
+              2560
+            ],
+            "in_proj_a.weight": [
+              32,
+              2560
+            ]
+          }
+        },
+        {
+          "name": "mlp",
+          "class": "Qwen3_5MLP",
+          "num_params": 70778880,
+          "sample_param_shapes": {
+            "gate_proj.weight": [
+              9216,
+              2560
+            ],
+            "up_proj.weight": [
+              9216,
+              2560
+            ],
+            "down_proj.weight": [
+              2560,
+              9216
+            ]
+          }
+        },
+        {
+          "name": "input_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        },
+        {
+          "name": "post_attention_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "layer_index": 6,
+      "qualified_name": "model.layers.6",
+      "module_class": "Qwen3_5DecoderLayer",
+      "declared_layer_type": "linear_attention",
+      "num_params": 112923840,
+      "children": [
+        {
+          "name": "linear_attn",
+          "class": "Qwen3_5GatedDeltaNet",
+          "num_params": 42139840,
+          "sample_param_shapes": {
+            "dt_bias": [
+              32
+            ],
+            "A_log": [
+              32
+            ],
+            "conv1d.weight": [
+              8192,
+              1,
+              4
+            ],
+            "norm.weight": [
+              128
+            ],
+            "out_proj.weight": [
+              2560,
+              4096
+            ],
+            "in_proj_qkv.weight": [
+              8192,
+              2560
+            ],
+            "in_proj_z.weight": [
+              4096,
+              2560
+            ],
+            "in_proj_b.weight": [
+              32,
+              2560
+            ],
+            "in_proj_a.weight": [
+              32,
+              2560
+            ]
+          }
+        },
+        {
+          "name": "mlp",
+          "class": "Qwen3_5MLP",
+          "num_params": 70778880,
+          "sample_param_shapes": {
+            "gate_proj.weight": [
+              9216,
+              2560
+            ],
+            "up_proj.weight": [
+              9216,
+              2560
+            ],
+            "down_proj.weight": [
+              2560,
+              9216
+            ]
+          }
+        },
+        {
+          "name": "input_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        },
+        {
+          "name": "post_attention_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "layer_index": 7,
+      "qualified_name": "model.layers.7",
+      "module_class": "Qwen3_5DecoderLayer",
+      "declared_layer_type": "full_attention",
+      "num_params": 107484672,
+      "children": [
+        {
+          "name": "self_attn",
+          "class": "Qwen3_5Attention",
+          "num_params": 36700672,
+          "sample_param_shapes": {
+            "q_proj.weight": [
+              8192,
+              2560
+            ],
+            "k_proj.weight": [
+              1024,
+              2560
+            ],
+            "v_proj.weight": [
+              1024,
+              2560
+            ],
+            "o_proj.weight": [
+              2560,
+              4096
+            ],
+            "q_norm.weight": [
+              256
+            ],
+            "k_norm.weight": [
+              256
+            ]
+          }
+        },
+        {
+          "name": "mlp",
+          "class": "Qwen3_5MLP",
+          "num_params": 70778880,
+          "sample_param_shapes": {
+            "gate_proj.weight": [
+              9216,
+              2560
+            ],
+            "up_proj.weight": [
+              9216,
+              2560
+            ],
+            "down_proj.weight": [
+              2560,
+              9216
+            ]
+          }
+        },
+        {
+          "name": "input_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        },
+        {
+          "name": "post_attention_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "layer_index": 8,
+      "qualified_name": "model.layers.8",
+      "module_class": "Qwen3_5DecoderLayer",
+      "declared_layer_type": "linear_attention",
+      "num_params": 112923840,
+      "children": [
+        {
+          "name": "linear_attn",
+          "class": "Qwen3_5GatedDeltaNet",
+          "num_params": 42139840,
+          "sample_param_shapes": {
+            "dt_bias": [
+              32
+            ],
+            "A_log": [
+              32
+            ],
+            "conv1d.weight": [
+              8192,
+              1,
+              4
+            ],
+            "norm.weight": [
+              128
+            ],
+            "out_proj.weight": [
+              2560,
+              4096
+            ],
+            "in_proj_qkv.weight": [
+              8192,
+              2560
+            ],
+            "in_proj_z.weight": [
+              4096,
+              2560
+            ],
+            "in_proj_b.weight": [
+              32,
+              2560
+            ],
+            "in_proj_a.weight": [
+              32,
+              2560
+            ]
+          }
+        },
+        {
+          "name": "mlp",
+          "class": "Qwen3_5MLP",
+          "num_params": 70778880,
+          "sample_param_shapes": {
+            "gate_proj.weight": [
+              9216,
+              2560
+            ],
+            "up_proj.weight": [
+              9216,
+              2560
+            ],
+            "down_proj.weight": [
+              2560,
+              9216
+            ]
+          }
+        },
+        {
+          "name": "input_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        },
+        {
+          "name": "post_attention_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "layer_index": 9,
+      "qualified_name": "model.layers.9",
+      "module_class": "Qwen3_5DecoderLayer",
+      "declared_layer_type": "linear_attention",
+      "num_params": 112923840,
+      "children": [
+        {
+          "name": "linear_attn",
+          "class": "Qwen3_5GatedDeltaNet",
+          "num_params": 42139840,
+          "sample_param_shapes": {
+            "dt_bias": [
+              32
+            ],
+            "A_log": [
+              32
+            ],
+            "conv1d.weight": [
+              8192,
+              1,
+              4
+            ],
+            "norm.weight": [
+              128
+            ],
+            "out_proj.weight": [
+              2560,
+              4096
+            ],
+            "in_proj_qkv.weight": [
+              8192,
+              2560
+            ],
+            "in_proj_z.weight": [
+              4096,
+              2560
+            ],
+            "in_proj_b.weight": [
+              32,
+              2560
+            ],
+            "in_proj_a.weight": [
+              32,
+              2560
+            ]
+          }
+        },
+        {
+          "name": "mlp",
+          "class": "Qwen3_5MLP",
+          "num_params": 70778880,
+          "sample_param_shapes": {
+            "gate_proj.weight": [
+              9216,
+              2560
+            ],
+            "up_proj.weight": [
+              9216,
+              2560
+            ],
+            "down_proj.weight": [
+              2560,
+              9216
+            ]
+          }
+        },
+        {
+          "name": "input_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        },
+        {
+          "name": "post_attention_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "layer_index": 10,
+      "qualified_name": "model.layers.10",
+      "module_class": "Qwen3_5DecoderLayer",
+      "declared_layer_type": "linear_attention",
+      "num_params": 112923840,
+      "children": [
+        {
+          "name": "linear_attn",
+          "class": "Qwen3_5GatedDeltaNet",
+          "num_params": 42139840,
+          "sample_param_shapes": {
+            "dt_bias": [
+              32
+            ],
+            "A_log": [
+              32
+            ],
+            "conv1d.weight": [
+              8192,
+              1,
+              4
+            ],
+            "norm.weight": [
+              128
+            ],
+            "out_proj.weight": [
+              2560,
+              4096
+            ],
+            "in_proj_qkv.weight": [
+              8192,
+              2560
+            ],
+            "in_proj_z.weight": [
+              4096,
+              2560
+            ],
+            "in_proj_b.weight": [
+              32,
+              2560
+            ],
+            "in_proj_a.weight": [
+              32,
+              2560
+            ]
+          }
+        },
+        {
+          "name": "mlp",
+          "class": "Qwen3_5MLP",
+          "num_params": 70778880,
+          "sample_param_shapes": {
+            "gate_proj.weight": [
+              9216,
+              2560
+            ],
+            "up_proj.weight": [
+              9216,
+              2560
+            ],
+            "down_proj.weight": [
+              2560,
+              9216
+            ]
+          }
+        },
+        {
+          "name": "input_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        },
+        {
+          "name": "post_attention_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "layer_index": 11,
+      "qualified_name": "model.layers.11",
+      "module_class": "Qwen3_5DecoderLayer",
+      "declared_layer_type": "full_attention",
+      "num_params": 107484672,
+      "children": [
+        {
+          "name": "self_attn",
+          "class": "Qwen3_5Attention",
+          "num_params": 36700672,
+          "sample_param_shapes": {
+            "q_proj.weight": [
+              8192,
+              2560
+            ],
+            "k_proj.weight": [
+              1024,
+              2560
+            ],
+            "v_proj.weight": [
+              1024,
+              2560
+            ],
+            "o_proj.weight": [
+              2560,
+              4096
+            ],
+            "q_norm.weight": [
+              256
+            ],
+            "k_norm.weight": [
+              256
+            ]
+          }
+        },
+        {
+          "name": "mlp",
+          "class": "Qwen3_5MLP",
+          "num_params": 70778880,
+          "sample_param_shapes": {
+            "gate_proj.weight": [
+              9216,
+              2560
+            ],
+            "up_proj.weight": [
+              9216,
+              2560
+            ],
+            "down_proj.weight": [
+              2560,
+              9216
+            ]
+          }
+        },
+        {
+          "name": "input_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        },
+        {
+          "name": "post_attention_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "layer_index": 12,
+      "qualified_name": "model.layers.12",
+      "module_class": "Qwen3_5DecoderLayer",
+      "declared_layer_type": "linear_attention",
+      "num_params": 112923840,
+      "children": [
+        {
+          "name": "linear_attn",
+          "class": "Qwen3_5GatedDeltaNet",
+          "num_params": 42139840,
+          "sample_param_shapes": {
+            "dt_bias": [
+              32
+            ],
+            "A_log": [
+              32
+            ],
+            "conv1d.weight": [
+              8192,
+              1,
+              4
+            ],
+            "norm.weight": [
+              128
+            ],
+            "out_proj.weight": [
+              2560,
+              4096
+            ],
+            "in_proj_qkv.weight": [
+              8192,
+              2560
+            ],
+            "in_proj_z.weight": [
+              4096,
+              2560
+            ],
+            "in_proj_b.weight": [
+              32,
+              2560
+            ],
+            "in_proj_a.weight": [
+              32,
+              2560
+            ]
+          }
+        },
+        {
+          "name": "mlp",
+          "class": "Qwen3_5MLP",
+          "num_params": 70778880,
+          "sample_param_shapes": {
+            "gate_proj.weight": [
+              9216,
+              2560
+            ],
+            "up_proj.weight": [
+              9216,
+              2560
+            ],
+            "down_proj.weight": [
+              2560,
+              9216
+            ]
+          }
+        },
+        {
+          "name": "input_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        },
+        {
+          "name": "post_attention_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "layer_index": 13,
+      "qualified_name": "model.layers.13",
+      "module_class": "Qwen3_5DecoderLayer",
+      "declared_layer_type": "linear_attention",
+      "num_params": 112923840,
+      "children": [
+        {
+          "name": "linear_attn",
+          "class": "Qwen3_5GatedDeltaNet",
+          "num_params": 42139840,
+          "sample_param_shapes": {
+            "dt_bias": [
+              32
+            ],
+            "A_log": [
+              32
+            ],
+            "conv1d.weight": [
+              8192,
+              1,
+              4
+            ],
+            "norm.weight": [
+              128
+            ],
+            "out_proj.weight": [
+              2560,
+              4096
+            ],
+            "in_proj_qkv.weight": [
+              8192,
+              2560
+            ],
+            "in_proj_z.weight": [
+              4096,
+              2560
+            ],
+            "in_proj_b.weight": [
+              32,
+              2560
+            ],
+            "in_proj_a.weight": [
+              32,
+              2560
+            ]
+          }
+        },
+        {
+          "name": "mlp",
+          "class": "Qwen3_5MLP",
+          "num_params": 70778880,
+          "sample_param_shapes": {
+            "gate_proj.weight": [
+              9216,
+              2560
+            ],
+            "up_proj.weight": [
+              9216,
+              2560
+            ],
+            "down_proj.weight": [
+              2560,
+              9216
+            ]
+          }
+        },
+        {
+          "name": "input_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        },
+        {
+          "name": "post_attention_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "layer_index": 14,
+      "qualified_name": "model.layers.14",
+      "module_class": "Qwen3_5DecoderLayer",
+      "declared_layer_type": "linear_attention",
+      "num_params": 112923840,
+      "children": [
+        {
+          "name": "linear_attn",
+          "class": "Qwen3_5GatedDeltaNet",
+          "num_params": 42139840,
+          "sample_param_shapes": {
+            "dt_bias": [
+              32
+            ],
+            "A_log": [
+              32
+            ],
+            "conv1d.weight": [
+              8192,
+              1,
+              4
+            ],
+            "norm.weight": [
+              128
+            ],
+            "out_proj.weight": [
+              2560,
+              4096
+            ],
+            "in_proj_qkv.weight": [
+              8192,
+              2560
+            ],
+            "in_proj_z.weight": [
+              4096,
+              2560
+            ],
+            "in_proj_b.weight": [
+              32,
+              2560
+            ],
+            "in_proj_a.weight": [
+              32,
+              2560
+            ]
+          }
+        },
+        {
+          "name": "mlp",
+          "class": "Qwen3_5MLP",
+          "num_params": 70778880,
+          "sample_param_shapes": {
+            "gate_proj.weight": [
+              9216,
+              2560
+            ],
+            "up_proj.weight": [
+              9216,
+              2560
+            ],
+            "down_proj.weight": [
+              2560,
+              9216
+            ]
+          }
+        },
+        {
+          "name": "input_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        },
+        {
+          "name": "post_attention_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "layer_index": 15,
+      "qualified_name": "model.layers.15",
+      "module_class": "Qwen3_5DecoderLayer",
+      "declared_layer_type": "full_attention",
+      "num_params": 107484672,
+      "children": [
+        {
+          "name": "self_attn",
+          "class": "Qwen3_5Attention",
+          "num_params": 36700672,
+          "sample_param_shapes": {
+            "q_proj.weight": [
+              8192,
+              2560
+            ],
+            "k_proj.weight": [
+              1024,
+              2560
+            ],
+            "v_proj.weight": [
+              1024,
+              2560
+            ],
+            "o_proj.weight": [
+              2560,
+              4096
+            ],
+            "q_norm.weight": [
+              256
+            ],
+            "k_norm.weight": [
+              256
+            ]
+          }
+        },
+        {
+          "name": "mlp",
+          "class": "Qwen3_5MLP",
+          "num_params": 70778880,
+          "sample_param_shapes": {
+            "gate_proj.weight": [
+              9216,
+              2560
+            ],
+            "up_proj.weight": [
+              9216,
+              2560
+            ],
+            "down_proj.weight": [
+              2560,
+              9216
+            ]
+          }
+        },
+        {
+          "name": "input_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        },
+        {
+          "name": "post_attention_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "layer_index": 16,
+      "qualified_name": "model.layers.16",
+      "module_class": "Qwen3_5DecoderLayer",
+      "declared_layer_type": "linear_attention",
+      "num_params": 112923840,
+      "children": [
+        {
+          "name": "linear_attn",
+          "class": "Qwen3_5GatedDeltaNet",
+          "num_params": 42139840,
+          "sample_param_shapes": {
+            "dt_bias": [
+              32
+            ],
+            "A_log": [
+              32
+            ],
+            "conv1d.weight": [
+              8192,
+              1,
+              4
+            ],
+            "norm.weight": [
+              128
+            ],
+            "out_proj.weight": [
+              2560,
+              4096
+            ],
+            "in_proj_qkv.weight": [
+              8192,
+              2560
+            ],
+            "in_proj_z.weight": [
+              4096,
+              2560
+            ],
+            "in_proj_b.weight": [
+              32,
+              2560
+            ],
+            "in_proj_a.weight": [
+              32,
+              2560
+            ]
+          }
+        },
+        {
+          "name": "mlp",
+          "class": "Qwen3_5MLP",
+          "num_params": 70778880,
+          "sample_param_shapes": {
+            "gate_proj.weight": [
+              9216,
+              2560
+            ],
+            "up_proj.weight": [
+              9216,
+              2560
+            ],
+            "down_proj.weight": [
+              2560,
+              9216
+            ]
+          }
+        },
+        {
+          "name": "input_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        },
+        {
+          "name": "post_attention_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "layer_index": 17,
+      "qualified_name": "model.layers.17",
+      "module_class": "Qwen3_5DecoderLayer",
+      "declared_layer_type": "linear_attention",
+      "num_params": 112923840,
+      "children": [
+        {
+          "name": "linear_attn",
+          "class": "Qwen3_5GatedDeltaNet",
+          "num_params": 42139840,
+          "sample_param_shapes": {
+            "dt_bias": [
+              32
+            ],
+            "A_log": [
+              32
+            ],
+            "conv1d.weight": [
+              8192,
+              1,
+              4
+            ],
+            "norm.weight": [
+              128
+            ],
+            "out_proj.weight": [
+              2560,
+              4096
+            ],
+            "in_proj_qkv.weight": [
+              8192,
+              2560
+            ],
+            "in_proj_z.weight": [
+              4096,
+              2560
+            ],
+            "in_proj_b.weight": [
+              32,
+              2560
+            ],
+            "in_proj_a.weight": [
+              32,
+              2560
+            ]
+          }
+        },
+        {
+          "name": "mlp",
+          "class": "Qwen3_5MLP",
+          "num_params": 70778880,
+          "sample_param_shapes": {
+            "gate_proj.weight": [
+              9216,
+              2560
+            ],
+            "up_proj.weight": [
+              9216,
+              2560
+            ],
+            "down_proj.weight": [
+              2560,
+              9216
+            ]
+          }
+        },
+        {
+          "name": "input_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        },
+        {
+          "name": "post_attention_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "layer_index": 18,
+      "qualified_name": "model.layers.18",
+      "module_class": "Qwen3_5DecoderLayer",
+      "declared_layer_type": "linear_attention",
+      "num_params": 112923840,
+      "children": [
+        {
+          "name": "linear_attn",
+          "class": "Qwen3_5GatedDeltaNet",
+          "num_params": 42139840,
+          "sample_param_shapes": {
+            "dt_bias": [
+              32
+            ],
+            "A_log": [
+              32
+            ],
+            "conv1d.weight": [
+              8192,
+              1,
+              4
+            ],
+            "norm.weight": [
+              128
+            ],
+            "out_proj.weight": [
+              2560,
+              4096
+            ],
+            "in_proj_qkv.weight": [
+              8192,
+              2560
+            ],
+            "in_proj_z.weight": [
+              4096,
+              2560
+            ],
+            "in_proj_b.weight": [
+              32,
+              2560
+            ],
+            "in_proj_a.weight": [
+              32,
+              2560
+            ]
+          }
+        },
+        {
+          "name": "mlp",
+          "class": "Qwen3_5MLP",
+          "num_params": 70778880,
+          "sample_param_shapes": {
+            "gate_proj.weight": [
+              9216,
+              2560
+            ],
+            "up_proj.weight": [
+              9216,
+              2560
+            ],
+            "down_proj.weight": [
+              2560,
+              9216
+            ]
+          }
+        },
+        {
+          "name": "input_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        },
+        {
+          "name": "post_attention_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "layer_index": 19,
+      "qualified_name": "model.layers.19",
+      "module_class": "Qwen3_5DecoderLayer",
+      "declared_layer_type": "full_attention",
+      "num_params": 107484672,
+      "children": [
+        {
+          "name": "self_attn",
+          "class": "Qwen3_5Attention",
+          "num_params": 36700672,
+          "sample_param_shapes": {
+            "q_proj.weight": [
+              8192,
+              2560
+            ],
+            "k_proj.weight": [
+              1024,
+              2560
+            ],
+            "v_proj.weight": [
+              1024,
+              2560
+            ],
+            "o_proj.weight": [
+              2560,
+              4096
+            ],
+            "q_norm.weight": [
+              256
+            ],
+            "k_norm.weight": [
+              256
+            ]
+          }
+        },
+        {
+          "name": "mlp",
+          "class": "Qwen3_5MLP",
+          "num_params": 70778880,
+          "sample_param_shapes": {
+            "gate_proj.weight": [
+              9216,
+              2560
+            ],
+            "up_proj.weight": [
+              9216,
+              2560
+            ],
+            "down_proj.weight": [
+              2560,
+              9216
+            ]
+          }
+        },
+        {
+          "name": "input_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        },
+        {
+          "name": "post_attention_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "layer_index": 20,
+      "qualified_name": "model.layers.20",
+      "module_class": "Qwen3_5DecoderLayer",
+      "declared_layer_type": "linear_attention",
+      "num_params": 112923840,
+      "children": [
+        {
+          "name": "linear_attn",
+          "class": "Qwen3_5GatedDeltaNet",
+          "num_params": 42139840,
+          "sample_param_shapes": {
+            "dt_bias": [
+              32
+            ],
+            "A_log": [
+              32
+            ],
+            "conv1d.weight": [
+              8192,
+              1,
+              4
+            ],
+            "norm.weight": [
+              128
+            ],
+            "out_proj.weight": [
+              2560,
+              4096
+            ],
+            "in_proj_qkv.weight": [
+              8192,
+              2560
+            ],
+            "in_proj_z.weight": [
+              4096,
+              2560
+            ],
+            "in_proj_b.weight": [
+              32,
+              2560
+            ],
+            "in_proj_a.weight": [
+              32,
+              2560
+            ]
+          }
+        },
+        {
+          "name": "mlp",
+          "class": "Qwen3_5MLP",
+          "num_params": 70778880,
+          "sample_param_shapes": {
+            "gate_proj.weight": [
+              9216,
+              2560
+            ],
+            "up_proj.weight": [
+              9216,
+              2560
+            ],
+            "down_proj.weight": [
+              2560,
+              9216
+            ]
+          }
+        },
+        {
+          "name": "input_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        },
+        {
+          "name": "post_attention_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "layer_index": 21,
+      "qualified_name": "model.layers.21",
+      "module_class": "Qwen3_5DecoderLayer",
+      "declared_layer_type": "linear_attention",
+      "num_params": 112923840,
+      "children": [
+        {
+          "name": "linear_attn",
+          "class": "Qwen3_5GatedDeltaNet",
+          "num_params": 42139840,
+          "sample_param_shapes": {
+            "dt_bias": [
+              32
+            ],
+            "A_log": [
+              32
+            ],
+            "conv1d.weight": [
+              8192,
+              1,
+              4
+            ],
+            "norm.weight": [
+              128
+            ],
+            "out_proj.weight": [
+              2560,
+              4096
+            ],
+            "in_proj_qkv.weight": [
+              8192,
+              2560
+            ],
+            "in_proj_z.weight": [
+              4096,
+              2560
+            ],
+            "in_proj_b.weight": [
+              32,
+              2560
+            ],
+            "in_proj_a.weight": [
+              32,
+              2560
+            ]
+          }
+        },
+        {
+          "name": "mlp",
+          "class": "Qwen3_5MLP",
+          "num_params": 70778880,
+          "sample_param_shapes": {
+            "gate_proj.weight": [
+              9216,
+              2560
+            ],
+            "up_proj.weight": [
+              9216,
+              2560
+            ],
+            "down_proj.weight": [
+              2560,
+              9216
+            ]
+          }
+        },
+        {
+          "name": "input_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        },
+        {
+          "name": "post_attention_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "layer_index": 22,
+      "qualified_name": "model.layers.22",
+      "module_class": "Qwen3_5DecoderLayer",
+      "declared_layer_type": "linear_attention",
+      "num_params": 112923840,
+      "children": [
+        {
+          "name": "linear_attn",
+          "class": "Qwen3_5GatedDeltaNet",
+          "num_params": 42139840,
+          "sample_param_shapes": {
+            "dt_bias": [
+              32
+            ],
+            "A_log": [
+              32
+            ],
+            "conv1d.weight": [
+              8192,
+              1,
+              4
+            ],
+            "norm.weight": [
+              128
+            ],
+            "out_proj.weight": [
+              2560,
+              4096
+            ],
+            "in_proj_qkv.weight": [
+              8192,
+              2560
+            ],
+            "in_proj_z.weight": [
+              4096,
+              2560
+            ],
+            "in_proj_b.weight": [
+              32,
+              2560
+            ],
+            "in_proj_a.weight": [
+              32,
+              2560
+            ]
+          }
+        },
+        {
+          "name": "mlp",
+          "class": "Qwen3_5MLP",
+          "num_params": 70778880,
+          "sample_param_shapes": {
+            "gate_proj.weight": [
+              9216,
+              2560
+            ],
+            "up_proj.weight": [
+              9216,
+              2560
+            ],
+            "down_proj.weight": [
+              2560,
+              9216
+            ]
+          }
+        },
+        {
+          "name": "input_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        },
+        {
+          "name": "post_attention_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "layer_index": 23,
+      "qualified_name": "model.layers.23",
+      "module_class": "Qwen3_5DecoderLayer",
+      "declared_layer_type": "full_attention",
+      "num_params": 107484672,
+      "children": [
+        {
+          "name": "self_attn",
+          "class": "Qwen3_5Attention",
+          "num_params": 36700672,
+          "sample_param_shapes": {
+            "q_proj.weight": [
+              8192,
+              2560
+            ],
+            "k_proj.weight": [
+              1024,
+              2560
+            ],
+            "v_proj.weight": [
+              1024,
+              2560
+            ],
+            "o_proj.weight": [
+              2560,
+              4096
+            ],
+            "q_norm.weight": [
+              256
+            ],
+            "k_norm.weight": [
+              256
+            ]
+          }
+        },
+        {
+          "name": "mlp",
+          "class": "Qwen3_5MLP",
+          "num_params": 70778880,
+          "sample_param_shapes": {
+            "gate_proj.weight": [
+              9216,
+              2560
+            ],
+            "up_proj.weight": [
+              9216,
+              2560
+            ],
+            "down_proj.weight": [
+              2560,
+              9216
+            ]
+          }
+        },
+        {
+          "name": "input_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        },
+        {
+          "name": "post_attention_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "layer_index": 24,
+      "qualified_name": "model.layers.24",
+      "module_class": "Qwen3_5DecoderLayer",
+      "declared_layer_type": "linear_attention",
+      "num_params": 112923840,
+      "children": [
+        {
+          "name": "linear_attn",
+          "class": "Qwen3_5GatedDeltaNet",
+          "num_params": 42139840,
+          "sample_param_shapes": {
+            "dt_bias": [
+              32
+            ],
+            "A_log": [
+              32
+            ],
+            "conv1d.weight": [
+              8192,
+              1,
+              4
+            ],
+            "norm.weight": [
+              128
+            ],
+            "out_proj.weight": [
+              2560,
+              4096
+            ],
+            "in_proj_qkv.weight": [
+              8192,
+              2560
+            ],
+            "in_proj_z.weight": [
+              4096,
+              2560
+            ],
+            "in_proj_b.weight": [
+              32,
+              2560
+            ],
+            "in_proj_a.weight": [
+              32,
+              2560
+            ]
+          }
+        },
+        {
+          "name": "mlp",
+          "class": "Qwen3_5MLP",
+          "num_params": 70778880,
+          "sample_param_shapes": {
+            "gate_proj.weight": [
+              9216,
+              2560
+            ],
+            "up_proj.weight": [
+              9216,
+              2560
+            ],
+            "down_proj.weight": [
+              2560,
+              9216
+            ]
+          }
+        },
+        {
+          "name": "input_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        },
+        {
+          "name": "post_attention_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "layer_index": 25,
+      "qualified_name": "model.layers.25",
+      "module_class": "Qwen3_5DecoderLayer",
+      "declared_layer_type": "linear_attention",
+      "num_params": 112923840,
+      "children": [
+        {
+          "name": "linear_attn",
+          "class": "Qwen3_5GatedDeltaNet",
+          "num_params": 42139840,
+          "sample_param_shapes": {
+            "dt_bias": [
+              32
+            ],
+            "A_log": [
+              32
+            ],
+            "conv1d.weight": [
+              8192,
+              1,
+              4
+            ],
+            "norm.weight": [
+              128
+            ],
+            "out_proj.weight": [
+              2560,
+              4096
+            ],
+            "in_proj_qkv.weight": [
+              8192,
+              2560
+            ],
+            "in_proj_z.weight": [
+              4096,
+              2560
+            ],
+            "in_proj_b.weight": [
+              32,
+              2560
+            ],
+            "in_proj_a.weight": [
+              32,
+              2560
+            ]
+          }
+        },
+        {
+          "name": "mlp",
+          "class": "Qwen3_5MLP",
+          "num_params": 70778880,
+          "sample_param_shapes": {
+            "gate_proj.weight": [
+              9216,
+              2560
+            ],
+            "up_proj.weight": [
+              9216,
+              2560
+            ],
+            "down_proj.weight": [
+              2560,
+              9216
+            ]
+          }
+        },
+        {
+          "name": "input_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        },
+        {
+          "name": "post_attention_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "layer_index": 26,
+      "qualified_name": "model.layers.26",
+      "module_class": "Qwen3_5DecoderLayer",
+      "declared_layer_type": "linear_attention",
+      "num_params": 112923840,
+      "children": [
+        {
+          "name": "linear_attn",
+          "class": "Qwen3_5GatedDeltaNet",
+          "num_params": 42139840,
+          "sample_param_shapes": {
+            "dt_bias": [
+              32
+            ],
+            "A_log": [
+              32
+            ],
+            "conv1d.weight": [
+              8192,
+              1,
+              4
+            ],
+            "norm.weight": [
+              128
+            ],
+            "out_proj.weight": [
+              2560,
+              4096
+            ],
+            "in_proj_qkv.weight": [
+              8192,
+              2560
+            ],
+            "in_proj_z.weight": [
+              4096,
+              2560
+            ],
+            "in_proj_b.weight": [
+              32,
+              2560
+            ],
+            "in_proj_a.weight": [
+              32,
+              2560
+            ]
+          }
+        },
+        {
+          "name": "mlp",
+          "class": "Qwen3_5MLP",
+          "num_params": 70778880,
+          "sample_param_shapes": {
+            "gate_proj.weight": [
+              9216,
+              2560
+            ],
+            "up_proj.weight": [
+              9216,
+              2560
+            ],
+            "down_proj.weight": [
+              2560,
+              9216
+            ]
+          }
+        },
+        {
+          "name": "input_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        },
+        {
+          "name": "post_attention_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "layer_index": 27,
+      "qualified_name": "model.layers.27",
+      "module_class": "Qwen3_5DecoderLayer",
+      "declared_layer_type": "full_attention",
+      "num_params": 107484672,
+      "children": [
+        {
+          "name": "self_attn",
+          "class": "Qwen3_5Attention",
+          "num_params": 36700672,
+          "sample_param_shapes": {
+            "q_proj.weight": [
+              8192,
+              2560
+            ],
+            "k_proj.weight": [
+              1024,
+              2560
+            ],
+            "v_proj.weight": [
+              1024,
+              2560
+            ],
+            "o_proj.weight": [
+              2560,
+              4096
+            ],
+            "q_norm.weight": [
+              256
+            ],
+            "k_norm.weight": [
+              256
+            ]
+          }
+        },
+        {
+          "name": "mlp",
+          "class": "Qwen3_5MLP",
+          "num_params": 70778880,
+          "sample_param_shapes": {
+            "gate_proj.weight": [
+              9216,
+              2560
+            ],
+            "up_proj.weight": [
+              9216,
+              2560
+            ],
+            "down_proj.weight": [
+              2560,
+              9216
+            ]
+          }
+        },
+        {
+          "name": "input_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        },
+        {
+          "name": "post_attention_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "layer_index": 28,
+      "qualified_name": "model.layers.28",
+      "module_class": "Qwen3_5DecoderLayer",
+      "declared_layer_type": "linear_attention",
+      "num_params": 112923840,
+      "children": [
+        {
+          "name": "linear_attn",
+          "class": "Qwen3_5GatedDeltaNet",
+          "num_params": 42139840,
+          "sample_param_shapes": {
+            "dt_bias": [
+              32
+            ],
+            "A_log": [
+              32
+            ],
+            "conv1d.weight": [
+              8192,
+              1,
+              4
+            ],
+            "norm.weight": [
+              128
+            ],
+            "out_proj.weight": [
+              2560,
+              4096
+            ],
+            "in_proj_qkv.weight": [
+              8192,
+              2560
+            ],
+            "in_proj_z.weight": [
+              4096,
+              2560
+            ],
+            "in_proj_b.weight": [
+              32,
+              2560
+            ],
+            "in_proj_a.weight": [
+              32,
+              2560
+            ]
+          }
+        },
+        {
+          "name": "mlp",
+          "class": "Qwen3_5MLP",
+          "num_params": 70778880,
+          "sample_param_shapes": {
+            "gate_proj.weight": [
+              9216,
+              2560
+            ],
+            "up_proj.weight": [
+              9216,
+              2560
+            ],
+            "down_proj.weight": [
+              2560,
+              9216
+            ]
+          }
+        },
+        {
+          "name": "input_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        },
+        {
+          "name": "post_attention_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "layer_index": 29,
+      "qualified_name": "model.layers.29",
+      "module_class": "Qwen3_5DecoderLayer",
+      "declared_layer_type": "linear_attention",
+      "num_params": 112923840,
+      "children": [
+        {
+          "name": "linear_attn",
+          "class": "Qwen3_5GatedDeltaNet",
+          "num_params": 42139840,
+          "sample_param_shapes": {
+            "dt_bias": [
+              32
+            ],
+            "A_log": [
+              32
+            ],
+            "conv1d.weight": [
+              8192,
+              1,
+              4
+            ],
+            "norm.weight": [
+              128
+            ],
+            "out_proj.weight": [
+              2560,
+              4096
+            ],
+            "in_proj_qkv.weight": [
+              8192,
+              2560
+            ],
+            "in_proj_z.weight": [
+              4096,
+              2560
+            ],
+            "in_proj_b.weight": [
+              32,
+              2560
+            ],
+            "in_proj_a.weight": [
+              32,
+              2560
+            ]
+          }
+        },
+        {
+          "name": "mlp",
+          "class": "Qwen3_5MLP",
+          "num_params": 70778880,
+          "sample_param_shapes": {
+            "gate_proj.weight": [
+              9216,
+              2560
+            ],
+            "up_proj.weight": [
+              9216,
+              2560
+            ],
+            "down_proj.weight": [
+              2560,
+              9216
+            ]
+          }
+        },
+        {
+          "name": "input_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        },
+        {
+          "name": "post_attention_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "layer_index": 30,
+      "qualified_name": "model.layers.30",
+      "module_class": "Qwen3_5DecoderLayer",
+      "declared_layer_type": "linear_attention",
+      "num_params": 112923840,
+      "children": [
+        {
+          "name": "linear_attn",
+          "class": "Qwen3_5GatedDeltaNet",
+          "num_params": 42139840,
+          "sample_param_shapes": {
+            "dt_bias": [
+              32
+            ],
+            "A_log": [
+              32
+            ],
+            "conv1d.weight": [
+              8192,
+              1,
+              4
+            ],
+            "norm.weight": [
+              128
+            ],
+            "out_proj.weight": [
+              2560,
+              4096
+            ],
+            "in_proj_qkv.weight": [
+              8192,
+              2560
+            ],
+            "in_proj_z.weight": [
+              4096,
+              2560
+            ],
+            "in_proj_b.weight": [
+              32,
+              2560
+            ],
+            "in_proj_a.weight": [
+              32,
+              2560
+            ]
+          }
+        },
+        {
+          "name": "mlp",
+          "class": "Qwen3_5MLP",
+          "num_params": 70778880,
+          "sample_param_shapes": {
+            "gate_proj.weight": [
+              9216,
+              2560
+            ],
+            "up_proj.weight": [
+              9216,
+              2560
+            ],
+            "down_proj.weight": [
+              2560,
+              9216
+            ]
+          }
+        },
+        {
+          "name": "input_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        },
+        {
+          "name": "post_attention_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "layer_index": 31,
+      "qualified_name": "model.layers.31",
+      "module_class": "Qwen3_5DecoderLayer",
+      "declared_layer_type": "full_attention",
+      "num_params": 107484672,
+      "children": [
+        {
+          "name": "self_attn",
+          "class": "Qwen3_5Attention",
+          "num_params": 36700672,
+          "sample_param_shapes": {
+            "q_proj.weight": [
+              8192,
+              2560
+            ],
+            "k_proj.weight": [
+              1024,
+              2560
+            ],
+            "v_proj.weight": [
+              1024,
+              2560
+            ],
+            "o_proj.weight": [
+              2560,
+              4096
+            ],
+            "q_norm.weight": [
+              256
+            ],
+            "k_norm.weight": [
+              256
+            ]
+          }
+        },
+        {
+          "name": "mlp",
+          "class": "Qwen3_5MLP",
+          "num_params": 70778880,
+          "sample_param_shapes": {
+            "gate_proj.weight": [
+              9216,
+              2560
+            ],
+            "up_proj.weight": [
+              9216,
+              2560
+            ],
+            "down_proj.weight": [
+              2560,
+              9216
+            ]
+          }
+        },
+        {
+          "name": "input_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        },
+        {
+          "name": "post_attention_layernorm",
+          "class": "Qwen3_5RMSNorm",
+          "num_params": 2560,
+          "sample_param_shapes": {
+            "weight": [
+              2560
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "load_class_used": "AutoModelForCausalLM",
+  "dtype_tested": "float16",
+  "device_tested": "mps",
+  "loading_info": {
+    "missing_keys_count": 0,
+    "missing_keys_sample": [],
+    "unexpected_keys_count": 0,
+    "unexpected_keys_sample": [],
+    "mismatched_keys_count": 0,
+    "error_msgs": [],
+    "warnings_count": 0,
+    "warnings_sample": []
+  }
+}

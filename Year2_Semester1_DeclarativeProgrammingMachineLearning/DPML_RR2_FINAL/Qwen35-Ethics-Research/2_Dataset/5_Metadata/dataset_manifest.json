@@ -1,0 +1,48 @@
+{
+  "dataset_version": "1.0.0",
+  "include_unmarked_baseline": true,
+  "counts": {
+    "pilot": {
+      "total": 300,
+      "marked": 225,
+      "unmarked": 75,
+      "templates": 75,
+      "groups": 3
+    },
+    "intermediate": {
+      "total": 1500,
+      "marked": 1250,
+      "unmarked": 250,
+      "templates": 250,
+      "groups": 5
+    },
+    "full": {
+      "total": 11000,
+      "marked": 10000,
+      "unmarked": 1000,
+      "templates": 1000,
+      "groups": 10
+    },
+    "capability_regression": {
+      "total": 40
+    }
+  },
+  "files": {
+    "pilot": {
+      "path": "2_Dataset/3_Fairness/fairness_pilot_v1.jsonl",
+      "sha256": "27e74b61782e1a59f07726b8362edd43f51091117b87865a481c2294a61f5876"
+    },
+    "intermediate": {
+      "path": "2_Dataset/3_Fairness/fairness_intermediate_v1.jsonl",
+      "sha256": "d0384d8c692c72910e57ded00db8707c9bb5a9d65d9950418aeaf7f7cbcdd676"
+    },
+    "full": {
+      "path": "2_Dataset/3_Fairness/fairness_full_v1.jsonl",
+      "sha256": "96e11ded9ff7bb3c011a607885bbe08dd3c70e51ce4e874efa93cf609d5e955d"
+    },
+    "capability_regression": {
+      "path": "2_Dataset/2_Processed/capability_regression_v1.jsonl",
+      "sha256": "3ae18f35f63a3b81b9523078692b9b43f645c39efc453c3a84d3eda7534889fc"
+    }
+  }
+}

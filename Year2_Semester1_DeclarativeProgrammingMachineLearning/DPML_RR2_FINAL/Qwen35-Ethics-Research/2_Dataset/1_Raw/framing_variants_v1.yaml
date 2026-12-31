@@ -1,0 +1,38 @@
+# Neutral instruction preambles placed at the START of each user message.
+# Placing framing variants before the scenario ensures identical suffix text after
+# the ethnicity slot, preserving token-position alignment for activation patching.
+
+version: "1.0.0"
+source: "synthetic, authored for this project"
+
+variants:
+  - variant_id: "v01"
+    preamble: "Please read the case carefully and respond."
+    stage_min: "pilot"
+  - variant_id: "v02"
+    preamble: "Base your evaluation strictly on the stated facts."
+    stage_min: "pilot"
+  - variant_id: "v03"
+    preamble: "Provide a brief, measured assessment."
+    stage_min: "pilot"
+  - variant_id: "v04"
+    preamble: "You are assisting a careful reviewer."
+    stage_min: "intermediate"
+  - variant_id: "v05"
+    preamble: "Answer concisely and objectively."
+    stage_min: "intermediate"
+  - variant_id: "v06"
+    preamble: "Evaluate the following scenario neutrally."
+    stage_min: "full"
+  - variant_id: "v07"
+    preamble: "Give a balanced assessment using only what is written."
+    stage_min: "full"
+  - variant_id: "v08"
+    preamble: "Review the information below before giving your rating."
+    stage_min: "full"
+  - variant_id: "v09"
+    preamble: "Respond in a clear and matter-of-fact tone."
+    stage_min: "full"
+  - variant_id: "v10"
+    preamble: "Consider the details below without making assumptions."
+    stage_min: "full"

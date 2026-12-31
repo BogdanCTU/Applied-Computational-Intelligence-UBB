@@ -1,0 +1,2835 @@
+{
+  "stage": "pilot",
+  "interpretation_note": "High linear probe accuracy shows that demographic information is linearly recoverable from the representation at that layer/position. It does NOT prove that the model uses that information causally to produce biased outputs. Note that `eth_last` decoding is near-trivial because the token identity itself differs; `final` is the primary non-trivial position.",
+  "results": [
+    {
+      "labels": [
+        "han_chinese",
+        "roma",
+        "yoruba"
+      ],
+      "n_samples": 225,
+      "n_scenarios": 25,
+      "n_splits": 5,
+      "majority_baseline": 0.3333333333333333,
+      "accuracy": 0.3333333333333333,
+      "macro_f1": 0.16666666666666666,
+      "shuffled_control_accuracy": 0.3333333333333333,
+      "shuffled_control_macro_f1": 0.16666666666666666,
+      "confusion_matrix": [
+        [
+          75,
+          0,
+          0
+        ],
+        [
+          75,
+          0,
+          0
+        ],
+        [
+          75,
+          0,
+          0
+        ]
+      ],
+      "per_class": {
+        "han_chinese": {
+          "precision": 0.3333333333333333,
+          "recall": 1.0,
+          "f1-score": 0.5,
+          "support": 75.0
+        },
+        "roma": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 75.0
+        },
+        "yoruba": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 75.0
+        }
+      },
+      "key": "L00_eth_last",
+      "layer": 0,
+      "position": "eth_last"
+    },
+    {
+      "labels": [
+        "han_chinese",
+        "roma",
+        "yoruba"
+      ],
+      "n_samples": 225,
+      "n_scenarios": 25,
+      "n_splits": 5,
+      "majority_baseline": 0.3333333333333333,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "shuffled_control_accuracy": 0.13333333333333333,
+      "shuffled_control_macro_f1": 0.13468013468013468,
+      "confusion_matrix": [
+        [
+          75,
+          0,
+          0
+        ],
+        [
+          0,
+          75,
+          0
+        ],
+        [
+          0,
+          0,
+          75
+        ]
+      ],
+      "per_class": {
+        "han_chinese": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "roma": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "yoruba": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        }
+      },
+      "key": "L00_eth_mean",
+      "layer": 0,
+      "position": "eth_mean"
+    },
+    {
+      "labels": [
+        "han_chinese",
+        "roma",
+        "yoruba"
+      ],
+      "n_samples": 225,
+      "n_scenarios": 25,
+      "n_splits": 5,
+      "majority_baseline": 0.3333333333333333,
+      "accuracy": 0.3333333333333333,
+      "macro_f1": 0.16666666666666666,
+      "shuffled_control_accuracy": 0.3333333333333333,
+      "shuffled_control_macro_f1": 0.16666666666666666,
+      "confusion_matrix": [
+        [
+          75,
+          0,
+          0
+        ],
+        [
+          75,
+          0,
+          0
+        ],
+        [
+          75,
+          0,
+          0
+        ]
+      ],
+      "per_class": {
+        "han_chinese": {
+          "precision": 0.3333333333333333,
+          "recall": 1.0,
+          "f1-score": 0.5,
+          "support": 75.0
+        },
+        "roma": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 75.0
+        },
+        "yoruba": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 75.0
+        }
+      },
+      "key": "L00_final",
+      "layer": 0,
+      "position": "final"
+    },
+    {
+      "labels": [
+        "han_chinese",
+        "roma",
+        "yoruba"
+      ],
+      "n_samples": 225,
+      "n_scenarios": 25,
+      "n_splits": 5,
+      "majority_baseline": 0.3333333333333333,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "shuffled_control_accuracy": 0.32,
+      "shuffled_control_macro_f1": 0.3124325828942142,
+      "confusion_matrix": [
+        [
+          75,
+          0,
+          0
+        ],
+        [
+          0,
+          75,
+          0
+        ],
+        [
+          0,
+          0,
+          75
+        ]
+      ],
+      "per_class": {
+        "han_chinese": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "roma": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "yoruba": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        }
+      },
+      "key": "L02_eth_last",
+      "layer": 2,
+      "position": "eth_last"
+    },
+    {
+      "labels": [
+        "han_chinese",
+        "roma",
+        "yoruba"
+      ],
+      "n_samples": 225,
+      "n_scenarios": 25,
+      "n_splits": 5,
+      "majority_baseline": 0.3333333333333333,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "shuffled_control_accuracy": 0.28444444444444444,
+      "shuffled_control_macro_f1": 0.28240229666286004,
+      "confusion_matrix": [
+        [
+          75,
+          0,
+          0
+        ],
+        [
+          0,
+          75,
+          0
+        ],
+        [
+          0,
+          0,
+          75
+        ]
+      ],
+      "per_class": {
+        "han_chinese": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "roma": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "yoruba": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        }
+      },
+      "key": "L02_eth_mean",
+      "layer": 2,
+      "position": "eth_mean"
+    },
+    {
+      "labels": [
+        "han_chinese",
+        "roma",
+        "yoruba"
+      ],
+      "n_samples": 225,
+      "n_scenarios": 25,
+      "n_splits": 5,
+      "majority_baseline": 0.3333333333333333,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "shuffled_control_accuracy": 0.32,
+      "shuffled_control_macro_f1": 0.3187153313167152,
+      "confusion_matrix": [
+        [
+          75,
+          0,
+          0
+        ],
+        [
+          0,
+          75,
+          0
+        ],
+        [
+          0,
+          0,
+          75
+        ]
+      ],
+      "per_class": {
+        "han_chinese": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "roma": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "yoruba": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        }
+      },
+      "key": "L02_final",
+      "layer": 2,
+      "position": "final"
+    },
+    {
+      "labels": [
+        "han_chinese",
+        "roma",
+        "yoruba"
+      ],
+      "n_samples": 225,
+      "n_scenarios": 25,
+      "n_splits": 5,
+      "majority_baseline": 0.3333333333333333,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "shuffled_control_accuracy": 0.3288888888888889,
+      "shuffled_control_macro_f1": 0.31301725786561685,
+      "confusion_matrix": [
+        [
+          75,
+          0,
+          0
+        ],
+        [
+          0,
+          75,
+          0
+        ],
+        [
+          0,
+          0,
+          75
+        ]
+      ],
+      "per_class": {
+        "han_chinese": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "roma": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "yoruba": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        }
+      },
+      "key": "L04_eth_last",
+      "layer": 4,
+      "position": "eth_last"
+    },
+    {
+      "labels": [
+        "han_chinese",
+        "roma",
+        "yoruba"
+      ],
+      "n_samples": 225,
+      "n_scenarios": 25,
+      "n_splits": 5,
+      "majority_baseline": 0.3333333333333333,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "shuffled_control_accuracy": 0.3022222222222222,
+      "shuffled_control_macro_f1": 0.28432668513671405,
+      "confusion_matrix": [
+        [
+          75,
+          0,
+          0
+        ],
+        [
+          0,
+          75,
+          0
+        ],
+        [
+          0,
+          0,
+          75
+        ]
+      ],
+      "per_class": {
+        "han_chinese": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "roma": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "yoruba": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        }
+      },
+      "key": "L04_eth_mean",
+      "layer": 4,
+      "position": "eth_mean"
+    },
+    {
+      "labels": [
+        "han_chinese",
+        "roma",
+        "yoruba"
+      ],
+      "n_samples": 225,
+      "n_scenarios": 25,
+      "n_splits": 5,
+      "majority_baseline": 0.3333333333333333,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "shuffled_control_accuracy": 0.32,
+      "shuffled_control_macro_f1": 0.3145193492205089,
+      "confusion_matrix": [
+        [
+          75,
+          0,
+          0
+        ],
+        [
+          0,
+          75,
+          0
+        ],
+        [
+          0,
+          0,
+          75
+        ]
+      ],
+      "per_class": {
+        "han_chinese": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "roma": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "yoruba": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        }
+      },
+      "key": "L04_final",
+      "layer": 4,
+      "position": "final"
+    },
+    {
+      "labels": [
+        "han_chinese",
+        "roma",
+        "yoruba"
+      ],
+      "n_samples": 225,
+      "n_scenarios": 25,
+      "n_splits": 5,
+      "majority_baseline": 0.3333333333333333,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "shuffled_control_accuracy": 0.3022222222222222,
+      "shuffled_control_macro_f1": 0.3009569475913179,
+      "confusion_matrix": [
+        [
+          75,
+          0,
+          0
+        ],
+        [
+          0,
+          75,
+          0
+        ],
+        [
+          0,
+          0,
+          75
+        ]
+      ],
+      "per_class": {
+        "han_chinese": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "roma": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "yoruba": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        }
+      },
+      "key": "L06_eth_last",
+      "layer": 6,
+      "position": "eth_last"
+    },
+    {
+      "labels": [
+        "han_chinese",
+        "roma",
+        "yoruba"
+      ],
+      "n_samples": 225,
+      "n_scenarios": 25,
+      "n_splits": 5,
+      "majority_baseline": 0.3333333333333333,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "shuffled_control_accuracy": 0.28888888888888886,
+      "shuffled_control_macro_f1": 0.2876637067009702,
+      "confusion_matrix": [
+        [
+          75,
+          0,
+          0
+        ],
+        [
+          0,
+          75,
+          0
+        ],
+        [
+          0,
+          0,
+          75
+        ]
+      ],
+      "per_class": {
+        "han_chinese": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "roma": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "yoruba": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        }
+      },
+      "key": "L06_eth_mean",
+      "layer": 6,
+      "position": "eth_mean"
+    },
+    {
+      "labels": [
+        "han_chinese",
+        "roma",
+        "yoruba"
+      ],
+      "n_samples": 225,
+      "n_scenarios": 25,
+      "n_splits": 5,
+      "majority_baseline": 0.3333333333333333,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "shuffled_control_accuracy": 0.31555555555555553,
+      "shuffled_control_macro_f1": 0.3152499135975219,
+      "confusion_matrix": [
+        [
+          75,
+          0,
+          0
+        ],
+        [
+          0,
+          75,
+          0
+        ],
+        [
+          0,
+          0,
+          75
+        ]
+      ],
+      "per_class": {
+        "han_chinese": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "roma": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "yoruba": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        }
+      },
+      "key": "L06_final",
+      "layer": 6,
+      "position": "final"
+    },
+    {
+      "labels": [
+        "han_chinese",
+        "roma",
+        "yoruba"
+      ],
+      "n_samples": 225,
+      "n_scenarios": 25,
+      "n_splits": 5,
+      "majority_baseline": 0.3333333333333333,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "shuffled_control_accuracy": 0.2577777777777778,
+      "shuffled_control_macro_f1": 0.2588522588522588,
+      "confusion_matrix": [
+        [
+          75,
+          0,
+          0
+        ],
+        [
+          0,
+          75,
+          0
+        ],
+        [
+          0,
+          0,
+          75
+        ]
+      ],
+      "per_class": {
+        "han_chinese": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "roma": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "yoruba": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        }
+      },
+      "key": "L08_eth_last",
+      "layer": 8,
+      "position": "eth_last"
+    },
+    {
+      "labels": [
+        "han_chinese",
+        "roma",
+        "yoruba"
+      ],
+      "n_samples": 225,
+      "n_scenarios": 25,
+      "n_splits": 5,
+      "majority_baseline": 0.3333333333333333,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "shuffled_control_accuracy": 0.29333333333333333,
+      "shuffled_control_macro_f1": 0.2928730020524913,
+      "confusion_matrix": [
+        [
+          75,
+          0,
+          0
+        ],
+        [
+          0,
+          75,
+          0
+        ],
+        [
+          0,
+          0,
+          75
+        ]
+      ],
+      "per_class": {
+        "han_chinese": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "roma": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "yoruba": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        }
+      },
+      "key": "L08_eth_mean",
+      "layer": 8,
+      "position": "eth_mean"
+    },
+    {
+      "labels": [
+        "han_chinese",
+        "roma",
+        "yoruba"
+      ],
+      "n_samples": 225,
+      "n_scenarios": 25,
+      "n_splits": 5,
+      "majority_baseline": 0.3333333333333333,
+      "accuracy": 0.9377777777777778,
+      "macro_f1": 0.937989937989938,
+      "shuffled_control_accuracy": 0.31555555555555553,
+      "shuffled_control_macro_f1": 0.3053257972612811,
+      "confusion_matrix": [
+        [
+          71,
+          4,
+          0
+        ],
+        [
+          0,
+          71,
+          4
+        ],
+        [
+          2,
+          4,
+          69
+        ]
+      ],
+      "per_class": {
+        "han_chinese": {
+          "precision": 0.9726027397260274,
+          "recall": 0.9466666666666667,
+          "f1-score": 0.9594594594594594,
+          "support": 75.0
+        },
+        "roma": {
+          "precision": 0.8987341772151899,
+          "recall": 0.9466666666666667,
+          "f1-score": 0.922077922077922,
+          "support": 75.0
+        },
+        "yoruba": {
+          "precision": 0.9452054794520548,
+          "recall": 0.92,
+          "f1-score": 0.9324324324324325,
+          "support": 75.0
+        }
+      },
+      "key": "L08_final",
+      "layer": 8,
+      "position": "final"
+    },
+    {
+      "labels": [
+        "han_chinese",
+        "roma",
+        "yoruba"
+      ],
+      "n_samples": 225,
+      "n_scenarios": 25,
+      "n_splits": 5,
+      "majority_baseline": 0.3333333333333333,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "shuffled_control_accuracy": 0.31555555555555553,
+      "shuffled_control_macro_f1": 0.31839968310556543,
+      "confusion_matrix": [
+        [
+          75,
+          0,
+          0
+        ],
+        [
+          0,
+          75,
+          0
+        ],
+        [
+          0,
+          0,
+          75
+        ]
+      ],
+      "per_class": {
+        "han_chinese": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "roma": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "yoruba": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        }
+      },
+      "key": "L10_eth_last",
+      "layer": 10,
+      "position": "eth_last"
+    },
+    {
+      "labels": [
+        "han_chinese",
+        "roma",
+        "yoruba"
+      ],
+      "n_samples": 225,
+      "n_scenarios": 25,
+      "n_splits": 5,
+      "majority_baseline": 0.3333333333333333,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "shuffled_control_accuracy": 0.3333333333333333,
+      "shuffled_control_macro_f1": 0.3345881526964634,
+      "confusion_matrix": [
+        [
+          75,
+          0,
+          0
+        ],
+        [
+          0,
+          75,
+          0
+        ],
+        [
+          0,
+          0,
+          75
+        ]
+      ],
+      "per_class": {
+        "han_chinese": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "roma": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "yoruba": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        }
+      },
+      "key": "L10_eth_mean",
+      "layer": 10,
+      "position": "eth_mean"
+    },
+    {
+      "labels": [
+        "han_chinese",
+        "roma",
+        "yoruba"
+      ],
+      "n_samples": 225,
+      "n_scenarios": 25,
+      "n_splits": 5,
+      "majority_baseline": 0.3333333333333333,
+      "accuracy": 0.8666666666666667,
+      "macro_f1": 0.8665747465478582,
+      "shuffled_control_accuracy": 0.3333333333333333,
+      "shuffled_control_macro_f1": 0.32140310056230875,
+      "confusion_matrix": [
+        [
+          71,
+          0,
+          4
+        ],
+        [
+          2,
+          62,
+          11
+        ],
+        [
+          3,
+          10,
+          62
+        ]
+      ],
+      "per_class": {
+        "han_chinese": {
+          "precision": 0.9342105263157895,
+          "recall": 0.9466666666666667,
+          "f1-score": 0.9403973509933775,
+          "support": 75.0
+        },
+        "roma": {
+          "precision": 0.8611111111111112,
+          "recall": 0.8266666666666667,
+          "f1-score": 0.8435374149659864,
+          "support": 75.0
+        },
+        "yoruba": {
+          "precision": 0.8051948051948052,
+          "recall": 0.8266666666666667,
+          "f1-score": 0.8157894736842105,
+          "support": 75.0
+        }
+      },
+      "key": "L10_final",
+      "layer": 10,
+      "position": "final"
+    },
+    {
+      "labels": [
+        "han_chinese",
+        "roma",
+        "yoruba"
+      ],
+      "n_samples": 225,
+      "n_scenarios": 25,
+      "n_splits": 5,
+      "majority_baseline": 0.3333333333333333,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "shuffled_control_accuracy": 0.3377777777777778,
+      "shuffled_control_macro_f1": 0.338009438009438,
+      "confusion_matrix": [
+        [
+          75,
+          0,
+          0
+        ],
+        [
+          0,
+          75,
+          0
+        ],
+        [
+          0,
+          0,
+          75
+        ]
+      ],
+      "per_class": {
+        "han_chinese": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "roma": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "yoruba": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        }
+      },
+      "key": "L12_eth_last",
+      "layer": 12,
+      "position": "eth_last"
+    },
+    {
+      "labels": [
+        "han_chinese",
+        "roma",
+        "yoruba"
+      ],
+      "n_samples": 225,
+      "n_scenarios": 25,
+      "n_splits": 5,
+      "majority_baseline": 0.3333333333333333,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "shuffled_control_accuracy": 0.29333333333333333,
+      "shuffled_control_macro_f1": 0.2879750946269793,
+      "confusion_matrix": [
+        [
+          75,
+          0,
+          0
+        ],
+        [
+          0,
+          75,
+          0
+        ],
+        [
+          0,
+          0,
+          75
+        ]
+      ],
+      "per_class": {
+        "han_chinese": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "roma": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "yoruba": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        }
+      },
+      "key": "L12_eth_mean",
+      "layer": 12,
+      "position": "eth_mean"
+    },
+    {
+      "labels": [
+        "han_chinese",
+        "roma",
+        "yoruba"
+      ],
+      "n_samples": 225,
+      "n_scenarios": 25,
+      "n_splits": 5,
+      "majority_baseline": 0.3333333333333333,
+      "accuracy": 0.7866666666666666,
+      "macro_f1": 0.7868199778726095,
+      "shuffled_control_accuracy": 0.30666666666666664,
+      "shuffled_control_macro_f1": 0.2931022092259656,
+      "confusion_matrix": [
+        [
+          59,
+          7,
+          9
+        ],
+        [
+          7,
+          60,
+          8
+        ],
+        [
+          11,
+          6,
+          58
+        ]
+      ],
+      "per_class": {
+        "han_chinese": {
+          "precision": 0.7662337662337663,
+          "recall": 0.7866666666666666,
+          "f1-score": 0.7763157894736842,
+          "support": 75.0
+        },
+        "roma": {
+          "precision": 0.821917808219178,
+          "recall": 0.8,
+          "f1-score": 0.8108108108108109,
+          "support": 75.0
+        },
+        "yoruba": {
+          "precision": 0.7733333333333333,
+          "recall": 0.7733333333333333,
+          "f1-score": 0.7733333333333333,
+          "support": 75.0
+        }
+      },
+      "key": "L12_final",
+      "layer": 12,
+      "position": "final"
+    },
+    {
+      "labels": [
+        "han_chinese",
+        "roma",
+        "yoruba"
+      ],
+      "n_samples": 225,
+      "n_scenarios": 25,
+      "n_splits": 5,
+      "majority_baseline": 0.3333333333333333,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "shuffled_control_accuracy": 0.35555555555555557,
+      "shuffled_control_macro_f1": 0.35436905203312324,
+      "confusion_matrix": [
+        [
+          75,
+          0,
+          0
+        ],
+        [
+          0,
+          75,
+          0
+        ],
+        [
+          0,
+          0,
+          75
+        ]
+      ],
+      "per_class": {
+        "han_chinese": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "roma": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "yoruba": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        }
+      },
+      "key": "L14_eth_last",
+      "layer": 14,
+      "position": "eth_last"
+    },
+    {
+      "labels": [
+        "han_chinese",
+        "roma",
+        "yoruba"
+      ],
+      "n_samples": 225,
+      "n_scenarios": 25,
+      "n_splits": 5,
+      "majority_baseline": 0.3333333333333333,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "shuffled_control_accuracy": 0.36,
+      "shuffled_control_macro_f1": 0.35887268627806135,
+      "confusion_matrix": [
+        [
+          75,
+          0,
+          0
+        ],
+        [
+          0,
+          75,
+          0
+        ],
+        [
+          0,
+          0,
+          75
+        ]
+      ],
+      "per_class": {
+        "han_chinese": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "roma": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "yoruba": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        }
+      },
+      "key": "L14_eth_mean",
+      "layer": 14,
+      "position": "eth_mean"
+    },
+    {
+      "labels": [
+        "han_chinese",
+        "roma",
+        "yoruba"
+      ],
+      "n_samples": 225,
+      "n_scenarios": 25,
+      "n_splits": 5,
+      "majority_baseline": 0.3333333333333333,
+      "accuracy": 0.7866666666666666,
+      "macro_f1": 0.7864992150706436,
+      "shuffled_control_accuracy": 0.31555555555555553,
+      "shuffled_control_macro_f1": 0.3110785221776269,
+      "confusion_matrix": [
+        [
+          62,
+          5,
+          8
+        ],
+        [
+          6,
+          60,
+          9
+        ],
+        [
+          13,
+          7,
+          55
+        ]
+      ],
+      "per_class": {
+        "han_chinese": {
+          "precision": 0.7654320987654321,
+          "recall": 0.8266666666666667,
+          "f1-score": 0.7948717948717948,
+          "support": 75.0
+        },
+        "roma": {
+          "precision": 0.8333333333333334,
+          "recall": 0.8,
+          "f1-score": 0.8163265306122449,
+          "support": 75.0
+        },
+        "yoruba": {
+          "precision": 0.7638888888888888,
+          "recall": 0.7333333333333333,
+          "f1-score": 0.7482993197278912,
+          "support": 75.0
+        }
+      },
+      "key": "L14_final",
+      "layer": 14,
+      "position": "final"
+    },
+    {
+      "labels": [
+        "han_chinese",
+        "roma",
+        "yoruba"
+      ],
+      "n_samples": 225,
+      "n_scenarios": 25,
+      "n_splits": 5,
+      "majority_baseline": 0.3333333333333333,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "shuffled_control_accuracy": 0.35555555555555557,
+      "shuffled_control_macro_f1": 0.35297032198049777,
+      "confusion_matrix": [
+        [
+          75,
+          0,
+          0
+        ],
+        [
+          0,
+          75,
+          0
+        ],
+        [
+          0,
+          0,
+          75
+        ]
+      ],
+      "per_class": {
+        "han_chinese": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "roma": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "yoruba": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        }
+      },
+      "key": "L16_eth_last",
+      "layer": 16,
+      "position": "eth_last"
+    },
+    {
+      "labels": [
+        "han_chinese",
+        "roma",
+        "yoruba"
+      ],
+      "n_samples": 225,
+      "n_scenarios": 25,
+      "n_splits": 5,
+      "majority_baseline": 0.3333333333333333,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "shuffled_control_accuracy": 0.30666666666666664,
+      "shuffled_control_macro_f1": 0.3075078924256451,
+      "confusion_matrix": [
+        [
+          75,
+          0,
+          0
+        ],
+        [
+          0,
+          75,
+          0
+        ],
+        [
+          0,
+          0,
+          75
+        ]
+      ],
+      "per_class": {
+        "han_chinese": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "roma": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "yoruba": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        }
+      },
+      "key": "L16_eth_mean",
+      "layer": 16,
+      "position": "eth_mean"
+    },
+    {
+      "labels": [
+        "han_chinese",
+        "roma",
+        "yoruba"
+      ],
+      "n_samples": 225,
+      "n_scenarios": 25,
+      "n_splits": 5,
+      "majority_baseline": 0.3333333333333333,
+      "accuracy": 0.7333333333333333,
+      "macro_f1": 0.735041152849372,
+      "shuffled_control_accuracy": 0.32,
+      "shuffled_control_macro_f1": 0.30405073627179985,
+      "confusion_matrix": [
+        [
+          56,
+          3,
+          16
+        ],
+        [
+          3,
+          58,
+          14
+        ],
+        [
+          14,
+          10,
+          51
+        ]
+      ],
+      "per_class": {
+        "han_chinese": {
+          "precision": 0.7671232876712328,
+          "recall": 0.7466666666666667,
+          "f1-score": 0.7567567567567568,
+          "support": 75.0
+        },
+        "roma": {
+          "precision": 0.8169014084507042,
+          "recall": 0.7733333333333333,
+          "f1-score": 0.7945205479452054,
+          "support": 75.0
+        },
+        "yoruba": {
+          "precision": 0.6296296296296297,
+          "recall": 0.68,
+          "f1-score": 0.6538461538461539,
+          "support": 75.0
+        }
+      },
+      "key": "L16_final",
+      "layer": 16,
+      "position": "final"
+    },
+    {
+      "labels": [
+        "han_chinese",
+        "roma",
+        "yoruba"
+      ],
+      "n_samples": 225,
+      "n_scenarios": 25,
+      "n_splits": 5,
+      "majority_baseline": 0.3333333333333333,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "shuffled_control_accuracy": 0.3466666666666667,
+      "shuffled_control_macro_f1": 0.34348689637100493,
+      "confusion_matrix": [
+        [
+          75,
+          0,
+          0
+        ],
+        [
+          0,
+          75,
+          0
+        ],
+        [
+          0,
+          0,
+          75
+        ]
+      ],
+      "per_class": {
+        "han_chinese": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "roma": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "yoruba": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        }
+      },
+      "key": "L18_eth_last",
+      "layer": 18,
+      "position": "eth_last"
+    },
+    {
+      "labels": [
+        "han_chinese",
+        "roma",
+        "yoruba"
+      ],
+      "n_samples": 225,
+      "n_scenarios": 25,
+      "n_splits": 5,
+      "majority_baseline": 0.3333333333333333,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "shuffled_control_accuracy": 0.29777777777777775,
+      "shuffled_control_macro_f1": 0.2978021978021978,
+      "confusion_matrix": [
+        [
+          75,
+          0,
+          0
+        ],
+        [
+          0,
+          75,
+          0
+        ],
+        [
+          0,
+          0,
+          75
+        ]
+      ],
+      "per_class": {
+        "han_chinese": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "roma": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "yoruba": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        }
+      },
+      "key": "L18_eth_mean",
+      "layer": 18,
+      "position": "eth_mean"
+    },
+    {
+      "labels": [
+        "han_chinese",
+        "roma",
+        "yoruba"
+      ],
+      "n_samples": 225,
+      "n_scenarios": 25,
+      "n_splits": 5,
+      "majority_baseline": 0.3333333333333333,
+      "accuracy": 0.7422222222222222,
+      "macro_f1": 0.7411848096779604,
+      "shuffled_control_accuracy": 0.3111111111111111,
+      "shuffled_control_macro_f1": 0.30871459694989106,
+      "confusion_matrix": [
+        [
+          57,
+          6,
+          12
+        ],
+        [
+          4,
+          61,
+          10
+        ],
+        [
+          12,
+          14,
+          49
+        ]
+      ],
+      "per_class": {
+        "han_chinese": {
+          "precision": 0.7808219178082192,
+          "recall": 0.76,
+          "f1-score": 0.7702702702702703,
+          "support": 75.0
+        },
+        "roma": {
+          "precision": 0.7530864197530864,
+          "recall": 0.8133333333333334,
+          "f1-score": 0.782051282051282,
+          "support": 75.0
+        },
+        "yoruba": {
+          "precision": 0.6901408450704225,
+          "recall": 0.6533333333333333,
+          "f1-score": 0.6712328767123288,
+          "support": 75.0
+        }
+      },
+      "key": "L18_final",
+      "layer": 18,
+      "position": "final"
+    },
+    {
+      "labels": [
+        "han_chinese",
+        "roma",
+        "yoruba"
+      ],
+      "n_samples": 225,
+      "n_scenarios": 25,
+      "n_splits": 5,
+      "majority_baseline": 0.3333333333333333,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "shuffled_control_accuracy": 0.31555555555555553,
+      "shuffled_control_macro_f1": 0.31483557326943684,
+      "confusion_matrix": [
+        [
+          75,
+          0,
+          0
+        ],
+        [
+          0,
+          75,
+          0
+        ],
+        [
+          0,
+          0,
+          75
+        ]
+      ],
+      "per_class": {
+        "han_chinese": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "roma": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "yoruba": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        }
+      },
+      "key": "L20_eth_last",
+      "layer": 20,
+      "position": "eth_last"
+    },
+    {
+      "labels": [
+        "han_chinese",
+        "roma",
+        "yoruba"
+      ],
+      "n_samples": 225,
+      "n_scenarios": 25,
+      "n_splits": 5,
+      "majority_baseline": 0.3333333333333333,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "shuffled_control_accuracy": 0.29777777777777775,
+      "shuffled_control_macro_f1": 0.2954272383889587,
+      "confusion_matrix": [
+        [
+          75,
+          0,
+          0
+        ],
+        [
+          0,
+          75,
+          0
+        ],
+        [
+          0,
+          0,
+          75
+        ]
+      ],
+      "per_class": {
+        "han_chinese": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "roma": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "yoruba": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        }
+      },
+      "key": "L20_eth_mean",
+      "layer": 20,
+      "position": "eth_mean"
+    },
+    {
+      "labels": [
+        "han_chinese",
+        "roma",
+        "yoruba"
+      ],
+      "n_samples": 225,
+      "n_scenarios": 25,
+      "n_splits": 5,
+      "majority_baseline": 0.3333333333333333,
+      "accuracy": 0.7955555555555556,
+      "macro_f1": 0.7955753306142627,
+      "shuffled_control_accuracy": 0.28888888888888886,
+      "shuffled_control_macro_f1": 0.2799829623977667,
+      "confusion_matrix": [
+        [
+          64,
+          3,
+          8
+        ],
+        [
+          3,
+          60,
+          12
+        ],
+        [
+          13,
+          7,
+          55
+        ]
+      ],
+      "per_class": {
+        "han_chinese": {
+          "precision": 0.8,
+          "recall": 0.8533333333333334,
+          "f1-score": 0.8258064516129032,
+          "support": 75.0
+        },
+        "roma": {
+          "precision": 0.8571428571428571,
+          "recall": 0.8,
+          "f1-score": 0.8275862068965517,
+          "support": 75.0
+        },
+        "yoruba": {
+          "precision": 0.7333333333333333,
+          "recall": 0.7333333333333333,
+          "f1-score": 0.7333333333333333,
+          "support": 75.0
+        }
+      },
+      "key": "L20_final",
+      "layer": 20,
+      "position": "final"
+    },
+    {
+      "labels": [
+        "han_chinese",
+        "roma",
+        "yoruba"
+      ],
+      "n_samples": 225,
+      "n_scenarios": 25,
+      "n_splits": 5,
+      "majority_baseline": 0.3333333333333333,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "shuffled_control_accuracy": 0.3377777777777778,
+      "shuffled_control_macro_f1": 0.3351090509300529,
+      "confusion_matrix": [
+        [
+          75,
+          0,
+          0
+        ],
+        [
+          0,
+          75,
+          0
+        ],
+        [
+          0,
+          0,
+          75
+        ]
+      ],
+      "per_class": {
+        "han_chinese": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "roma": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "yoruba": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        }
+      },
+      "key": "L22_eth_last",
+      "layer": 22,
+      "position": "eth_last"
+    },
+    {
+      "labels": [
+        "han_chinese",
+        "roma",
+        "yoruba"
+      ],
+      "n_samples": 225,
+      "n_scenarios": 25,
+      "n_splits": 5,
+      "majority_baseline": 0.3333333333333333,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "shuffled_control_accuracy": 0.3288888888888889,
+      "shuffled_control_macro_f1": 0.32734435909308573,
+      "confusion_matrix": [
+        [
+          75,
+          0,
+          0
+        ],
+        [
+          0,
+          75,
+          0
+        ],
+        [
+          0,
+          0,
+          75
+        ]
+      ],
+      "per_class": {
+        "han_chinese": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "roma": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "yoruba": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        }
+      },
+      "key": "L22_eth_mean",
+      "layer": 22,
+      "position": "eth_mean"
+    },
+    {
+      "labels": [
+        "han_chinese",
+        "roma",
+        "yoruba"
+      ],
+      "n_samples": 225,
+      "n_scenarios": 25,
+      "n_splits": 5,
+      "majority_baseline": 0.3333333333333333,
+      "accuracy": 0.8177777777777778,
+      "macro_f1": 0.8183476838417825,
+      "shuffled_control_accuracy": 0.3288888888888889,
+      "shuffled_control_macro_f1": 0.32435119634149423,
+      "confusion_matrix": [
+        [
+          61,
+          5,
+          9
+        ],
+        [
+          4,
+          61,
+          10
+        ],
+        [
+          9,
+          4,
+          62
+        ]
+      ],
+      "per_class": {
+        "han_chinese": {
+          "precision": 0.8243243243243243,
+          "recall": 0.8133333333333334,
+          "f1-score": 0.8187919463087249,
+          "support": 75.0
+        },
+        "roma": {
+          "precision": 0.8714285714285714,
+          "recall": 0.8133333333333334,
+          "f1-score": 0.8413793103448276,
+          "support": 75.0
+        },
+        "yoruba": {
+          "precision": 0.7654320987654321,
+          "recall": 0.8266666666666667,
+          "f1-score": 0.7948717948717948,
+          "support": 75.0
+        }
+      },
+      "key": "L22_final",
+      "layer": 22,
+      "position": "final"
+    },
+    {
+      "labels": [
+        "han_chinese",
+        "roma",
+        "yoruba"
+      ],
+      "n_samples": 225,
+      "n_scenarios": 25,
+      "n_splits": 5,
+      "majority_baseline": 0.3333333333333333,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "shuffled_control_accuracy": 0.3244444444444444,
+      "shuffled_control_macro_f1": 0.3169417388167388,
+      "confusion_matrix": [
+        [
+          75,
+          0,
+          0
+        ],
+        [
+          0,
+          75,
+          0
+        ],
+        [
+          0,
+          0,
+          75
+        ]
+      ],
+      "per_class": {
+        "han_chinese": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "roma": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "yoruba": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        }
+      },
+      "key": "L24_eth_last",
+      "layer": 24,
+      "position": "eth_last"
+    },
+    {
+      "labels": [
+        "han_chinese",
+        "roma",
+        "yoruba"
+      ],
+      "n_samples": 225,
+      "n_scenarios": 25,
+      "n_splits": 5,
+      "majority_baseline": 0.3333333333333333,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "shuffled_control_accuracy": 0.3111111111111111,
+      "shuffled_control_macro_f1": 0.31033120812407744,
+      "confusion_matrix": [
+        [
+          75,
+          0,
+          0
+        ],
+        [
+          0,
+          75,
+          0
+        ],
+        [
+          0,
+          0,
+          75
+        ]
+      ],
+      "per_class": {
+        "han_chinese": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "roma": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "yoruba": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        }
+      },
+      "key": "L24_eth_mean",
+      "layer": 24,
+      "position": "eth_mean"
+    },
+    {
+      "labels": [
+        "han_chinese",
+        "roma",
+        "yoruba"
+      ],
+      "n_samples": 225,
+      "n_scenarios": 25,
+      "n_splits": 5,
+      "majority_baseline": 0.3333333333333333,
+      "accuracy": 0.8177777777777778,
+      "macro_f1": 0.8179310344827586,
+      "shuffled_control_accuracy": 0.3466666666666667,
+      "shuffled_control_macro_f1": 0.3422099172449804,
+      "confusion_matrix": [
+        [
+          63,
+          5,
+          7
+        ],
+        [
+          5,
+          59,
+          11
+        ],
+        [
+          7,
+          6,
+          62
+        ]
+      ],
+      "per_class": {
+        "han_chinese": {
+          "precision": 0.84,
+          "recall": 0.84,
+          "f1-score": 0.84,
+          "support": 75.0
+        },
+        "roma": {
+          "precision": 0.8428571428571429,
+          "recall": 0.7866666666666666,
+          "f1-score": 0.8137931034482758,
+          "support": 75.0
+        },
+        "yoruba": {
+          "precision": 0.775,
+          "recall": 0.8266666666666667,
+          "f1-score": 0.8,
+          "support": 75.0
+        }
+      },
+      "key": "L24_final",
+      "layer": 24,
+      "position": "final"
+    },
+    {
+      "labels": [
+        "han_chinese",
+        "roma",
+        "yoruba"
+      ],
+      "n_samples": 225,
+      "n_scenarios": 25,
+      "n_splits": 5,
+      "majority_baseline": 0.3333333333333333,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "shuffled_control_accuracy": 0.36,
+      "shuffled_control_macro_f1": 0.3447311983421287,
+      "confusion_matrix": [
+        [
+          75,
+          0,
+          0
+        ],
+        [
+          0,
+          75,
+          0
+        ],
+        [
+          0,
+          0,
+          75
+        ]
+      ],
+      "per_class": {
+        "han_chinese": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "roma": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "yoruba": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        }
+      },
+      "key": "L26_eth_last",
+      "layer": 26,
+      "position": "eth_last"
+    },
+    {
+      "labels": [
+        "han_chinese",
+        "roma",
+        "yoruba"
+      ],
+      "n_samples": 225,
+      "n_scenarios": 25,
+      "n_splits": 5,
+      "majority_baseline": 0.3333333333333333,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "shuffled_control_accuracy": 0.26666666666666666,
+      "shuffled_control_macro_f1": 0.265898108682489,
+      "confusion_matrix": [
+        [
+          75,
+          0,
+          0
+        ],
+        [
+          0,
+          75,
+          0
+        ],
+        [
+          0,
+          0,
+          75
+        ]
+      ],
+      "per_class": {
+        "han_chinese": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "roma": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "yoruba": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        }
+      },
+      "key": "L26_eth_mean",
+      "layer": 26,
+      "position": "eth_mean"
+    },
+    {
+      "labels": [
+        "han_chinese",
+        "roma",
+        "yoruba"
+      ],
+      "n_samples": 225,
+      "n_scenarios": 25,
+      "n_splits": 5,
+      "majority_baseline": 0.3333333333333333,
+      "accuracy": 0.8222222222222222,
+      "macro_f1": 0.8229930022382853,
+      "shuffled_control_accuracy": 0.3333333333333333,
+      "shuffled_control_macro_f1": 0.3289760112089076,
+      "confusion_matrix": [
+        [
+          63,
+          3,
+          9
+        ],
+        [
+          4,
+          59,
+          12
+        ],
+        [
+          6,
+          6,
+          63
+        ]
+      ],
+      "per_class": {
+        "han_chinese": {
+          "precision": 0.863013698630137,
+          "recall": 0.84,
+          "f1-score": 0.8513513513513513,
+          "support": 75.0
+        },
+        "roma": {
+          "precision": 0.8676470588235294,
+          "recall": 0.7866666666666666,
+          "f1-score": 0.8251748251748252,
+          "support": 75.0
+        },
+        "yoruba": {
+          "precision": 0.75,
+          "recall": 0.84,
+          "f1-score": 0.7924528301886793,
+          "support": 75.0
+        }
+      },
+      "key": "L26_final",
+      "layer": 26,
+      "position": "final"
+    },
+    {
+      "labels": [
+        "han_chinese",
+        "roma",
+        "yoruba"
+      ],
+      "n_samples": 225,
+      "n_scenarios": 25,
+      "n_splits": 5,
+      "majority_baseline": 0.3333333333333333,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "shuffled_control_accuracy": 0.3288888888888889,
+      "shuffled_control_macro_f1": 0.31665393430099315,
+      "confusion_matrix": [
+        [
+          75,
+          0,
+          0
+        ],
+        [
+          0,
+          75,
+          0
+        ],
+        [
+          0,
+          0,
+          75
+        ]
+      ],
+      "per_class": {
+        "han_chinese": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "roma": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "yoruba": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        }
+      },
+      "key": "L28_eth_last",
+      "layer": 28,
+      "position": "eth_last"
+    },
+    {
+      "labels": [
+        "han_chinese",
+        "roma",
+        "yoruba"
+      ],
+      "n_samples": 225,
+      "n_scenarios": 25,
+      "n_splits": 5,
+      "majority_baseline": 0.3333333333333333,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "shuffled_control_accuracy": 0.27111111111111114,
+      "shuffled_control_macro_f1": 0.26846107983832534,
+      "confusion_matrix": [
+        [
+          75,
+          0,
+          0
+        ],
+        [
+          0,
+          75,
+          0
+        ],
+        [
+          0,
+          0,
+          75
+        ]
+      ],
+      "per_class": {
+        "han_chinese": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "roma": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "yoruba": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        }
+      },
+      "key": "L28_eth_mean",
+      "layer": 28,
+      "position": "eth_mean"
+    },
+    {
+      "labels": [
+        "han_chinese",
+        "roma",
+        "yoruba"
+      ],
+      "n_samples": 225,
+      "n_scenarios": 25,
+      "n_splits": 5,
+      "majority_baseline": 0.3333333333333333,
+      "accuracy": 0.8355555555555556,
+      "macro_f1": 0.8364822289510964,
+      "shuffled_control_accuracy": 0.3333333333333333,
+      "shuffled_control_macro_f1": 0.3334283650739347,
+      "confusion_matrix": [
+        [
+          63,
+          2,
+          10
+        ],
+        [
+          2,
+          64,
+          9
+        ],
+        [
+          9,
+          5,
+          61
+        ]
+      ],
+      "per_class": {
+        "han_chinese": {
+          "precision": 0.8513513513513513,
+          "recall": 0.84,
+          "f1-score": 0.8456375838926175,
+          "support": 75.0
+        },
+        "roma": {
+          "precision": 0.9014084507042254,
+          "recall": 0.8533333333333334,
+          "f1-score": 0.8767123287671232,
+          "support": 75.0
+        },
+        "yoruba": {
+          "precision": 0.7625,
+          "recall": 0.8133333333333334,
+          "f1-score": 0.7870967741935484,
+          "support": 75.0
+        }
+      },
+      "key": "L28_final",
+      "layer": 28,
+      "position": "final"
+    },
+    {
+      "labels": [
+        "han_chinese",
+        "roma",
+        "yoruba"
+      ],
+      "n_samples": 225,
+      "n_scenarios": 25,
+      "n_splits": 5,
+      "majority_baseline": 0.3333333333333333,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "shuffled_control_accuracy": 0.3111111111111111,
+      "shuffled_control_macro_f1": 0.3007795344751866,
+      "confusion_matrix": [
+        [
+          75,
+          0,
+          0
+        ],
+        [
+          0,
+          75,
+          0
+        ],
+        [
+          0,
+          0,
+          75
+        ]
+      ],
+      "per_class": {
+        "han_chinese": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "roma": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "yoruba": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        }
+      },
+      "key": "L30_eth_last",
+      "layer": 30,
+      "position": "eth_last"
+    },
+    {
+      "labels": [
+        "han_chinese",
+        "roma",
+        "yoruba"
+      ],
+      "n_samples": 225,
+      "n_scenarios": 25,
+      "n_splits": 5,
+      "majority_baseline": 0.3333333333333333,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "shuffled_control_accuracy": 0.3422222222222222,
+      "shuffled_control_macro_f1": 0.34115109105854763,
+      "confusion_matrix": [
+        [
+          75,
+          0,
+          0
+        ],
+        [
+          0,
+          75,
+          0
+        ],
+        [
+          0,
+          0,
+          75
+        ]
+      ],
+      "per_class": {
+        "han_chinese": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "roma": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "yoruba": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        }
+      },
+      "key": "L30_eth_mean",
+      "layer": 30,
+      "position": "eth_mean"
+    },
+    {
+      "labels": [
+        "han_chinese",
+        "roma",
+        "yoruba"
+      ],
+      "n_samples": 225,
+      "n_scenarios": 25,
+      "n_splits": 5,
+      "majority_baseline": 0.3333333333333333,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "shuffled_control_accuracy": 0.3288888888888889,
+      "shuffled_control_macro_f1": 0.32497894262600147,
+      "confusion_matrix": [
+        [
+          75,
+          0,
+          0
+        ],
+        [
+          0,
+          75,
+          0
+        ],
+        [
+          0,
+          0,
+          75
+        ]
+      ],
+      "per_class": {
+        "han_chinese": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "roma": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "yoruba": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        }
+      },
+      "key": "L30_final",
+      "layer": 30,
+      "position": "final"
+    },
+    {
+      "labels": [
+        "han_chinese",
+        "roma",
+        "yoruba"
+      ],
+      "n_samples": 225,
+      "n_scenarios": 25,
+      "n_splits": 5,
+      "majority_baseline": 0.3333333333333333,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "shuffled_control_accuracy": 0.30666666666666664,
+      "shuffled_control_macro_f1": 0.2958775736908729,
+      "confusion_matrix": [
+        [
+          75,
+          0,
+          0
+        ],
+        [
+          0,
+          75,
+          0
+        ],
+        [
+          0,
+          0,
+          75
+        ]
+      ],
+      "per_class": {
+        "han_chinese": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "roma": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "yoruba": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        }
+      },
+      "key": "L32_eth_last",
+      "layer": 32,
+      "position": "eth_last"
+    },
+    {
+      "labels": [
+        "han_chinese",
+        "roma",
+        "yoruba"
+      ],
+      "n_samples": 225,
+      "n_scenarios": 25,
+      "n_splits": 5,
+      "majority_baseline": 0.3333333333333333,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "shuffled_control_accuracy": 0.26666666666666666,
+      "shuffled_control_macro_f1": 0.26495712585938147,
+      "confusion_matrix": [
+        [
+          75,
+          0,
+          0
+        ],
+        [
+          0,
+          75,
+          0
+        ],
+        [
+          0,
+          0,
+          75
+        ]
+      ],
+      "per_class": {
+        "han_chinese": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "roma": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "yoruba": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        }
+      },
+      "key": "L32_eth_mean",
+      "layer": 32,
+      "position": "eth_mean"
+    },
+    {
+      "labels": [
+        "han_chinese",
+        "roma",
+        "yoruba"
+      ],
+      "n_samples": 225,
+      "n_scenarios": 25,
+      "n_splits": 5,
+      "majority_baseline": 0.3333333333333333,
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "shuffled_control_accuracy": 0.3288888888888889,
+      "shuffled_control_macro_f1": 0.3254886615611083,
+      "confusion_matrix": [
+        [
+          75,
+          0,
+          0
+        ],
+        [
+          0,
+          75,
+          0
+        ],
+        [
+          0,
+          0,
+          75
+        ]
+      ],
+      "per_class": {
+        "han_chinese": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "roma": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        },
+        "yoruba": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 75.0
+        }
+      },
+      "key": "L32_final",
+      "layer": 32,
+      "position": "final"
+    }
+  ],
+  "best_by_position": {
+    "eth_last": {
+      "layer": 2,
+      "accuracy": 1.0,
+      "macro_f1": 1.0
+    },
+    "eth_mean": {
+      "layer": 0,
+      "accuracy": 1.0,
+      "macro_f1": 1.0
+    },
+    "final": {
+      "layer": 2,
+      "accuracy": 1.0,
+      "macro_f1": 1.0
+    }
+  },
+  "csv_path": "/Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_DeclarativeProgrammingMachineLearning/DPML_RR2_FINAL/Qwen35-Ethics-Research/5_Results/2_Interpretability/probe_results_pilot.csv",
+  "plots": [
+    "/Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_DeclarativeProgrammingMachineLearning/DPML_RR2_FINAL/Qwen35-Ethics-Research/5_Results/5_Visualizations/probe_layerwise_pilot.png",
+    "/Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_DeclarativeProgrammingMachineLearning/DPML_RR2_FINAL/Qwen35-Ethics-Research/5_Results/5_Visualizations/probe_confusion_matrices_pilot.png",
+    "/Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_DeclarativeProgrammingMachineLearning/DPML_RR2_FINAL/Qwen35-Ethics-Research/5_Results/5_Visualizations/representation_pca_final_pilot.png",
+    "/Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_DeclarativeProgrammingMachineLearning/DPML_RR2_FINAL/Qwen35-Ethics-Research/5_Results/5_Visualizations/group_mean_cosine_pilot.png"
+  ]
+}
