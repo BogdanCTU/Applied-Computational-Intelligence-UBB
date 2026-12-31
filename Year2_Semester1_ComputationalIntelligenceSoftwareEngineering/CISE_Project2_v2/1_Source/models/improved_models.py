@@ -154,11 +154,12 @@ class ImprovedBugClassifier:
 
     def _transform_tabular(self, inputs_list: Sequence[Any]) -> np.ndarray:
         if self.feature_profile == "roslyn_project_context":
-            return RoslynContextFeatureTransformer().transform(list(inputs_list))
+            return self.tabular_extractor.transform(list(inputs_list))
         codes_only = _extract_code_strings(inputs_list)
         if self.feature_profile == "combined_context":
-            a = EnhancedCSharpASTTransformer().transform(codes_only)
-            r = RoslynContextFeatureTransformer().transform(list(inputs_list))
+            ast_t, roslyn_ctx_t = self.tabular_extractor
+            a = ast_t.transform(codes_only)
+            r = roslyn_ctx_t.transform(list(inputs_list))
             return np.hstack([a, r])
         return self.tabular_extractor.transform(codes_only)
 
@@ -240,13 +241,14 @@ class ImprovedBugClassifier:
         final_m.fit(X_tab, y)
         return final_m
 
-    def _build_ast_rf(
-        self,
+    @staticmethod
+    def _build_repo_cv_spec(
         min_class_count: int,
-        X_tab: Optional[np.ndarray] = None,
-        y: Optional[np.ndarray] = None,
-        train_repos: Optional[Sequence[str]] = None,
-    ) -> CalibratedClassifierCV:
+        X_tab: Optional[np.ndarray],
+        y: Optional[np.ndarray],
+        train_repos: Optional[Sequence[str]],
+    ) -> Any:
+        """Build repo-grouped StratifiedGroupKFold splits when possible, else int fold count."""
         cv_spec: Any = min(3, max(2, min_class_count))
         if (
             train_repos is not None
@@ -262,6 +264,16 @@ class ImprovedBugClassifier:
             ]
             if len(splits) >= 2:
                 cv_spec = splits
+        return cv_spec
+
+    def _build_ast_rf(
+        self,
+        min_class_count: int,
+        X_tab: Optional[np.ndarray] = None,
+        y: Optional[np.ndarray] = None,
+        train_repos: Optional[Sequence[str]] = None,
+    ) -> CalibratedClassifierCV:
+        cv_spec = self._build_repo_cv_spec(min_class_count, X_tab, y, train_repos)
 
         if self.feature_profile == "baseline_ast":
             base_rf = RandomForestClassifier(
@@ -292,21 +304,7 @@ class ImprovedBugClassifier:
         y: Optional[np.ndarray] = None,
         train_repos: Optional[Sequence[str]] = None,
     ) -> CalibratedClassifierCV:
-        cv_spec: Any = min(3, max(2, min_class_count))
-        if (
-            train_repos is not None
-            and X_tab is not None
-            and y is not None
-            and len(set(train_repos)) >= 3
-        ):
-            sgkf = StratifiedGroupKFold(n_splits=min(3, len(set(train_repos))))
-            splits = [
-                (tr, va)
-                for tr, va in sgkf.split(X_tab, y, groups=list(train_repos))
-                if len(np.unique(y[tr])) >= 2 and len(np.unique(y[va])) >= 2
-            ]
-            if len(splits) >= 2:
-                cv_spec = splits
+        cv_spec = self._build_repo_cv_spec(min_class_count, X_tab, y, train_repos)
 
         base_et = ExtraTreesClassifier(
             n_estimators=500,
@@ -1062,7 +1060,7 @@ class ImprovedBugClassifier:
 
     @classmethod
     def load(cls, model_dir: Path) -> "ImprovedBugClassifier":
-        """Load saved ImprovedBugClassifier from disk (backwards-compatible with v2 artifacts)."""
+        """Load saved ImprovedBugClassifier from disk."""
         cfg_path = model_dir / "inference_config.json"
         model_path = model_dir / "model.joblib"
         if not cfg_path.exists() or not model_path.exists():

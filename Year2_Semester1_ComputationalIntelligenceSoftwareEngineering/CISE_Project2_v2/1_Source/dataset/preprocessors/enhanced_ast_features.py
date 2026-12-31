@@ -129,7 +129,7 @@ _PRIMITIVE_OR_VALUE_TYPES = {
 }
 
 
-def _parse_csharp_tree(cleaned: str):
+def _parse_csharp_tree(cleaned: str) -> Tuple[object, bytes, bool]:
     parser = _make_parser()
     raw_bytes = cleaned.encode("utf-8", errors="replace")
     tree = parser.parse(raw_bytes)
@@ -147,7 +147,7 @@ def _parse_csharp_tree(cleaned: str):
     return tree, raw_bytes, wrapped
 
 
-def _var_has_null_guard_before(var_name: str, stmt_byte_start: int, text_before: str) -> bool:
+def _var_has_null_guard_before(var_name: str, text_before: str) -> bool:
     """Check whether variable `var_name` appears in a null guard prior to a byte offset."""
     if not var_name or not text_before:
         return False
@@ -164,7 +164,7 @@ def _var_has_null_guard_before(var_name: str, stmt_byte_start: int, text_before:
 
 
 def extract_enhanced_csharp_features(code: str) -> Dict[str, float]:
-    """Extract 45 base AST features + 40 enhanced variable/dataflow/control-flow features."""
+    """Extract 45 base AST features + 60 enhanced variable/dataflow/control-flow features (105 total)."""
     return dict(_extract_enhanced_csharp_features_cached("" if code is None else str(code)))
 
 
@@ -417,7 +417,7 @@ def _extract_enhanced_csharp_features_cached(code: str) -> Dict[str, float]:
             continue
         first_deref = min(derefs)
         window = raw_bytes[decl_pos:first_deref].decode("utf-8", errors="replace")
-        if _var_has_null_guard_before(vname, first_deref, window):
+        if _var_has_null_guard_before(vname, window):
             nullable_vars_guarded += 1
         else:
             nullable_vars_unguarded_deref += 1
@@ -430,7 +430,7 @@ def _extract_enhanced_csharp_features_cached(code: str) -> Dict[str, float]:
             continue
         first_deref = min(derefs)
         window = raw_bytes[decl_pos:first_deref].decode("utf-8", errors="replace")
-        if _var_has_null_guard_before(vname, first_deref, window):
+        if _var_has_null_guard_before(vname, window):
             param_guarded += 1
         else:
             param_unguarded_deref += 1
@@ -683,7 +683,7 @@ def extract_ast_node_sequence(code: str, max_tokens: int = 400) -> str:
 
 
 class EnhancedCSharpASTTransformer(BaseEstimator, TransformerMixin):
-    """Scikit-learn transformer returning 86 AST + scoped dataflow/control-flow features."""
+    """Scikit-learn transformer returning 105 AST + scoped dataflow/control-flow features."""
 
     def fit(self, X: Sequence[str], y: object = None) -> "EnhancedCSharpASTTransformer":
         return self

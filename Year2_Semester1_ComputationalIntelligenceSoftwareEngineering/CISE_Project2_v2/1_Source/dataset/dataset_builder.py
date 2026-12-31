@@ -34,7 +34,7 @@ from dataset.validators.quality_validator import (
     validate_dataset_dataframe,
 )
 from dataset.validators.splitter import split_dataset
-from utilities.io_utils import load_dataframe, read_jsonl, save_dataframe, write_json
+from utilities.io_utils import load_dataframe, read_json, read_jsonl, save_dataframe, write_json
 from utilities.logging_utils import setup_logger
 
 
@@ -193,9 +193,7 @@ def run_split(
 
     existing_meta: Dict[str, Any] = {}
     if metadata_path.exists():
-        import json
-
-        existing_meta = json.loads(metadata_path.read_text(encoding="utf-8"))
+        existing_meta = read_json(metadata_path)
     existing_meta["split_metadata"] = split_meta
     write_json(metadata_path, existing_meta)
 

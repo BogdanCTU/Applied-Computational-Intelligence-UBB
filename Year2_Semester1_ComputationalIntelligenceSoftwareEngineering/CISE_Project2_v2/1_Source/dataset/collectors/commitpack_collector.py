@@ -7,7 +7,7 @@ import json
 import re
 from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 from urllib.parse import quote
 
 import requests
@@ -557,7 +557,6 @@ class CommitPackCSharpCollector(BaseCollector):
                 if fam:
                     family_to_canonical_repo.setdefault(fam, repo_s)
 
-        pairs_collected = len(records) // 2
         lines_scanned = int(prev_state.get("lines_scanned", 0))
         skipped_excluded_repo = int(prev_state.get("skipped_excluded_test_repos", 0))
         category_counts: Dict[str, int] = dict(prev_state.get("category_counts", {}))
@@ -694,7 +693,7 @@ class CommitPackCSharpCollector(BaseCollector):
                         )
 
                         if len(candidates_buf) >= 100:
-                            pairs_collected += self._process_candidate_batch(
+                            self._process_candidate_batch(
                                 candidates_buf,
                                 records,
                                 siblings,
@@ -707,7 +706,7 @@ class CommitPackCSharpCollector(BaseCollector):
                             candidates_buf.clear()
 
                     if candidates_buf and len(records) < target_rec_count:
-                        pairs_collected += self._process_candidate_batch(
+                        self._process_candidate_batch(
                             candidates_buf,
                             records,
                             siblings,

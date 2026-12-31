@@ -21,12 +21,14 @@ from application.ui_state import (
 )
 from dataset.preprocessors.context_resolver import build_context_list_for_dataframe
 from models.evaluator import compute_classification_metrics
+from models.embedding_models import EmbeddingBugClassifier
 from models.experiment_manager import ExperimentManager, ModelRegistry, resolve_portable_path
 from models.improved_models import CONTEXT_FEATURE_PROFILES, ImprovedBugClassifier
+from models.localized_block_model import LocalizedBlockBugClassifier
 
 
 def _resolve_saved_report_dir(model_id: str = "", dataset_version: str = DEFAULT_DATASET_VERSION) -> Path:
-    """Resolve the canonical report directory (with fallback to archived paths if requested)."""
+    """Resolve the canonical report directory for saved evaluation artifacts."""
     return REPORTS_DIR
 
 
@@ -103,7 +105,7 @@ def render_evaluate_view(models_list: List[Dict[str, Any]] | None = None) -> Non
                 y_test = test_df["label"].to_numpy(dtype=int)
 
                 if (
-                    isinstance(engine.model, ImprovedBugClassifier)
+                    isinstance(engine.model, (ImprovedBugClassifier, EmbeddingBugClassifier, LocalizedBlockBugClassifier))
                     and engine.model.feature_profile in CONTEXT_FEATURE_PROFILES
                 ):
                     test_contexts, _ = build_context_list_for_dataframe(test_df)

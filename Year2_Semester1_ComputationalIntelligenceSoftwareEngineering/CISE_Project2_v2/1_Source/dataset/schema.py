@@ -48,9 +48,6 @@ VALID_SAMPLE_TYPES = {"Method", "Class"}
 VALID_CONFIDENCES = {"high", "medium", "low"}
 CONFIDENCE_RANK = {"high": 3, "medium": 2, "low": 1}
 
-LABEL_TO_NAME = {0: "Clean", 1: "Bugged"}
-NAME_TO_LABEL = {"Clean": 0, "Bugged": 1}
-
 
 @dataclass
 class DatasetRecord:

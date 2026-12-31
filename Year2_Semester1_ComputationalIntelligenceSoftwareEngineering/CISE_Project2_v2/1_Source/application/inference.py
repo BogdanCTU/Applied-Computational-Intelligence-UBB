@@ -14,6 +14,7 @@ from models.baseline import BaselineBugClassifier
 from models.codebert_classifier import TransformerBugClassifier
 from models.embedding_models import EmbeddingBugClassifier
 from models.improved_models import CONTEXT_FEATURE_PROFILES, ImprovedBugClassifier
+from models.localized_block_model import LocalizedBlockBugClassifier
 from utilities.io_utils import read_json
 
 
@@ -52,6 +53,8 @@ class BugDetectionInferenceEngine:
                 self.model = BaselineBugClassifier.load(self.model_dir)
             elif self.model_type == "improved_ml":
                 self.model = ImprovedBugClassifier.load(self.model_dir)
+            elif self.model_type == "localized_ml":
+                self.model = LocalizedBlockBugClassifier.load(self.model_dir)
             elif self.model_type == "embedding_ml":
                 self.model = EmbeddingBugClassifier.load(self.model_dir, device=self.device_arg)
             elif self.model_type == "transformer":
@@ -105,7 +108,10 @@ class BugDetectionInferenceEngine:
         parse_res = parse_csharp(cleaned)
         truncated = False
 
-        model_uses_context = isinstance(self.model, (ImprovedBugClassifier, EmbeddingBugClassifier)) and (
+        model_uses_context = isinstance(
+            self.model,
+            (ImprovedBugClassifier, EmbeddingBugClassifier, LocalizedBlockBugClassifier),
+        ) and (
             self.model.feature_profile in CONTEXT_FEATURE_PROFILES
         )
         project_context_info: Dict[str, Any] = {
@@ -166,7 +172,7 @@ class BugDetectionInferenceEngine:
                         project_context_info["status"] = "ignored_by_snippet_model"
                         project_context_info["warnings"].append(
                             "Selected model does not use project-level context features; select a "
-                            "context-aware model (e.g., v4_comb_ctx or v4_roslyn_ctx) to apply .csproj/.sln context."
+                            "context-aware model (e.g., hybrid_ensemble with combined_context) to apply .csproj/.sln context."
                         )
                 except Exception as proj_exc:
                     effective_project_path = None

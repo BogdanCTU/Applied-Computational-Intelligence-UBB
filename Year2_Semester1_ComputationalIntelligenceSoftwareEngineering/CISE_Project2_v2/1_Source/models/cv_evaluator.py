@@ -26,7 +26,6 @@ from application.config import (
 )
 from dataset.preprocessors.context_resolver import build_context_list_for_dataframe
 from models.evaluator import (
-    compute_classification_metrics,
     select_operating_points_on_validation,
     select_threshold_on_validation,
 )

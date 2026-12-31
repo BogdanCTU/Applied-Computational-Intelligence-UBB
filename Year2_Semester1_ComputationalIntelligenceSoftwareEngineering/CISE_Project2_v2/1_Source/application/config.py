@@ -15,7 +15,6 @@ PROCESSED_DATA_DIR: Path = DATASET_DIR / "processed"
 SPLITS_DATA_DIR: Path = DATASET_DIR / "splits"
 METADATA_PATH: Path = DATASET_DIR / "dataset_metadata.json"
 BENCHMARKS_DIR: Path = DATASET_DIR / "benchmarks"
-BASELINE_BENCHMARK_PATH: Path = BENCHMARKS_DIR / "baseline_test_280"
 MANUAL_REVIEW_DIR: Path = DATASET_DIR / "manual_review"
 DEMO_SAMPLES_PATH: Path = DATASET_DIR / "demo_samples.json"
 
@@ -70,7 +69,6 @@ def ensure_project_directories() -> None:
 
 
 DEFAULT_DATASET_VERSION: str = "canonical"
-DEFAULT_MODEL_NAME: str = "hybrid_ensemble"
 DEFAULT_FEATURE_PROFILE: str = "combined_context"
 
 

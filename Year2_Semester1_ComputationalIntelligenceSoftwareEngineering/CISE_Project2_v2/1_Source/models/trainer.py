@@ -18,7 +18,6 @@ from application.config import (
     MODELS_DIR,
     PREDICTIONS_DIR,
     REPORTS_DIR,
-    SPLITS_DATA_DIR,
     BaselineConfig,
     EvaluationConfig,
     TransformerConfig,
@@ -47,6 +46,7 @@ from models.improved_models import (
     IMPROVED_MODEL_VARIANTS,
     ImprovedBugClassifier,
 )
+from models.localized_block_model import LocalizedBlockBugClassifier
 from utilities.io_utils import load_dataframe, read_json, write_json
 from utilities.logging_utils import setup_logger
 from utilities.seed_utils import clear_device_cache, set_global_seed
@@ -71,6 +71,7 @@ SUPPORTED_TRAIN_MODELS = (
     "emb_ast_hybrid_hgb",
     "emb_ast_hybrid_mlp",
     "emb_hybrid_ensemble",
+    "localized_block_mil",
 )
 
 
@@ -78,8 +79,6 @@ def _select_best_model_on_validation(
     validation_summaries: Dict[str, Dict[str, Any]],
     target_accuracy: float = 0.80,
     min_class_recall: float = 0.70,
-    target_precision: float = 0.80,
-    min_recall: float = 0.10,
 ) -> str:
     """Select best model strictly using validation accuracy (never test data)."""
     candidates = list(validation_summaries.items())
@@ -223,6 +222,40 @@ def train_and_select_models(
                 "selected_c": clf.selected_c,
                 "ensemble_weights": clf.ensemble_weights,
             }
+        elif key == "localized_block_mil":
+            logger.info(
+                f"Training localized block-level MIL model '{model_id}' (combined_context) on {dataset_version} (CPU)..."
+            )
+            tr_contexts = build_context_list_for_dataframe(train_df)[0]
+            va_contexts = build_context_list_for_dataframe(val_df)[0]
+            clf = LocalizedBlockBugClassifier(
+                model_variant=key,
+                seed=b_cfg.seed,
+            )
+            clf.fit(
+                train_codes,
+                train_labels,
+                train_contexts=tr_contexts,
+                train_repos=tr_repos,
+            )
+            val_probs = clf.predict_proba(val_codes, contexts=va_contexts)
+            model_type = "localized_ml"
+            architecture = f"{key}:combined_context"
+            device_used = "cpu"
+            train_cfg_dict = {
+                "seed": b_cfg.seed,
+                "variant": key,
+                "feature_profile": clf.feature_profile,
+                "max_blocks": clf.max_blocks,
+                "combined_hgb_weight": clf.combined_hgb_weight,
+            }
+            train_info = {
+                "device": "cpu",
+                "train_samples": len(train_codes),
+                "feature_profile": clf.feature_profile,
+                "max_blocks": clf.max_blocks,
+                "combined_hgb_weight": clf.combined_hgb_weight,
+            }
         elif key in EMBEDDING_MODEL_VARIANTS:
             logger.info(
                 f"Training embedding/hybrid model '{model_id}' (device={t_cfg.device})..."
@@ -306,7 +339,8 @@ def train_and_select_models(
             }
         else:
             raise ValueError(
-                f"Unknown model key '{raw_key}'. Supported: {SUPPORTED_TRAIN_MODELS}"
+                f"Unknown model key '{raw_key}'. Supported: {SUPPORTED_TRAIN_MODELS} "
+                "(plus aliases 'graphcodebert', 'transformer')."
             )
         elapsed_sec = time.perf_counter() - t0
 
@@ -412,8 +446,6 @@ def train_and_select_models(
         validation_summaries,
         target_accuracy=e_cfg.target_accuracy,
         min_class_recall=e_cfg.min_class_recall,
-        target_precision=e_cfg.target_precision,
-        min_recall=e_cfg.min_recall,
     )
     if update_best_model:
         best_src_dir = Path(validation_summaries[best_id]["model_dir"])
@@ -458,8 +490,6 @@ def train_and_select_models(
         "models": validation_summaries,
     }
     write_json(reports_dir / comp_filename, comp_payload)
-    if not version_tag:
-        write_json(reports_dir / "validation_model_comparison.json", comp_payload)
 
     logger.info(
         f"Best model selected on validation ({dataset_version}): '{best_id}'"
@@ -475,9 +505,13 @@ def _load_model_from_dir(model_dir: Path, device: str = "auto") -> Any:
         return BaselineBugClassifier.load(model_dir)
     if mtype == "improved_ml":
         return ImprovedBugClassifier.load(model_dir)
+    if mtype == "localized_ml":
+        return LocalizedBlockBugClassifier.load(model_dir)
     if mtype == "embedding_ml":
         return EmbeddingBugClassifier.load(model_dir, device=device)
-    return TransformerBugClassifier.load(model_dir, device=device)
+    if mtype == "transformer":
+        return TransformerBugClassifier.load(model_dir, device=device)
+    raise ValueError(f"Unsupported model_type '{mtype}' in {model_dir / 'inference_config.json'}.")
 
 
 def evaluate_models_on_test(
@@ -556,7 +590,7 @@ def evaluate_models_on_test(
         if isinstance(model, TransformerBugClassifier):
             probs = model.predict_proba(test_codes, use_sliding_window=use_sliding_window)
         elif (
-            isinstance(model, (ImprovedBugClassifier, EmbeddingBugClassifier))
+            isinstance(model, (ImprovedBugClassifier, EmbeddingBugClassifier, LocalizedBlockBugClassifier))
             and model.feature_profile in CONTEXT_FEATURE_PROFILES
         ):
             if test_contexts_cached is None:

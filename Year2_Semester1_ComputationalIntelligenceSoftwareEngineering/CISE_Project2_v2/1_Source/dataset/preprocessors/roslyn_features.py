@@ -158,19 +158,6 @@ def extract_roslyn_features_batch(
     return results
 
 
-def extract_roslyn_features(
-    code: str,
-    dll_path: Path = ROSLYN_DLL_PATH,
-    cache_path: Path = ROSLYN_CACHE_PATH,
-    use_cache: bool = True,
-) -> Dict[str, float]:
-    """Extract 22 Roslyn semantic/dataflow/diagnostic features for a single C# snippet."""
-    res = extract_roslyn_features_batch(
-        [code], dll_path=dll_path, cache_path=cache_path, use_cache=use_cache
-    )
-    return res[0] if res else _empty_roslyn_features()
-
-
 class RoslynSemanticFeatureTransformer(BaseEstimator, TransformerMixin):
     """Scikit-learn transformer extracting batch Roslyn semantic features with graceful fallback."""
 

@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
-import json
 import os
 import subprocess
 import sys
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional
 
 import pandas as pd
 import streamlit as st
@@ -18,14 +17,13 @@ from application.config import (
     DEFAULT_DATASET_VERSION,
     DEFAULT_FEATURE_PROFILE,
     LOGS_DIR,
-    MODELS_DIR,
     REPORTS_DIR,
     TEMP_DIR,
     get_dataset_paths,
     list_available_datasets,
 )
 from application.inference import BugDetectionInferenceEngine
-from models.experiment_manager import ExperimentManager, ModelRegistry, resolve_portable_path
+from models.experiment_manager import ModelRegistry
 from utilities.io_utils import load_dataframe, read_json, write_json
 
 
@@ -39,11 +37,9 @@ def init_session_state() -> None:
         "selected_model_id": None,
         "code_input": "",
         "demo_mode": False,
-        "selected_demo_name": None,
         "last_prediction": None,
         "last_prediction_model_id": None,
         "last_eval_result": None,
-        "dataset_page": 1,
     }
     for key, val in defaults.items():
         if key not in st.session_state:

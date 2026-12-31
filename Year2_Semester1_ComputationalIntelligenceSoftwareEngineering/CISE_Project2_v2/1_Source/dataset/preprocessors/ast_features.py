@@ -156,7 +156,6 @@ def _extract_csharp_ast_features_cached(code: str) -> Dict[str, float]:
     disposable_creations = 0
     managed_disposable_creations = 0
     disposed_var_names: Set[str] = set()
-    assigned_disposable_vars: List[str] = []
 
     # First collect all variable identifiers that get .Dispose() / .Close() / .DisposeAsync()
     stack: List[tuple[object, int]] = [(tree.root_node, 0)]
@@ -273,7 +272,6 @@ def _extract_csharp_ast_features_cached(code: str) -> Dict[str, float]:
                         vname_node = decl.child_by_field_name("name")
                         if vname_node is not None:
                             vname = _node_text(vname_node, raw_bytes).strip()
-                            assigned_disposable_vars.append(vname)
                             if vname in disposed_var_names:
                                 is_managed = True
                 elif parent is not None and parent.type == "assignment_expression":

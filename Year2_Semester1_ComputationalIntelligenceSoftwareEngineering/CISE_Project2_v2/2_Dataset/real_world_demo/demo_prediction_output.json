@@ -1,0 +1,124 @@
+{
+  "default_best_model_hybrid_ensemble": {
+    "sample_bugged": {
+      "classification": "Bugged",
+      "bugged_probability": 0.757962,
+      "clean_probability": 0.242038,
+      "confidence": 0.757962,
+      "threshold": 0.509882,
+      "model_name": "hybrid_ensemble",
+      "inference_time_ms": 1961.06,
+      "truncated": false,
+      "sample_type_detected": "Method",
+      "syntax_valid": true,
+      "is_likely_csharp": true,
+      "probability_calibrated": false,
+      "supports_probability": true,
+      "feature_profile": "combined_context",
+      "project_context": {
+        "requested": false,
+        "used_by_model": false,
+        "model_supports_context": true,
+        "status": "snippet_only",
+        "warnings": []
+      },
+      "disclaimer": "Model predictions and confidence scores are statistical estimates based on training data patterns and are not a guarantee of code correctness or security."
+    },
+    "sample_fixed": {
+      "classification": "Clean",
+      "bugged_probability": 0.304036,
+      "clean_probability": 0.695964,
+      "confidence": 0.695964,
+      "threshold": 0.509882,
+      "model_name": "hybrid_ensemble",
+      "inference_time_ms": 1820.85,
+      "truncated": false,
+      "sample_type_detected": "Method",
+      "syntax_valid": true,
+      "is_likely_csharp": true,
+      "probability_calibrated": false,
+      "supports_probability": true,
+      "feature_profile": "combined_context",
+      "project_context": {
+        "requested": false,
+        "used_by_model": false,
+        "model_supports_context": true,
+        "status": "snippet_only",
+        "warnings": []
+      },
+      "disclaimer": "Model predictions and confidence scores are statistical estimates based on training data patterns and are not a guarantee of code correctness or security."
+    }
+  },
+  "localized_block_mil": {
+    "sample_bugged": {
+      "classification": "Bugged",
+      "bugged_probability": 0.807189,
+      "clean_probability": 0.192811,
+      "confidence": 0.807189,
+      "threshold": 0.522641,
+      "model_name": "localized_block_mil",
+      "inference_time_ms": 180.03,
+      "truncated": false,
+      "sample_type_detected": "Method",
+      "syntax_valid": true,
+      "is_likely_csharp": true,
+      "probability_calibrated": false,
+      "supports_probability": true,
+      "feature_profile": "combined_context",
+      "project_context": {
+        "requested": false,
+        "used_by_model": false,
+        "model_supports_context": true,
+        "status": "snippet_only",
+        "warnings": []
+      },
+      "disclaimer": "Model predictions and confidence scores are statistical estimates based on training data patterns and are not a guarantee of code correctness or security."
+    },
+    "sample_fixed": {
+      "classification": "Clean",
+      "bugged_probability": 0.249629,
+      "clean_probability": 0.750371,
+      "confidence": 0.750371,
+      "threshold": 0.522641,
+      "model_name": "localized_block_mil",
+      "inference_time_ms": 168.41,
+      "truncated": false,
+      "sample_type_detected": "Method",
+      "syntax_valid": true,
+      "is_likely_csharp": true,
+      "probability_calibrated": false,
+      "supports_probability": true,
+      "feature_profile": "combined_context",
+      "project_context": {
+        "requested": false,
+        "used_by_model": false,
+        "model_supports_context": true,
+        "status": "snippet_only",
+        "warnings": []
+      },
+      "disclaimer": "Model predictions and confidence scores are statistical estimates based on training data patterns and are not a guarantee of code correctness or security."
+    },
+    "explain_blocks_bugged": [
+      {
+        "block_type": "full_snippet",
+        "start_line": 1,
+        "end_line": 3,
+        "risk_score": 0.6456,
+        "hgb_score": 0.6651,
+        "lex_score": 0.6261,
+        "code_preview": "private static string NormalizePropertyName(string propertyName) {\n\t\treturn Regex.Replace(propertyName, @\"\\[.*\\]\", string.Empty);\n\t}"
+      }
+    ],
+    "explain_blocks_fixed": [
+      {
+        "block_type": "full_snippet",
+        "start_line": 1,
+        "end_line": 3,
+        "risk_score": 0.4127,
+        "hgb_score": 0.3544,
+        "lex_score": 0.471,
+        "code_preview": "private static string NormalizePropertyName(string propertyName) {\n\t\treturn propertyName is null ? null : Regex.Replace(propertyName, @\"\\[.*\\]\", string.Empty);\n\t}"
+      }
+    ]
+  }
+}

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, Optional, Sequence, Tuple
 
 import joblib
 import numpy as np
@@ -204,30 +204,26 @@ class EmbeddingBugClassifier:
             self.head_model.fit(X_feat, y)
         else:
             self.selected_c = self._tune_lr_c(X_feat, y, train_repos=train_repos)
-            sc_final = StandardScaler()
-            X_final = sc_final.fit_transform(X_feat) if X_tab is not None else X_feat
-            # Wrap scaling in scaler_tab/scaler_emb directly for X_tab is None; for hybrid LR store post-concat scaler in svd? No, keep clean:
-            if X_tab is None:
-                self.head_model = self._build_lr(self.selected_c, self.seed)
-                self.head_model.fit(X_feat, y)
-            else:
-                self.head_model = self._build_lr(self.selected_c, self.seed)
-                self.head_model.fit(X_feat, y)
+            self.head_model = self._build_lr(self.selected_c, self.seed)
+            self.head_model.fit(X_feat, y)
 
     def _predict_single_head(
         self,
         X_emb: np.ndarray,
         X_tab: Optional[np.ndarray],
     ) -> np.ndarray:
-        assert self.scaler_emb is not None and self.head_model is not None
+        if self.scaler_emb is None or self.head_model is None:
+            raise RuntimeError("EmbeddingBugClassifier has not been fitted or loaded.")
         X_emb_s = self.scaler_emb.transform(X_emb)
         if X_tab is not None:
             if self.model_variant == "emb_ast_hybrid_hgb":
-                assert self.svd is not None
+                if self.svd is None:
+                    raise RuntimeError("EmbeddingBugClassifier SVD component is missing.")
                 X_emb_red = self.svd.transform(X_emb_s)
                 X_all = np.hstack([X_tab, X_emb_red])
                 return self.head_model.predict_proba(X_all)[:, 1].astype(np.float64)
-            assert self.scaler_tab is not None
+            if self.scaler_tab is None:
+                raise RuntimeError("EmbeddingBugClassifier tabular scaler is missing.")
             X_tab_s = self.scaler_tab.transform(X_tab)
             X_feat = np.hstack([X_emb_s * 0.65, X_tab_s])
         else:
@@ -241,7 +237,6 @@ class EmbeddingBugClassifier:
         train_contexts: Optional[Sequence[Optional[Mapping[str, Any]]]] = None,
         train_repos: Optional[Sequence[str]] = None,
         train_pair_ids: Optional[Sequence[str]] = None,
-        **kwargs: Any,
     ) -> "EmbeddingBugClassifier":
         y = np.asarray(list(train_labels), dtype=int)
         codes = list(train_codes)
@@ -254,13 +249,13 @@ class EmbeddingBugClassifier:
             return self
 
         # emb_hybrid_ensemble: blend AST trees + lexical/AST linear + embedding/hybrid learners via repo-grouped OOF
-        comp_specs: Dict[str, Any] = {
-            "ast_et": ImprovedBugClassifier("ast_et", seed=self.seed, feature_profile="combined_context"),
-            "ast_hgb": ImprovedBugClassifier("ast_hgb", seed=self.seed, feature_profile="combined_context"),
-            "hybrid_lr": ImprovedBugClassifier("hybrid_lr", seed=self.seed, feature_profile="combined_context"),
-            "emb_ast_hybrid_lr": EmbeddingBugClassifier("emb_ast_hybrid_lr", seed=self.seed, max_length=self.max_length, device=self.device_arg),
-            "emb_ast_hybrid_hgb": EmbeddingBugClassifier("emb_ast_hybrid_hgb", seed=self.seed, max_length=self.max_length, device=self.device_arg),
-        }
+        comp_names: Tuple[str, ...] = (
+            "ast_et",
+            "ast_hgb",
+            "hybrid_lr",
+            "emb_ast_hybrid_lr",
+            "emb_ast_hybrid_hgb",
+        )
 
         if train_repos is not None and len(set(train_repos)) >= 4 and len(y) >= 40:
             sgkf = StratifiedGroupKFold(n_splits=min(3, len(set(train_repos))))
@@ -273,7 +268,7 @@ class EmbeddingBugClassifier:
             splits = []
 
         if len(splits) >= 2:
-            oof_preds: Dict[str, np.ndarray] = {k: np.zeros(len(y), dtype=np.float64) for k in comp_specs}
+            oof_preds: Dict[str, np.ndarray] = {k: np.zeros(len(y), dtype=np.float64) for k in comp_names}
             seen = np.zeros(len(y), dtype=bool)
             for tr_i, va_i in splits:
                 seen[va_i] = True
@@ -288,13 +283,14 @@ class EmbeddingBugClassifier:
                     oof_preds[name][va_i] = m.predict_proba(va_c, contexts=va_ctx)
                 for name in ("emb_ast_hybrid_lr", "emb_ast_hybrid_hgb"):
                     em = EmbeddingBugClassifier(name, seed=self.seed, max_length=self.max_length, device=self.device_arg)
-                    assert X_tab is not None
+                    if X_tab is None:
+                        raise RuntimeError("Tabular features are required for embedding hybrid models.")
                     em._fit_single_head(X_emb[tr_i], X_tab[tr_i], y[tr_i], train_repos=tr_rep)
                     oof_preds[name][va_i] = em._predict_single_head(X_emb[va_i], X_tab[va_i])
 
             # Non-negative simplex weights via random Dirichlet search optimizing OOF log-loss + accuracy
             rng = np.random.default_rng(self.seed)
-            names = list(comp_specs.keys())
+            names = list(comp_names)
             oof_mat = np.column_stack([oof_preds[n][seen] for n in names])
             y_seen = y[seen]
             cand_weights = [np.ones(len(names)) / len(names)]
@@ -312,7 +308,7 @@ class EmbeddingBugClassifier:
                     best_w = w
             self.ensemble_weights = {n: round(float(best_w[i]), 4) for i, n in enumerate(names)}
         else:
-            self.ensemble_weights = {n: round(1.0 / len(comp_specs), 4) for n in comp_specs}
+            self.ensemble_weights = {n: round(1.0 / len(comp_names), 4) for n in comp_names}
 
         # Refit all sub-models on full train
         self.sub_models = {}
@@ -406,8 +402,15 @@ class EmbeddingBugClassifier:
         device: str = "auto",
     ) -> "EmbeddingBugClassifier":
         model_dir = Path(model_dir)
-        cfg = read_json(model_dir / "inference_config.json")
-        obj: EmbeddingBugClassifier = joblib.load(model_dir / "model.joblib")
+        cfg_path = model_dir / "inference_config.json"
+        model_path = model_dir / "model.joblib"
+        if not cfg_path.exists() or not model_path.exists():
+            raise FileNotFoundError(
+                f"Embedding model artifacts missing in {model_dir} "
+                "(expected model.joblib and inference_config.json)."
+            )
+        cfg = read_json(cfg_path)
+        obj: EmbeddingBugClassifier = joblib.load(model_path)
         obj.threshold = float(cfg.get("threshold", obj.threshold))
         obj.device_arg = device
         obj.local_files_only = True

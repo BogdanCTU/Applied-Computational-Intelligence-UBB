@@ -5,11 +5,9 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
-from typing import Any, Dict, Optional
 
 from application.config import RAW_GITHUB_DIR, DatasetConfig
 from dataset.collectors.github_commit_miner import GitHubCommitMiner
-from dataset.collectors.github_repo_discovery import GitHubRepositoryDiscovery
 
 
 class GitHubBugFixCollector(GitHubCommitMiner):
@@ -21,11 +19,6 @@ class GitHubBugFixCollector(GitHubCommitMiner):
         config: DatasetConfig | None = None,
     ) -> None:
         super().__init__(raw_dir=raw_dir, config=config)
-        self.discovery = GitHubRepositoryDiscovery(raw_dir=raw_dir, config=config)
-
-    def _discover_repositories(self, max_repos: int):
-        res = self.discovery.discover(max_repos=max_repos)
-        return [(r["full_name"], r["license"]) for r in res.get("repos", [])]
 
 
 def main() -> None:

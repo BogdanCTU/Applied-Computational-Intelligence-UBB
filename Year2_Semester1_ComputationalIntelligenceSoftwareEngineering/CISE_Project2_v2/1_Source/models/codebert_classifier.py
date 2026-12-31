@@ -7,7 +7,7 @@ import random
 import time
 from contextlib import nullcontext
 from pathlib import Path
-from typing import Any, Dict, Iterator, List, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, Iterator, List, Optional, Sequence, Tuple
 
 import numpy as np
 import torch
@@ -160,7 +160,7 @@ class _LengthBucketBatchSampler(Sampler[List[int]]):
         return (len(self.lengths) + self.batch_size - 1) // self.batch_size
 
 
-def _make_collate_fn(pad_token_id: int):
+def _make_collate_fn(pad_token_id: int) -> Callable[[List[Dict[str, Any]]], Dict[str, torch.Tensor]]:
     def collate(batch: List[Dict[str, Any]]) -> Dict[str, torch.Tensor]:
         max_len = max(len(x["input_ids"]) for x in batch)
         input_ids = []
@@ -234,7 +234,7 @@ class TransformerBugClassifier:
     def _pad_id(self) -> int:
         return int(self.tokenizer.pad_token_id if self.tokenizer.pad_token_id is not None else 1)
 
-    def _autocast_ctx(self):
+    def _autocast_ctx(self) -> nullcontext:
         return nullcontext()
 
     def fit(

@@ -111,7 +111,6 @@ def render_train_view() -> None:
                 device=device,
                 feature_profile=feature_profile,
             )
-            running = True
             st.info(f"Started local training job '{job_state['job_id']}' (PID {job_state['pid']}).")
         except Exception as exc:
             st.error(f"Could not start training: {exc}")

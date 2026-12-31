@@ -5,7 +5,7 @@ from __future__ import annotations
 import difflib
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Set, Tuple
 
 import matplotlib
 matplotlib.use("Agg")
@@ -16,14 +16,13 @@ import seaborn as sns
 from application.config import (
     AUDIT_REPORTS_DIR,
     DEFAULT_DATASET_VERSION,
-    SplitConfig,
     get_dataset_paths,
 )
 from dataset.preprocessors.csharp_parser import normalize_csharp_code, tokenize_for_shingles
 from dataset.validators.deduplicator import compute_shingles, compute_simhash64, jaccard_similarity
 from dataset.validators.quality_validator import compute_dataset_statistics
-from dataset.validators.splitter import split_dataset, verify_no_leakage
-from utilities.io_utils import load_dataframe, read_json, save_dataframe, sha256_text, write_json
+from dataset.validators.splitter import verify_no_leakage
+from utilities.io_utils import load_dataframe, read_json, sha256_text, write_json
 
 
 def verify_inferredbugs_pair_evidence(
@@ -433,7 +432,7 @@ def run_dataset_audit(
             "details": (
                 f"{len(suspicious_pairs_export)} of {len(pair_audit_df)} complete pairs "
                 "(mostly InferredBugs NULL_DEREFERENCE and RESOURCE_LEAK) show no corresponding "
-                "null-safety or resource-disposal fix in the method/class diff (e.g., AniAPI, AMBROSIA, Albedo)."
+                "null-safety or resource-disposal fix in the method/class diff."
             ),
         },
         {
@@ -472,7 +471,7 @@ def run_dataset_audit(
             "issue": "Post-fix Clean label assumption",
             "details": (
                 "Fixed methods (label=0) are assumed clean of the target bug, which does not prove absence of "
-                "other unrelated bugs (reflected by 'medium' confidence on 641 samples)."
+                "other unrelated bugs (reflected by 'medium' confidence on lower-evidence samples)."
             ),
         },
         {

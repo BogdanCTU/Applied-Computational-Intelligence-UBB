@@ -287,7 +287,7 @@ class ModelRegistry:
             if not isinstance(cfg, dict):
                 return "Incompatible"
             mtype = str(cfg.get("model_type", ""))
-            if mtype in {"baseline", "improved_ml", "embedding_ml"}:
+            if mtype in {"baseline", "improved_ml", "localized_ml", "embedding_ml"}:
                 return "Available" if (resolved / "model.joblib").exists() else "Incompatible"
             if mtype == "transformer":
                 return "Available" if (resolved / "config.json").exists() else "Incompatible"
@@ -307,10 +307,3 @@ class ModelRegistry:
             out.append(item)
         out.sort(key=lambda x: (0 if x.get("is_best") else 1, x.get("training_date", "")), reverse=False)
         return out
-
-    def get_model(self, model_id: str) -> Optional[Dict[str, Any]]:
-        """Look up a single registered model by model_id."""
-        for item in self.list_models():
-            if item["model_id"] == model_id:
-                return item
-        return None

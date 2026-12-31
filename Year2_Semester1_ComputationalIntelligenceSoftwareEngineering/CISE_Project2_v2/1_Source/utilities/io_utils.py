@@ -64,17 +64,6 @@ def write_jsonl(path: Path, records: Iterable[Dict[str, Any]]) -> int:
     return count
 
 
-def append_jsonl(path: Path, records: Iterable[Dict[str, Any]]) -> int:
-    """Append records to a JSON Lines file and return count appended."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    count = 0
-    with open(path, "a", encoding="utf-8") as handle:
-        for record in records:
-            handle.write(json.dumps(record, ensure_ascii=False, default=str) + "\n")
-            count += 1
-    return count
-
-
 def read_jsonl(path: Path) -> List[Dict[str, Any]]:
     """Read all records from a JSON Lines file."""
     return list(iter_jsonl(path))

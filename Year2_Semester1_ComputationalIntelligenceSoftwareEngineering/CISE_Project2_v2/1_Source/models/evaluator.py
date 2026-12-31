@@ -23,7 +23,7 @@ from sklearn.metrics import (
     roc_curve,
 )
 
-from application.config import PREDICTIONS_DIR, REPORTS_DIR, EvaluationConfig
+from application.config import REPORTS_DIR, EvaluationConfig
 from utilities.io_utils import write_json
 
 

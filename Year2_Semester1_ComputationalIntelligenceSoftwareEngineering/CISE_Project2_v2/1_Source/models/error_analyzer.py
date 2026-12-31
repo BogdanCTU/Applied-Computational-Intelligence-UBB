@@ -368,27 +368,7 @@ def _category_bugged_recall(df: pd.DataFrame) -> Dict[str, Dict[str, Any]]:
 
 
 def _source_precision_recall(df: pd.DataFrame) -> Dict[str, Dict[str, Any]]:
-    if df.empty or "source" not in df.columns:
-        return {}
-    out: Dict[str, Dict[str, Any]] = {}
-    for src, sub in df.groupby(df["source"].astype(str), sort=True):
-        a = sub["actual_label"].to_numpy(dtype=int)
-        p = sub["predicted_label"].to_numpy(dtype=int)
-        tp = int(((a == 1) & (p == 1)).sum())
-        fp = int(((a == 0) & (p == 1)).sum())
-        fn = int(((a == 1) & (p == 0)).sum())
-        tn = int(((a == 0) & (p == 0)).sum())
-        out[str(src)] = {
-            "total": int(len(sub)),
-            "TP": tp,
-            "FP": fp,
-            "FN": fn,
-            "TN": tn,
-            "precision_bugged": round(tp / (tp + fp), 4) if (tp + fp) > 0 else 0.0,
-            "recall_bugged": round(tp / (tp + fn), 4) if (tp + fn) > 0 else 0.0,
-            "error_rate": round((fp + fn) / max(1, len(sub)), 4),
-        }
-    return out
+    return _source_precision_recall_generic(df, "source")
 
 
 def analyze_advanced_errors(
@@ -572,7 +552,7 @@ def analyze_advanced_errors(
         }
 
     outcome_counts = {k: int((merged["outcome"] == k).sum()) for k in ("TP", "FP", "FN", "TN")}
-    tp, fp, fn, tn = outcome_counts["TP"], outcome_counts["FP"], outcome_counts["FN"], outcome_counts["TN"]
+    tp, fp, fn, _tn = outcome_counts["TP"], outcome_counts["FP"], outcome_counts["FN"], outcome_counts["TN"]
     total_errors = fp + fn
 
     repo_errors = (

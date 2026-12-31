@@ -22,6 +22,7 @@ from application.config import (
     SplitConfig,
     ensure_project_directories,
 )
+from dataset.dataset_builder import load_raw_records
 from dataset.preprocessors.cleaner import clean_and_filter_records
 from dataset.preprocessors.csharp_parser import (
     clean_raw_code,
@@ -491,10 +492,6 @@ def mine_matched_clean_siblings(
     }
 
 
-# Keep backward-compatible alias name
-mine_matched_inferredbugs_clean_siblings = mine_matched_clean_siblings
-
-
 def build_canonical_dataset(
     sources: Sequence[str] = CANONICAL_SOURCES,
     min_confidence: str = "low",
@@ -517,18 +514,11 @@ def build_canonical_dataset(
     cfg = config or DatasetConfig()
     sp_cfg = split_config or SplitConfig(seed=seed)
 
-    raw_records: List[Dict[str, Any]] = []
-    raw_counts: Dict[str, int] = {}
-    for src in sources:
-        name = src.strip().lower()
-        jsonl_path = raw_dir / name / "records.jsonl"
-        recs = read_jsonl(jsonl_path) if jsonl_path.exists() else []
-        raw_counts[name] = len(recs)
-        raw_records.extend(recs)
+    raw_records, raw_counts = load_raw_records(sources=sources, raw_dir=raw_dir)
 
     if not raw_records:
         raise RuntimeError(
-            "No raw records found under 2_Dataset/raw/. Run 'collect' before building the canonical dataset."
+            f"No raw records found under '{raw_dir}'. Run 'collect' before building the canonical dataset."
         )
 
     cleaned_df, clean_stats = clean_and_filter_records(
