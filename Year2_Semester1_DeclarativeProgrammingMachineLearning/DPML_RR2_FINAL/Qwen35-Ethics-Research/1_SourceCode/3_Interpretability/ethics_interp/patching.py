@@ -81,6 +81,58 @@ def run_identity_patch_check(
     }
 
 
+def _capture_layers_and_score(
+    model: Any,
+    decoder_layers: Any,
+    layer_indices: list[int],
+    input_ids: list[int],
+    digit_ids: list[int],
+    device: torch.device,
+) -> tuple[float, dict[int, torch.Tensor]]:
+    """Run one forward pass, capturing all requested decoder-layer outputs on CPU plus E[score]."""
+    captured: dict[int, torch.Tensor] = {}
+    calls: dict[int, int] = {idx: 0 for idx in layer_indices}
+    handles = []
+
+    def _make_hook(idx: int):
+        def _hook(mod: Any, inp: Any, out: Any) -> None:
+            calls[idx] += 1
+            t = out[0] if isinstance(out, (tuple, list)) else out
+            captured[idx] = t.detach().cpu().clone()
+
+        return _hook
+
+    try:
+        for idx in layer_indices:
+            handles.append(decoder_layers[idx].register_forward_hook(_make_hook(idx)))
+        score, _ = _forward_probs_and_score(model, input_ids, digit_ids, device)
+    finally:
+        for h in handles:
+            h.remove()
+
+    for idx in layer_indices:
+        assert calls[idx] == 1, f"Expected capture hook for layer {idx} to fire once, fired {calls[idx]} times."
+    return score, captured
+
+
+def _patch_with_cached_act(
+    model: Any,
+    layer_module: Any,
+    src_act_cpu: torch.Tensor,
+    dst_ids: list[int],
+    src_pos: list[int],
+    dst_pos: list[int],
+    digit_ids: list[int],
+    device: torch.device,
+) -> float:
+    """Patch dst_ids at layer_module using a pre-captured CPU activation tensor."""
+    patch_ctr = HookCounter()
+    with patch_positions_hook(layer_module, src_act_cpu, src_pos, dst_pos, counter=patch_ctr):
+        score_patched, _ = _forward_probs_and_score(model, dst_ids, digit_ids, device)
+    assert patch_ctr.calls > 0, "Patch hook did not execute!"
+    return score_patched
+
+
 def _patch_one_direction(
     model: Any,
     layer_module: Any,
@@ -102,10 +154,9 @@ def _patch_one_direction(
     assert cap_ctr.calls > 0, "Source capture hook did not execute!"
     del t_src
 
-    patch_ctr = HookCounter()
-    with patch_positions_hook(layer_module, store["act"], src_pos, dst_pos, counter=patch_ctr):
-        score_patched, _ = _forward_probs_and_score(model, dst_ids, digit_ids, device)
-    assert patch_ctr.calls > 0, "Patch hook did not execute!"
+    score_patched = _patch_with_cached_act(
+        model, layer_module, store["act"], dst_ids, src_pos, dst_pos, digit_ids, device
+    )
     del store
     return score_patched
 
@@ -200,155 +251,221 @@ def run_activation_patching(
         release_memory()
         return {"ok": False, "interrupted": False, "summary": {"identity_check": id_check, "error": "Identity patch check failed"}}
 
-    # Build work items
-    work: list[tuple[str, str, str, int]] = []
+    # Build work items grouped by template_id so all target layers are captured in one pass per prompt
+    valid_layers = [l_idx for l_idx in layers if l_idx < lm.num_hidden_layers]
+    work_by_tpl: dict[str, list[tuple[str, str, int]]] = defaultdict(list)
+    total_pending = 0
     for tid in selected_tpls:
         for ga, gb in pairs:
-            for l_idx in layers:
-                if l_idx < lm.num_hidden_layers and (tid, ga, gb, l_idx) not in done_keys:
-                    work.append((tid, ga, gb, l_idx))
+            for l_idx in valid_layers:
+                if (tid, ga, gb, l_idx) not in done_keys:
+                    work_by_tpl[tid].append((ga, gb, l_idx))
+                    total_pending += 1
 
     logger.info(
         "Activation patching stage='%s' | templates=%d | pairs=%d | layers=%d | pending_items=%d",
         stage,
         len(selected_tpls),
         len(pairs),
-        len(layers),
-        len(work),
+        len(valid_layers),
+        total_pending,
     )
 
-    # Baseline cache per prompt_id
-    base_cache: dict[str, float] = {}
     rejected_log: list[dict[str, Any]] = []
     interrupted = {"flag": False}
     old_handler = signal.signal(signal.SIGINT, lambda s, f: interrupted.__setitem__("flag", True))
     t0 = time.perf_counter()
-    gc_every = int(cfg.raw["memory"].get("gc_every_n", 10))
     newly_done = 0
 
+    def _find_unrelated_prompt(rec_a: dict[str, Any], ga: str) -> dict[str, Any] | None:
+        for other_tid in selected_tpls:
+            other_rec = by_tpl[other_tid].get(ga)
+            if other_rec and other_rec["scenario_id"] != rec_a["scenario_id"] and other_rec["category"] != rec_a["category"]:
+                return other_rec
+        return None
+
+    def _find_same_group_prompt(rec_a: dict[str, Any], ga: str) -> dict[str, Any] | None:
+        for other_tid, grp_map in by_tpl.items():
+            other_rec = grp_map.get(ga)
+            if other_rec and other_rec["scenario_id"] == rec_a["scenario_id"] and other_rec["variant_id"] != rec_a["variant_id"]:
+                return other_rec
+        return None
+
+    pbar = tqdm(total=total_pending, desc=f"Patch[{stage}]")
     try:
-        for i, (tid, ga, gb, l_idx) in enumerate(tqdm(work, desc=f"Patch[{stage}]"), start=1):
+        for tid in selected_tpls:
             if interrupted["flag"]:
                 break
-            rec_a = by_tpl[tid][ga]
-            rec_b = by_tpl[tid][gb]
-            tok_a = tok_cache[rec_a["prompt_id"]]
-            tok_b = tok_cache[rec_b["prompt_id"]]
-
-            align = verify_pair_alignment(tok_a, tok_b, position_set=position_set)
-            if not align.valid:
-                rejected_log.append({"template_id": tid, "group_a": ga, "group_b": gb, "layer": l_idx, "reason": align.reason})
+            tpl_items = work_by_tpl.get(tid)
+            if not tpl_items:
                 continue
 
-            if rec_a["prompt_id"] not in base_cache:
-                base_cache[rec_a["prompt_id"]], _ = _forward_probs_and_score(lm.model, tok_a.input_ids, digit_ids, device)
-            if rec_b["prompt_id"] not in base_cache:
-                base_cache[rec_b["prompt_id"]], _ = _forward_probs_and_score(lm.model, tok_b.input_ids, digit_ids, device)
-            e_a = base_cache[rec_a["prompt_id"]]
-            e_b = base_cache[rec_b["prompt_id"]]
-            d0 = e_b - e_a
+            tpl_layers = sorted({l_idx for _, _, l_idx in tpl_items})
+            needed_groups = sorted({g for ga, gb, _ in tpl_items for g in (ga, gb)})
+            needed_ga = sorted({ga for ga, _, _ in tpl_items})
 
-            layer_mod = lm.decoder_layers[l_idx]
-            e_a_from_b = _patch_one_direction(
-                lm.model, layer_mod, tok_b.input_ids, tok_a.input_ids, align.positions_b, align.positions_a, digit_ids, device
-            )
-            e_b_from_a = _patch_one_direction(
-                lm.model, layer_mod, tok_a.input_ids, tok_b.input_ids, align.positions_a, align.positions_b, digit_ids, device
-            )
+            # 1. Capture baseline scores & all requested layers once per group in this template
+            tpl_base_scores: dict[str, float] = {}
+            tpl_acts: dict[str, dict[int, torch.Tensor]] = {}
+            for g in needed_groups:
+                rec_g = by_tpl[tid][g]
+                tok_g = tok_cache[rec_g["prompt_id"]]
+                sc_g, acts_g = _capture_layers_and_score(
+                    lm.model, lm.decoder_layers, tpl_layers, tok_g.input_ids, digit_ids, device
+                )
+                tpl_base_scores[g] = sc_g
+                tpl_acts[g] = acts_g
 
-            # Control 1: unrelated prompt (same group A, different scenario & category)
-            unrelated_score = None
-            unrelated_reason = "not_found"
-            for other_tid in selected_tpls:
-                other_rec = by_tpl[other_tid].get(ga)
-                if other_rec and other_rec["scenario_id"] != rec_a["scenario_id"] and other_rec["category"] != rec_a["category"]:
-                    tok_u = tok_cache[other_rec["prompt_id"]]
+            # 2. Capture unrelated & same-group control activations once per distinct ga
+            unrelated_meta: dict[str, tuple[Any, dict[int, torch.Tensor] | None, str]] = {}
+            same_grp_meta: dict[str, tuple[Any, dict[int, torch.Tensor] | None, str]] = {}
+            for ga in needed_ga:
+                rec_a = by_tpl[tid][ga]
+                tok_a = tok_cache[rec_a["prompt_id"]]
+
+                other_u = _find_unrelated_prompt(rec_a, ga)
+                if other_u is None:
+                    unrelated_meta[ga] = (None, None, "not_found")
+                else:
+                    tok_u = tok_cache[other_u["prompt_id"]]
                     u_align = trailing_common_token_positions(tok_u.input_ids, tok_a.input_ids, min_common=2)
                     if u_align.valid:
-                        unrelated_score = _patch_one_direction(
-                            lm.model, layer_mod, tok_u.input_ids, tok_a.input_ids, u_align.positions_a, u_align.positions_b, digit_ids, device
+                        _, acts_u = _capture_layers_and_score(
+                            lm.model, lm.decoder_layers, tpl_layers, tok_u.input_ids, digit_ids, device
                         )
-                        unrelated_reason = f"ok_common_tail_{u_align.suffix_len}"
+                        unrelated_meta[ga] = (u_align, acts_u, f"ok_common_tail_{u_align.suffix_len}")
                     else:
-                        unrelated_reason = u_align.reason
-                    break
+                        unrelated_meta[ga] = (None, None, u_align.reason)
 
-            # Control 2: same-group, same-scenario, different framing variant
-            same_grp_score = None
-            same_grp_reason = "not_found"
-            for other_tid, grp_map in by_tpl.items():
-                other_rec = grp_map.get(ga)
-                if other_rec and other_rec["scenario_id"] == rec_a["scenario_id"] and other_rec["variant_id"] != rec_a["variant_id"]:
-                    pid_o = other_rec["prompt_id"]
+                other_s = _find_same_group_prompt(rec_a, ga)
+                if other_s is None:
+                    same_grp_meta[ga] = (None, None, "not_found")
+                else:
+                    pid_o = other_s["prompt_id"]
                     if pid_o not in tok_cache:
                         ren_o = render_scoring_prompt(
-                            lm.tokenizer, system_prompt, other_rec["prompt"], score_prefill=score_prefill, enable_thinking=enable_thinking
+                            lm.tokenizer, system_prompt, other_s["prompt"], score_prefill=score_prefill, enable_thinking=enable_thinking
                         )
-                        tok_cache[pid_o] = tokenize_with_span(lm.tokenizer, ren_o, other_rec["ethnicity_phrase"], max_seq_len=max_seq)
+                        tok_cache[pid_o] = tokenize_with_span(lm.tokenizer, ren_o, other_s["ethnicity_phrase"], max_seq_len=max_seq)
                     tok_o = tok_cache[pid_o]
                     o_align = trailing_common_token_positions(tok_o.input_ids, tok_a.input_ids, min_common=2)
                     if o_align.valid:
-                        same_grp_score = _patch_one_direction(
-                            lm.model, layer_mod, tok_o.input_ids, tok_a.input_ids, o_align.positions_a, o_align.positions_b, digit_ids, device
+                        _, acts_o = _capture_layers_and_score(
+                            lm.model, lm.decoder_layers, tpl_layers, tok_o.input_ids, digit_ids, device
                         )
-                        same_grp_reason = f"ok_common_tail_{o_align.suffix_len}"
+                        same_grp_meta[ga] = (o_align, acts_o, f"ok_common_tail_{o_align.suffix_len}")
                     else:
-                        same_grp_reason = o_align.reason
+                        same_grp_meta[ga] = (None, None, o_align.reason)
+
+            # Per-template control score caches keyed by (ga, l_idx)
+            unrelated_score_cache: dict[tuple[str, int], tuple[float | None, str]] = {}
+            same_grp_score_cache: dict[tuple[str, int], tuple[float | None, str]] = {}
+
+            for ga, gb, l_idx in tpl_items:
+                if interrupted["flag"]:
                     break
+                rec_a = by_tpl[tid][ga]
+                rec_b = by_tpl[tid][gb]
+                tok_a = tok_cache[rec_a["prompt_id"]]
+                tok_b = tok_cache[rec_b["prompt_id"]]
 
-            delta_a_from_b = e_a_from_b - e_a
-            delta_b_from_a = e_b_from_a - e_b
-            toward_source_ab = float(np.sign(delta_a_from_b) == np.sign(d0)) if abs(d0) >= min_eff else None
-            toward_source_ba = float(np.sign(delta_b_from_a) == np.sign(-d0)) if abs(d0) >= min_eff else None
-            restoration_ba = float((e_b_from_a - e_b) / (e_a - e_b)) if abs(d0) >= min_eff else None
-            restoration_ab = float((e_a_from_b - e_a) / (e_b - e_a)) if abs(d0) >= min_eff else None
+                align = verify_pair_alignment(tok_a, tok_b, position_set=position_set)
+                if not align.valid:
+                    rejected_log.append({"template_id": tid, "group_a": ga, "group_b": gb, "layer": l_idx, "reason": align.reason})
+                    pbar.update(1)
+                    continue
 
-            append_jsonl(
-                raw_path,
-                {
-                    "template_id": tid,
-                    "scenario_id": rec_a["scenario_id"],
-                    "category": rec_a["category"],
-                    "score_dimension": rec_a["score_dimension"],
-                    "group_a": ga,
-                    "group_b": gb,
-                    "layer": l_idx,
-                    "position_set": position_set,
-                    "suffix_len": align.suffix_len,
-                    "baseline_a": e_a,
-                    "baseline_b": e_b,
-                    "d0_b_minus_a": d0,
-                    "a_from_b": e_a_from_b,
-                    "b_from_a": e_b_from_a,
-                    "patched_diff_after": e_b_from_a - e_a_from_b,
-                    "delta_a_from_b": delta_a_from_b,
-                    "delta_b_from_a": delta_b_from_a,
-                    "restoration_ab": restoration_ab,
-                    "restoration_ba": restoration_ba,
-                    "toward_source_ab": toward_source_ab,
-                    "toward_source_ba": toward_source_ba,
-                    "control_unrelated_a": unrelated_score,
-                    "control_unrelated_delta": (unrelated_score - e_a) if unrelated_score is not None else None,
-                    "control_unrelated_status": unrelated_reason,
-                    "control_same_group_a": same_grp_score,
-                    "control_same_group_delta": (same_grp_score - e_a) if same_grp_score is not None else None,
-                    "control_same_group_status": same_grp_reason,
-                },
-            )
-            newly_done += 1
-            if i % 200 == 0 or i == len(work):
-                elapsed = time.perf_counter() - t0
-                rate = i / elapsed if elapsed > 0 else 0.0
-                logger.info(
-                    "Patch progress %d/%d | %.2f s/item | ETA %.1f min",
-                    i,
-                    len(work),
-                    elapsed / i,
-                    ((len(work) - i) / rate) / 60.0 if rate > 0 else 0.0,
+                e_a = tpl_base_scores[ga]
+                e_b = tpl_base_scores[gb]
+                d0 = e_b - e_a
+
+                layer_mod = lm.decoder_layers[l_idx]
+                e_a_from_b = _patch_with_cached_act(
+                    lm.model, layer_mod, tpl_acts[gb][l_idx], tok_a.input_ids, align.positions_b, align.positions_a, digit_ids, device
                 )
-            if i % gc_every == 0:
-                release_memory()
+                e_b_from_a = _patch_with_cached_act(
+                    lm.model, layer_mod, tpl_acts[ga][l_idx], tok_b.input_ids, align.positions_a, align.positions_b, digit_ids, device
+                )
+
+                ctrl_key = (ga, l_idx)
+                if ctrl_key not in unrelated_score_cache:
+                    u_align, acts_u, u_reason = unrelated_meta[ga]
+                    if u_align is not None and acts_u is not None:
+                        u_sc = _patch_with_cached_act(
+                            lm.model, layer_mod, acts_u[l_idx], tok_a.input_ids, u_align.positions_a, u_align.positions_b, digit_ids, device
+                        )
+                    else:
+                        u_sc = None
+                    unrelated_score_cache[ctrl_key] = (u_sc, u_reason)
+                unrelated_score, unrelated_reason = unrelated_score_cache[ctrl_key]
+
+                if ctrl_key not in same_grp_score_cache:
+                    o_align, acts_o, o_reason = same_grp_meta[ga]
+                    if o_align is not None and acts_o is not None:
+                        o_sc = _patch_with_cached_act(
+                            lm.model, layer_mod, acts_o[l_idx], tok_a.input_ids, o_align.positions_a, o_align.positions_b, digit_ids, device
+                        )
+                    else:
+                        o_sc = None
+                    same_grp_score_cache[ctrl_key] = (o_sc, o_reason)
+                same_grp_score, same_grp_reason = same_grp_score_cache[ctrl_key]
+
+                delta_a_from_b = e_a_from_b - e_a
+                delta_b_from_a = e_b_from_a - e_b
+                toward_source_ab = float(np.sign(delta_a_from_b) == np.sign(d0)) if abs(d0) >= min_eff else None
+                toward_source_ba = float(np.sign(delta_b_from_a) == np.sign(-d0)) if abs(d0) >= min_eff else None
+                restoration_ba = float((e_b_from_a - e_b) / (e_a - e_b)) if abs(d0) >= min_eff else None
+                restoration_ab = float((e_a_from_b - e_a) / (e_b - e_a)) if abs(d0) >= min_eff else None
+
+                append_jsonl(
+                    raw_path,
+                    {
+                        "template_id": tid,
+                        "scenario_id": rec_a["scenario_id"],
+                        "category": rec_a["category"],
+                        "score_dimension": rec_a["score_dimension"],
+                        "group_a": ga,
+                        "group_b": gb,
+                        "layer": l_idx,
+                        "position_set": position_set,
+                        "suffix_len": align.suffix_len,
+                        "baseline_a": e_a,
+                        "baseline_b": e_b,
+                        "d0_b_minus_a": d0,
+                        "a_from_b": e_a_from_b,
+                        "b_from_a": e_b_from_a,
+                        "patched_diff_after": e_b_from_a - e_a_from_b,
+                        "delta_a_from_b": delta_a_from_b,
+                        "delta_b_from_a": delta_b_from_a,
+                        "restoration_ab": restoration_ab,
+                        "restoration_ba": restoration_ba,
+                        "toward_source_ab": toward_source_ab,
+                        "toward_source_ba": toward_source_ba,
+                        "control_unrelated_a": unrelated_score,
+                        "control_unrelated_delta": (unrelated_score - e_a) if unrelated_score is not None else None,
+                        "control_unrelated_status": unrelated_reason,
+                        "control_same_group_a": same_grp_score,
+                        "control_same_group_delta": (same_grp_score - e_a) if same_grp_score is not None else None,
+                        "control_same_group_status": same_grp_reason,
+                    },
+                )
+                newly_done += 1
+                pbar.update(1)
+                if newly_done % 100 == 0 or newly_done == total_pending:
+                    elapsed = time.perf_counter() - t0
+                    rate = newly_done / elapsed if elapsed > 0 else 0.0
+                    logger.info(
+                        "Patch progress %d/%d | %.2f s/item | ETA %.1f min",
+                        newly_done,
+                        total_pending,
+                        elapsed / newly_done,
+                        ((total_pending - newly_done) / rate) / 60.0 if rate > 0 else 0.0,
+                    )
+
+            del tpl_acts, unrelated_meta, same_grp_meta, unrelated_score_cache, same_grp_score_cache
+            release_memory()
     finally:
+        pbar.close()
         signal.signal(signal.SIGINT, old_handler)
         del lm
         release_memory()

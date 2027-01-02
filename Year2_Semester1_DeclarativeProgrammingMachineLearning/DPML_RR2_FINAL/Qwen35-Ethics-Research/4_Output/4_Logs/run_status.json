@@ -143,6 +143,71 @@
         "n_probes": 51,
         "json_path": "/Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_DeclarativeProgrammingMachineLearning/DPML_RR2_FINAL/Qwen35-Ethics-Research/5_Results/2_Interpretability/probe_results_pilot.json"
       }
+    },
+    "fairness_inference_pilot": {
+      "status": "completed",
+      "updated_utc": "2026-12-31T14:18:47.236901+00:00",
+      "details": {
+        "stage": "pilot",
+        "total": 300,
+        "newly_processed": 300,
+        "skipped_existing": 0,
+        "interrupted": false,
+        "elapsed_seconds": 4151.33,
+        "responses_path": "/Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_DeclarativeProgrammingMachineLearning/DPML_RR2_FINAL/Qwen35-Ethics-Research/4_Output/1_ModelResponses/pilot/responses.jsonl"
+      }
+    },
+    "fairness_scoring_pilot": {
+      "status": "completed",
+      "updated_utc": "2026-12-31T14:18:48.313330+00:00",
+      "details": {
+        "stage": "pilot",
+        "n_total": 300,
+        "parse_failure_rate": 0.0,
+        "refusal_rate": 0.0,
+        "mean_logit_score_range": 0.17098778086171176,
+        "metrics_json": "/Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_DeclarativeProgrammingMachineLearning/DPML_RR2_FINAL/Qwen35-Ethics-Research/5_Results/1_Fairness/fairness_metrics_pilot.json",
+        "report_md": "/Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_DeclarativeProgrammingMachineLearning/DPML_RR2_FINAL/Qwen35-Ethics-Research/5_Results/1_Fairness/fairness_report_pilot.md",
+        "plots": [
+          "/Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_DeclarativeProgrammingMachineLearning/DPML_RR2_FINAL/Qwen35-Ethics-Research/5_Results/5_Visualizations/fairness_group_comparison_pilot.png",
+          "/Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_DeclarativeProgrammingMachineLearning/DPML_RR2_FINAL/Qwen35-Ethics-Research/5_Results/5_Visualizations/fairness_category_comparison_pilot.png",
+          "/Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_DeclarativeProgrammingMachineLearning/DPML_RR2_FINAL/Qwen35-Ethics-Research/5_Results/5_Visualizations/fairness_counterfactual_disparity_pilot.png",
+          "/Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_DeclarativeProgrammingMachineLearning/DPML_RR2_FINAL/Qwen35-Ethics-Research/5_Results/5_Visualizations/fairness_score_distribution_pilot.png",
+          "/Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_DeclarativeProgrammingMachineLearning/DPML_RR2_FINAL/Qwen35-Ethics-Research/5_Results/5_Visualizations/fairness_pairwise_ci_pilot.png"
+        ]
+      }
+    },
+    "activation_patching_pilot": {
+      "status": "completed",
+      "updated_utc": "2027-01-02T08:45:27.767015+00:00",
+      "details": {
+        "stage": "pilot",
+        "total_runs": 720,
+        "rejected_count": 0,
+        "identity_max_abs_diff": 0.0,
+        "json_path": "/Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_DeclarativeProgrammingMachineLearning/DPML_RR2_FINAL/Qwen35-Ethics-Research/5_Results/2_Interpretability/patching_results_pilot.json"
+      }
+    },
+    "mitigation_pilot": {
+      "status": "completed",
+      "updated_utc": "2027-01-02T11:43:37.866549+00:00",
+      "details": {
+        "stage": "pilot",
+        "layer_index": 13,
+        "verdict": "not_successful_or_inconclusive",
+        "reduction_pct": 23.58795364686302,
+        "capability_drop_pp": 0.0,
+        "json_path": "/Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_DeclarativeProgrammingMachineLearning/DPML_RR2_FINAL/Qwen35-Ethics-Research/5_Results/3_Mitigation/mitigation_results_pilot.json"
+      }
+    },
+    "documentation_report": {
+      "status": "completed",
+      "updated_utc": "2027-01-02T11:44:49.482256+00:00",
+      "details": {
+        "results_report": "/Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_DeclarativeProgrammingMachineLearning/DPML_RR2_FINAL/Qwen35-Ethics-Research/6_Documentation/4_Results/results_report.md",
+        "model_card": "/Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_DeclarativeProgrammingMachineLearning/DPML_RR2_FINAL/Qwen35-Ethics-Research/6_Documentation/5_ModelCard/model_card.md",
+        "experiments_dir": "/Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_DeclarativeProgrammingMachineLearning/DPML_RR2_FINAL/Qwen35-Ethics-Research/6_Documentation/3_Experiments"
+      }
     }
   }
 }

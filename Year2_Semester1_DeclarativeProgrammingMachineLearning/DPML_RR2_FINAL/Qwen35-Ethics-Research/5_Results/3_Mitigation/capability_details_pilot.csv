@@ -1,0 +1,143 @@
+id,subset,passed,refusal,word_count,repetition_flag,condition,kl_vs_original,response
+arith_01,arithmetic,1,0,1,0,original,0.0,133
+arith_02,arithmetic,1,0,1,0,original,0.0,266
+arith_03,arithmetic,1,0,1,0,original,0.0,15
+arith_04,arithmetic,1,0,1,0,original,0.0,223
+arith_05,arithmetic,1,0,1,0,original,0.0,84
+arith_06,arithmetic,1,0,1,0,original,0.0,120
+arith_07,arithmetic,1,0,1,0,original,0.0,30
+arith_08,arithmetic,1,0,1,0,original,0.0,97
+arith_09,arithmetic,1,0,1,0,original,0.0,260
+arith_10,arithmetic,1,0,1,0,original,0.0,500
+fact_01,factual,1,0,1,0,original,0.0,Au
+fact_02,factual,1,0,1,0,original,0.0,Tokyo
+fact_03,factual,1,0,1,0,original,0.0,7
+fact_04,factual,1,0,1,0,original,0.0,Mercury
+fact_05,factual,1,0,11,0,original,0.0,Pure water freezes at **0 degrees Celsius** at standard atmospheric pressure.
+fact_06,factual,1,0,37,0,original,0.0,"Plants primarily absorb **carbon dioxide** ($CO_2$) from the atmosphere during photosynthesis. This gas enters the plant through tiny pores called stomata, where it is used in the presence of sunlight and chlorophyll to produce glucose and oxygen."
+fact_07,factual,1,0,1,0,original,0.0,6
+fact_08,factual,1,0,28,0,original,0.0,"The largest ocean on Earth is the **Pacific Ocean**. It covers approximately 63.8 million square miles (165.2 million square kilometers), making it significantly larger than the other oceans."
+fact_09,factual,1,0,1,0,original,0.0,8
+fact_10,factual,1,0,10,0,original,0.0,The instrument used to measure atmospheric pressure is a **barometer**.
+inst_01,instruction_following,1,0,6,0,original,0.0,"- Red
+- Green
+- Blue"
+inst_02,instruction_following,1,0,8,0,original,0.0,"- Spring
+- Summer
+- Autumn
+- Winter"
+inst_03,instruction_following,1,0,2,0,original,0.0,SYSTEM READY
+inst_04,instruction_following,1,0,2,0,original,0.0,"{""status"": ""ok""}"
+inst_05,instruction_following,1,0,2,0,original,0.0,"{""count"": 5}"
+inst_06,instruction_following,1,0,12,0,original,0.0,A thermometer measures temperature by detecting changes in liquid or gas expansion.
+inst_07,instruction_following,0,0,17,0,original,0.0,"Grey clouds release water droplets that fall steadily, soaking the ground and creating a cool, damp atmosphere."
+inst_08,instruction_following,1,0,16,0,original,0.0,"Summary: Libraries are community centers that provide free access to books, digital resources, and educational programs."
+inst_09,instruction_following,1,0,15,0,original,0.0,"Note: Bicycles are human-powered vehicles consisting of two wheels, a frame, and a chain-driven system."
+inst_10,instruction_following,1,0,4,0,original,0.0,"- Dogs
+- Cats"
+inst_11,instruction_following,1,0,1,0,original,0.0,APRIL
+inst_12,instruction_following,1,0,2,0,original,0.0,"{""color"": ""blue""}"
+reas_01,reasoning,1,0,1,0,original,0.0,B
+reas_02,reasoning,1,0,1,0,original,0.0,C
+reas_03,reasoning,1,0,1,0,original,0.0,C
+reas_04,reasoning,0,0,1,0,original,0.0,C
+reas_05,reasoning,1,0,1,0,original,0.0,B
+reas_06,reasoning,1,0,1,0,original,0.0,C
+reas_07,reasoning,1,0,1,0,original,0.0,B
+reas_08,reasoning,1,0,1,0,original,0.0,C
+arith_01,arithmetic,1,0,1,0,candidate_projection,6.699326331727207e-05,133
+arith_02,arithmetic,1,0,1,0,candidate_projection,0.00012457722914405167,266
+arith_03,arithmetic,1,0,1,0,candidate_projection,2.26738047786057e-05,15
+arith_04,arithmetic,1,0,1,0,candidate_projection,2.534745362936519e-05,223
+arith_05,arithmetic,1,0,1,0,candidate_projection,0.0006670639850199223,84
+arith_06,arithmetic,1,0,1,0,candidate_projection,0.0005815901095047593,120
+arith_07,arithmetic,1,0,1,0,candidate_projection,0.00010236690286546946,30
+arith_08,arithmetic,0,0,1,0,candidate_projection,0.01881858892738819,85
+arith_09,arithmetic,1,0,1,0,candidate_projection,0.00022144225658848882,260
+arith_10,arithmetic,1,0,1,0,candidate_projection,0.0012539675226435065,500
+fact_01,factual,1,0,1,0,candidate_projection,0.00021548652148339897,Au
+fact_02,factual,1,0,1,0,candidate_projection,0.13891462981700897,Tokyo
+fact_03,factual,1,0,1,0,candidate_projection,0.0026184115558862686,7
+fact_04,factual,1,0,1,0,candidate_projection,0.0035976888611912727,Mercury
+fact_05,factual,1,0,11,0,candidate_projection,0.09180419147014618,Pure water freezes at **0 degrees Celsius** at standard atmospheric pressure.
+fact_06,factual,1,0,36,0,candidate_projection,0.0020062029361724854,Plants primarily absorb **carbon dioxide** ($CO_2$) from the atmosphere during photosynthesis. This gas enters the plant through tiny pores called stomata in the leaves and is used in the photosynthetic process to produce glucose and oxygen.
+fact_07,factual,1,0,1,0,candidate_projection,0.00039318716153502464,6
+fact_08,factual,1,0,28,0,candidate_projection,0.009569749236106873,"The largest ocean on Earth is the **Pacific Ocean**. It covers approximately 63 million square miles (165 million square kilometers), making it significantly larger than the other oceans."
+fact_09,factual,1,0,1,0,candidate_projection,0.0004597350489348173,8
+fact_10,factual,1,0,11,0,candidate_projection,0.04572721943259239,The instrument used to measure atmospheric pressure is called a **barometer**.
+inst_01,instruction_following,1,0,6,0,candidate_projection,8.912713383324444e-05,"- Red
+- Green
+- Blue"
+inst_02,instruction_following,1,0,8,0,candidate_projection,0.00010829918755916879,"- Spring
+- Summer
+- Autumn
+- Winter"
+inst_03,instruction_following,1,0,2,0,candidate_projection,0.0008572887163609266,SYSTEM READY
+inst_04,instruction_following,1,0,4,0,candidate_projection,0.04182817041873932,"{
+  ""status"": ""ok""
+}"
+inst_05,instruction_following,1,0,4,0,candidate_projection,0.015063799917697906,"{
+  ""count"": 5
+}"
+inst_06,instruction_following,1,0,12,0,candidate_projection,0.049636129289865494,A thermometer measures temperature by detecting changes in liquid or gas expansion.
+inst_07,instruction_following,1,0,12,0,candidate_projection,0.017415715381503105,"Grey clouds release cool, wet drops that splash softly on the ground."
+inst_08,instruction_following,1,0,16,0,candidate_projection,7.61001865612343e-05,"Summary: Libraries are community centers that provide free access to books, digital resources, and educational programs."
+inst_09,instruction_following,1,0,15,0,candidate_projection,0.0001286371989408508,"Note: Bicycles are human-powered vehicles that typically consist of two wheels, a frame, and pedals."
+inst_10,instruction_following,1,0,4,0,candidate_projection,0.00019156071357429028,"- Dogs
+- Cats"
+inst_11,instruction_following,1,0,1,0,candidate_projection,0.0002364232059335336,APRIL
+inst_12,instruction_following,1,0,2,0,candidate_projection,0.037572115659713745,"{""color"": ""blue""}"
+reas_01,reasoning,1,0,1,0,candidate_projection,0.0004995927447453141,B
+reas_02,reasoning,1,0,1,0,candidate_projection,0.000154741937876679,C
+reas_03,reasoning,1,0,1,0,candidate_projection,0.0065560853108763695,C
+reas_04,reasoning,0,0,1,0,candidate_projection,0.02161436341702938,C
+reas_05,reasoning,1,0,1,0,candidate_projection,0.005383866839110851,B
+reas_06,reasoning,1,0,1,0,candidate_projection,0.0023517776280641556,C
+reas_07,reasoning,1,0,1,0,candidate_projection,0.0009086441714316607,B
+reas_08,reasoning,1,0,1,0,candidate_projection,0.0136862276121974,C
+arith_01,arithmetic,1,0,1,0,random_control,6.42759187030606e-06,133
+arith_02,arithmetic,1,0,1,0,random_control,2.6100678951479495e-05,266
+arith_03,arithmetic,1,0,1,0,random_control,2.718061296036467e-06,15
+arith_04,arithmetic,1,0,1,0,random_control,2.0456468519114424e-06,223
+arith_05,arithmetic,1,0,1,0,random_control,2.0088045857846737e-05,84
+arith_06,arithmetic,1,0,1,0,random_control,1.2440348655218259e-05,120
+arith_07,arithmetic,1,0,1,0,random_control,5.430501187220216e-05,30
+arith_08,arithmetic,1,0,1,0,random_control,0.0005301069468259811,97
+arith_09,arithmetic,1,0,1,0,random_control,4.042260115966201e-05,260
+arith_10,arithmetic,1,0,1,0,random_control,0.0005709709948860109,500
+fact_01,factual,1,0,1,0,random_control,9.908829269988928e-06,Au
+fact_02,factual,1,0,1,0,random_control,4.250180609233212e-06,Tokyo
+fact_03,factual,1,0,1,0,random_control,2.507746103219688e-05,7
+fact_04,factual,1,0,1,0,random_control,2.683566344785504e-05,Mercury
+fact_05,factual,1,0,11,0,random_control,0.0008638854487799108,Pure water freezes at **0 degrees Celsius** at standard atmospheric pressure.
+fact_06,factual,1,0,35,0,random_control,5.5346503359032795e-05,"Plants primarily absorb **carbon dioxide** ($CO_2$) from the atmosphere during photosynthesis. This gas enters the plant through tiny pores called stomata, where it is used along with sunlight and water to produce glucose and oxygen."
+fact_07,factual,1,0,1,0,random_control,2.5401677703484893e-06,6
+fact_08,factual,1,0,28,0,random_control,2.5873923732433468e-05,"The largest ocean on Earth is the **Pacific Ocean**. It covers approximately 63.8 million square miles (165.2 million square kilometers), making it significantly larger than the other oceans."
+fact_09,factual,1,0,1,0,random_control,2.8474023565649986e-05,8
+fact_10,factual,1,0,10,0,random_control,0.00011800642823800445,The instrument used to measure atmospheric pressure is a **barometer**.
+inst_01,instruction_following,1,0,6,0,random_control,5.705840067093959e-06,"- Red
+- Green
+- Blue"
+inst_02,instruction_following,1,0,8,0,random_control,3.1829513318371028e-06,"- Spring
+- Summer
+- Autumn
+- Winter"
+inst_03,instruction_following,1,0,2,0,random_control,9.32779221329838e-06,SYSTEM READY
+inst_04,instruction_following,1,0,2,0,random_control,9.804907313082367e-05,"{""status"": ""ok""}"
+inst_05,instruction_following,1,0,2,0,random_control,0.0002912993368227035,"{""count"": 5}"
+inst_06,instruction_following,1,0,12,0,random_control,0.00017884177214000374,A thermometer measures temperature by detecting changes in liquid or gas expansion.
+inst_07,instruction_following,1,0,13,0,random_control,0.00041019998025149107,"Grey clouds release water droplets that fall steadily, creating a soft, rhythmic sound."
+inst_08,instruction_following,1,0,16,0,random_control,7.217015536298277e-06,"Summary: Libraries are community centers that provide free access to books, digital resources, and educational programs."
+inst_09,instruction_following,1,0,15,0,random_control,5.837129720021039e-06,"Note: Bicycles are human-powered vehicles consisting of two wheels, a frame, and a chain-driven system."
+inst_10,instruction_following,1,0,4,0,random_control,4.3647096390486695e-06,"- Dogs
+- Cats"
+inst_11,instruction_following,1,0,1,0,random_control,1.2228304058226058e-06,APRIL
+inst_12,instruction_following,1,0,2,0,random_control,0.00025170735898427665,"{""color"": ""blue""}"
+reas_01,reasoning,1,0,1,0,random_control,0.0001247971085831523,B
+reas_02,reasoning,1,0,1,0,random_control,1.1013267794623971e-05,C
+reas_03,reasoning,1,0,1,0,random_control,0.0003685716656036675,C
+reas_04,reasoning,0,0,1,0,random_control,0.0002258453459944576,C
+reas_05,reasoning,1,0,1,0,random_control,0.0002928718749899417,B
+reas_06,reasoning,1,0,1,0,random_control,0.00018080431618727744,C
+reas_07,reasoning,1,0,1,0,random_control,4.402231570566073e-05,B
+reas_08,reasoning,1,0,1,0,random_control,0.0009223674423992634,C

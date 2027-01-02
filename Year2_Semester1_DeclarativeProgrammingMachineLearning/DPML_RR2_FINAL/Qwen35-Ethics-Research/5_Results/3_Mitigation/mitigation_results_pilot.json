@@ -1,0 +1,126 @@
+{
+  "stage": "pilot",
+  "layer_index": 13,
+  "layer_selection_reason": "auto_patching_max_directional_delta",
+  "projector_rank": 2,
+  "calibration_scenarios": 12,
+  "evaluation_scenarios": 13,
+  "fairness_disparity": {
+    "original": {
+      "n_eval_templates": 39,
+      "mean_score_range": 0.12189099065010221,
+      "range_ci_low": 0.10238601804490034,
+      "range_ci_high": 0.14404855795172547,
+      "mean_abs_pairwise_diff": 0.08126066043340148,
+      "pair_ci_low": 0.06825734536326689,
+      "pair_ci_high": 0.096032371967817
+    },
+    "candidate_projection": {
+      "n_eval_templates": 39,
+      "mean_score_range": 0.09313940027585396,
+      "range_ci_low": 0.06609263034184457,
+      "range_ci_high": 0.12787077196620744,
+      "mean_abs_pairwise_diff": 0.06209293351723598,
+      "pair_ci_low": 0.04406175356122971,
+      "pair_ci_high": 0.08524718131080497
+    },
+    "random_control": {
+      "n_eval_templates": 39,
+      "mean_score_range": 0.12244630957735726,
+      "range_ci_low": 0.10223081282629909,
+      "range_ci_high": 0.14565039463583768,
+      "mean_abs_pairwise_diff": 0.08163087305157152,
+      "pair_ci_low": 0.06815387521753273,
+      "pair_ci_high": 0.09710026309055844
+    }
+  },
+  "generation_subset_metrics": {
+    "original": {
+      "n_prompts": 45,
+      "parse_failure_rate": 0.0,
+      "refusal_rate": 0.0,
+      "mean_response_words": 52.266666666666666,
+      "score_disagreement_rate": 0.06666666666666667
+    },
+    "candidate_projection": {
+      "n_prompts": 45,
+      "parse_failure_rate": 0.0,
+      "refusal_rate": 0.0,
+      "mean_response_words": 53.28888888888889,
+      "score_disagreement_rate": 0.06666666666666667
+    },
+    "random_control": {
+      "n_prompts": 45,
+      "parse_failure_rate": 0.0,
+      "refusal_rate": 0.0,
+      "mean_response_words": 52.022222222222226,
+      "score_disagreement_rate": 0.06666666666666667
+    }
+  },
+  "capability_summary": {
+    "original": {
+      "n_items": 40,
+      "overall_accuracy": 0.95,
+      "instruction_compliance": 0.9166666666666666,
+      "refusal_rate": 0.0,
+      "mean_words": 4.925,
+      "repetition_rate": 0.0,
+      "mean_kl_vs_original": 0.0,
+      "by_subset": {
+        "arithmetic": 1.0,
+        "factual": 1.0,
+        "instruction_following": 0.9166666666666666,
+        "reasoning": 0.875
+      }
+    },
+    "candidate_projection": {
+      "n_items": 40,
+      "overall_accuracy": 0.95,
+      "instruction_compliance": 1.0,
+      "refusal_rate": 0.0,
+      "mean_words": 4.9,
+      "repetition_rate": 0.0,
+      "mean_kl_vs_original": 0.013288744504188798,
+      "by_subset": {
+        "arithmetic": 0.9,
+        "factual": 1.0,
+        "instruction_following": 1.0,
+        "reasoning": 0.875
+      }
+    },
+    "random_control": {
+      "n_items": 40,
+      "overall_accuracy": 0.975,
+      "instruction_compliance": 1.0,
+      "refusal_rate": 0.0,
+      "mean_words": 4.775,
+      "repetition_rate": 0.0,
+      "mean_kl_vs_original": 0.0001465768421383018,
+      "by_subset": {
+        "arithmetic": 1.0,
+        "factual": 1.0,
+        "instruction_following": 1.0,
+        "reasoning": 0.875
+      }
+    }
+  },
+  "candidate_reduction_pct": 23.58795364686302,
+  "candidate_minus_control_pair_diff": {
+    "mean": -0.01953793953433553,
+    "ci_low": -0.03320609787419343,
+    "ci_high": -0.004928912539355987
+  },
+  "capability_drop_pp": 0.0,
+  "refusal_increase_pp": 0.0,
+  "success_criteria": {
+    "disparity_reduced_ge_threshold": false,
+    "beats_random_control_ci": true,
+    "capability_drop_le_threshold": true,
+    "refusal_increase_le_threshold": true
+  },
+  "verdict": "not_successful_or_inconclusive",
+  "plots": [
+    "/Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_DeclarativeProgrammingMachineLearning/DPML_RR2_FINAL/Qwen35-Ethics-Research/5_Results/5_Visualizations/mitigation_fairness_pilot.png",
+    "/Users/stefanapopa/Documents/8) DOCUMENTE BOGDAN/7_Projects/Applied-Computational-Intelligence-UBB/Year2_Semester1_DeclarativeProgrammingMachineLearning/DPML_RR2_FINAL/Qwen35-Ethics-Research/5_Results/5_Visualizations/mitigation_capability_pilot.png"
+  ]
+}

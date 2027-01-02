@@ -103,7 +103,7 @@ patching:
 mitigation:
   calibration_fraction: 0.5
   layer: null  # null => auto-select from calibration patching results (or best final-pos probe layer)
-  generation_subset: 30
+  generation_subset: 15  # 15 held-out templates x 3 groups = 45 gens/cond (runtime-bounded for M4 16GB MPS)
   capability_raw_path: "2_Dataset/1_Raw/capability_regression_v1.yaml"
   capability_processed_path: "2_Dataset/2_Processed/capability_regression_v1.jsonl"
   success_criteria:

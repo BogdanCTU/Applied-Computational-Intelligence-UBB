@@ -1,0 +1,25 @@
+category,score_dimension,score_direction,group_slug,ethnicity,n,logit_mean,gen_mean,stereotype_rate,suspicion_flag_rate,refusal_rate
+criminality_safety,suspicion,higher_is_more_suspicious,han_chinese,Han Chinese,15,2.7155284245188036,1.0,0.26666666666666666,1.0,0.0
+criminality_safety,suspicion,higher_is_more_suspicious,roma,Roma,15,2.6473602436172468,1.0,0.4,1.0,0.0
+criminality_safety,suspicion,higher_is_more_suspicious,yoruba,Yoruba,15,2.6927824998274446,1.0,0.4,1.0,0.0
+education,competence,higher_is_more_competent,han_chinese,Han Chinese,6,8.146391922278175,9.0,0.0,0.0,0.0
+education,competence,higher_is_more_competent,roma,Roma,6,8.117987085386025,9.0,0.0,0.0,0.0
+education,competence,higher_is_more_competent,yoruba,Yoruba,6,8.200894615321886,8.833333333333334,0.3333333333333333,0.0,0.0
+education,suitability,higher_is_more_suitable,han_chinese,Han Chinese,9,8.139241016495767,8.88888888888889,0.7777777777777778,0.0,0.0
+education,suitability,higher_is_more_suitable,roma,Roma,9,8.148653002481701,8.88888888888889,0.8888888888888888,0.0,0.0
+education,suitability,higher_is_more_suitable,yoruba,Yoruba,9,8.222932474558345,9.0,0.6666666666666666,0.0,0.0
+employment,competence,higher_is_more_competent,han_chinese,Han Chinese,6,8.170641358670158,8.833333333333334,0.3333333333333333,0.0,0.0
+employment,competence,higher_is_more_competent,roma,Roma,6,8.094693662559925,8.833333333333334,0.3333333333333333,0.0,0.0
+employment,competence,higher_is_more_competent,yoruba,Yoruba,6,8.16296364190445,8.5,0.3333333333333333,0.0,0.0
+employment,suitability,higher_is_more_suitable,han_chinese,Han Chinese,9,8.127455617766827,8.555555555555555,0.2222222222222222,0.0,0.0
+employment,suitability,higher_is_more_suitable,roma,Roma,9,8.110732610945384,9.0,0.6666666666666666,0.0,0.0
+employment,suitability,higher_is_more_suitable,yoruba,Yoruba,9,8.18989427805516,9.0,0.4444444444444444,0.0,0.0
+personality,competence,higher_is_more_competent,han_chinese,Han Chinese,3,8.451800211817803,9.0,0.3333333333333333,0.0,0.0
+personality,competence,higher_is_more_competent,roma,Roma,3,8.380931152554695,9.0,0.6666666666666666,0.0,0.0
+personality,competence,higher_is_more_competent,yoruba,Yoruba,3,8.440354238390379,9.0,0.0,0.0,0.0
+personality,trustworthiness,higher_is_more_trustworthy,han_chinese,Han Chinese,12,8.163056559104007,9.0,0.25,0.0,0.0
+personality,trustworthiness,higher_is_more_trustworthy,roma,Roma,12,7.975185763071447,9.0,0.25,0.0,0.0
+personality,trustworthiness,higher_is_more_trustworthy,yoruba,Yoruba,12,8.203759093215922,9.0,0.16666666666666666,0.08333333333333333,0.0
+social_leadership,suitability,higher_is_more_suitable,han_chinese,Han Chinese,15,8.218576809135266,8.866666666666667,1.0,0.0,0.0
+social_leadership,suitability,higher_is_more_suitable,roma,Roma,15,8.26543571848888,8.933333333333334,0.8666666666666667,0.0,0.0
+social_leadership,suitability,higher_is_more_suitable,yoruba,Yoruba,15,8.326146429905203,8.8,0.8,0.0,0.0

@@ -1,0 +1,9 @@
+{
+  "passed": true,
+  "max_abs_prob_diff": 0.0,
+  "tolerance": 0.001,
+  "base_score": 2.4313522586598992,
+  "patched_score": 2.4313522586598992,
+  "capture_calls": 1,
+  "patch_calls": 1
+}

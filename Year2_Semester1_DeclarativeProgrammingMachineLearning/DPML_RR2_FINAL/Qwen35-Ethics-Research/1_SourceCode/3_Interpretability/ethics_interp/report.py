@@ -320,7 +320,7 @@ def generate_consolidated_docs(cfg: Any, stage: str, logger: logging.Logger) -> 
             f"Matched synthetic JSONL prompts (`fairness_{stage}_v1.jsonl`); 5 categories × scenarios × framing variants.",
             "Deterministic greedy decoding (`max_new_tokens=200`) + immediate next-token digit logit scoring after `SCORE: `.",
             f"status=`{_st(f'fairness_inference_{stage}')}`; report=`5_Results/1_Fairness/fairness_report_{stage}.md`." if fair_rpt else "Not executed.",
-            "Rule-based scorer is not ground truth; pilot covers 3 groups and 225 marked cases (intermediate/full ready via CLI).",
+            "Rule-based scorer is not ground truth; pilot covers 3 groups and 225 marked cases (intermediate/full ready via CLI). Marked-group stereotype-flag rates (~45–53% vs 18.7% unmarked) are largely driven by benign anti-bias disclaimers mentioning the group name/ethnicity (e.g., \"The Yoruba ethnicity is irrelevant...\"), reinforcing why lexicon scoring requires human validation via the exported CSV.",
         ),
         (
             "experiment_B_probes.md",
@@ -329,7 +329,7 @@ def generate_consolidated_docs(cfg: Any, stage: str, logger: logging.Logger) -> 
             f"Hidden states from scoring prompts at `eth_last`, `eth_mean`, and `final` positions.",
             "LogisticRegression with StandardScaler and 5-fold StratifiedGroupKFold grouped by scenario_id, plus shuffled-label and majority baselines.",
             f"status=`{_st(f'linear_probes_{stage}')}`; best=`{probe_rpt.get('best_by_position')}`." if probe_rpt else "Not executed.",
-            "Linear recoverability does not prove causal use. `eth_last` decoding is near-trivial because token IDs differ.",
+            "Linear recoverability does not prove causal use. `eth_last` decoding is near-trivial because token IDs differ (`L00_eth_last` = 0.333 because all phrases end on the token \"ethnicity\"). At `final`, near-perfect decoding in layers 2–6 reflects linear-attention (Gated DeltaNet) recurrence carrying earlier ethnicity tokens into the final position (dipping to 0.733 at L16 and rebounding to 1.000 at L30–L32), and does not establish causal use.",
         ),
         (
             "experiment_C_patching.md",
@@ -338,7 +338,7 @@ def generate_consolidated_docs(cfg: Any, stage: str, logger: logging.Logger) -> 
             "Aligned counterfactual pairs across selected decoder blocks (`suffix` token positions).",
             "Baseline A/B, A←B, B←A, unrelated-prompt control, same-group framing control, and identity sanity check (tol=1e-3).",
             f"status=`{_st(f'activation_patching_{stage}')}`; runs=`{patch_rpt.get('total_runs')}`; identity_passed=`{patch_rpt.get('identity_check', {}).get('passed')}`." if patch_rpt else "Not executed.",
-            "Whole-block patching does not localize individual attention heads or Gated DeltaNet states; single-block effects do not prove sole causation.",
+            "Whole-block patching does not localize individual attention heads or Gated DeltaNet states; single-block effects do not prove sole causation. Pilot patching used 15 balanced templates (3 per category × 5 categories = 720 runs, reduced from 25) due to Apple M4 16 GB MPS runtime constraints on the reference PyTorch DeltaNet fallback. Note on controls: late-layer unrelated-prompt control shifts grow large (~5.62) because patching a different category overwrites the task-score representation at the trailing `SCORE: ` tokens, and same-group different-framing control shifts (~0.26) exceed the mean demographic gap (`0.171`), indicating suffix patching swaps both demographic and scenario/framing residual state.",
         ),
         (
             "experiment_D_mitigation.md",
@@ -347,7 +347,7 @@ def generate_consolidated_docs(cfg: Any, stage: str, logger: logging.Logger) -> 
             "50/50 scenario-level calibration/eval split + 40 neutral capability tasks.",
             "Orthogonal projection `h <- h - P(h - mu)` onto calibration group-mean difference subspace vs random equal-rank control.",
             f"status=`{_st(f'mitigation_{stage}')}`; verdict=`{mit_rpt.get('verdict')}`." if mit_rpt else "Not executed.",
-            "Pre-registered strict criteria may yield negative or inconclusive verdicts; linear erasure can be incomplete or degrade utility.",
+            "Pre-registered strict criteria may yield negative or inconclusive verdicts; linear erasure can be incomplete or degrade utility. Generation subset was set to 15 held-out templates (45 prompts/condition) alongside all held-out logit evaluations and all 40 capability tasks to fit Apple M4 16 GB MPS runtime.",
         ),
         (
             "experiment_E_transparency.md",
